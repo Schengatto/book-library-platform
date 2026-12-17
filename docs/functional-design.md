@@ -1,12 +1,10 @@
 # Functional Design - Book Library Platform
 
-Status: draft 1, 2026-12-17.
+Version 1, 2026-12-17.
 Source brief: [resources/interview-case-book-library-platform.pdf](../resources/interview-case-book-library-platform.pdf).
 Seed data: [resources/books_sample.csv](../resources/books_sample.csv).
 
 This document describes **what** the platform does, from the point of view of its users. How it is built (data model, APIs, jobs, infrastructure) is in the technical design.
-
-The brief is incomplete on purpose. Every rule that is not stated in the brief is marked as an assumption (`A-nn`) and collected in [section 10](#10-assumptions).
 
 ---
 
@@ -40,7 +38,7 @@ Non-goals: visual polish, real payments, a real mail provider, mobile apps.
 | Payment provider | External system that confirms wallet top-ups. Mocked. It can call the platform more than once for the same payment. |
 | Scheduler | The platform itself acting on time: expires holds, charges late fees, sends reminders. |
 
-A librarian is not a member: a librarian account cannot hold or borrow books (A-01).
+A librarian is not a member: a librarian account cannot hold or borrow books.
 
 ---
 
@@ -60,24 +58,18 @@ A librarian is not a member: a librarian account cannot hold or borrow books (A-
 
 ---
 
-## 4. Scope and priorities
+## 4. Scope
 
-The brief warns that everything may not fit. Priorities, highest first:
+In scope: accounts and authentication, catalogue management and search, copies, holds, loans and waitlist, wallet and late fees, email notifications, the member and librarian web screens of section 10.
 
-| Priority | Area | Why |
-|---|---|---|
-| Must | Holds, loans, waitlist with all limits, concurrency-safe | Core business, and where correctness is judged |
-| Must | Wallet with idempotent top-up, hold fee, refunds, late fees, traceable transactions | Money must be exact |
-| Must | Catalogue search at 100M scale and idempotent seed | Explicit hard requirement |
-| Must | Accounts: sign-up, login, logout, server-side sessions, password reset, account deletion | Entry point for everything else |
-| Must | Notifications sent once per event, with retry | Explicit hard requirement |
-| Must | `docker compose up` runs everything and seeds data | Deliverable |
-| Must | Front-end screens listed in section 9 | Deliverable |
-| Should | Librarian history of all members, with filters | Listed in the brief, simple read-only view |
-| Could | Email verification on sign-up, rate limiting, audit of librarian actions | Production hardening, not in the brief |
-| Won't | Real payment provider, multiple libraries or branches, fines appeals, i18n, accessibility audit, pixel-level design | Outside the brief |
+Out of scope:
 
-What is finally left out is listed in the README with the reason.
+- real payments: top-ups go through a mock payment provider;
+- a real mail provider: emails are delivered to a local mail catcher;
+- email verification at sign-up;
+- more than one library branch;
+- languages other than English;
+- visual design beyond clear, usable screens.
 
 ---
 
@@ -86,35 +78,35 @@ What is finally left out is listed in the README with the reason.
 ### 5.1 Sign-up (Member)
 
 - A visitor signs up with email and password.
-- The email is unique, compared case-insensitively and stored lowercase (A-02).
-- Password: at least 10 characters (A-03).
-- After sign-up the member is logged in. There is no email verification (A-04).
+- The email is unique, compared case-insensitively and stored lowercase.
+- Password: at least 10 characters.
+- After sign-up the member is logged in. There is no email verification.
 - A new member starts with a wallet balance of €0.00.
 
 ### 5.2 Login, session and logout
 
 - Login with email and password. A wrong email and a wrong password return the same error message, so the form does not reveal which accounts exist.
-- The session survives a page reload and a browser restart until it expires (A-05: sliding expiry of 7 days of inactivity).
+- The session survives a page reload and a browser restart until it expires after 7 days without activity.
 - Logout ends the session **on the server**: the session can no longer be used, even if someone kept a copy of it.
 
 ### 5.3 Password reset
 
 1. On "Forgot password" the visitor enters an email. The answer is always the same ("if an account exists, we sent an email"), whether the email exists or not.
 2. If the account exists, the platform sends an email with a reset link.
-3. The link is valid for 1 hour and can be used once (A-06). Asking again invalidates the previous link.
-4. Setting a new password ends **all** sessions of that account (A-07).
+3. The link is valid for 1 hour and can be used once. Asking again invalidates the previous link.
+4. Setting a new password ends **all** sessions of that account.
 
 ### 5.4 Librarians
 
-- Librarians cannot sign up. The seed creates one librarian, whose credentials are in the README (A-08).
+- Librarians cannot sign up. The seed creates one librarian, whose credentials are in the README.
 - Login, logout and session rules are the same as for members. Librarians can also reset their password.
 
 ### 5.5 Account deletion (Member)
 
 - A member can delete their own account after typing their password again.
-- Deletion is refused while the member has an active hold or loan, or a negative balance: the member must return the books and settle the debt first (A-09).
-- On deletion: all sessions end, waitlist entries are removed, the email and password are erased, so the email can sign up again. Past holds, loans and transactions are kept, anonymised, because the library needs its stock and money history (A-10).
-- A positive balance is forfeited and recorded as a closing transaction. A real system would refund it to the member (A-11).
+- Deletion is refused while the member has an active hold or loan, or a negative balance: the member must return the books and settle the debt first.
+- On deletion: all sessions end, waitlist entries are removed, the email and password are erased, so the email can sign up again. Past holds, loans and transactions are kept, anonymised, because the library needs its stock and money history.
+- A positive balance is forfeited and recorded as a closing transaction.
 
 ---
 
@@ -124,34 +116,34 @@ What is finally left out is listed in the README with the reason.
 
 | Field | Rules |
 |---|---|
-| ISBN | Required, unique, ISBN-10 or ISBN-13 (digits, last character may be `X`). Identifies the reference. Cannot be changed after creation (A-12). |
+| ISBN | Required, unique, ISBN-10 or ISBN-13 (digits, last character may be `X`). Identifies the reference. Cannot be changed after creation. |
 | Title | Required. |
 | Author | Required. |
-| Publication year | Optional. Between 1000 and the current year. A missing year means "unknown" (A-13). |
+| Publication year | Optional. Between 1000 and the current year. A missing year means "unknown". |
 | Publisher | Optional. |
-| Retail price | Required, in euro, greater than €0. Default €20.00 (A-14). |
+| Retail price | Required, in euro, greater than €0. Default €20.00. |
 | Number of copies | Integer, at least 0. Default 4. |
 
 ### 6.2 Librarian management
 
 - A librarian adds, edits and deletes references.
-- Lowering the number of copies is refused if it would go below the copies currently held or on loan (A-15).
+- Lowering the number of copies is refused if it would go below the copies currently held or on loan.
 - Raising the number of copies creates free copies: waiting members are served from the waitlist (see 7.5).
-- Deleting a reference is refused while it has an active hold or loan. Its waitlist entries are cancelled and the waiting members are told by email (A-16).
+- Deleting a reference is refused while it has an active hold or loan. Its waitlist entries are cancelled and the waiting members are told by email.
 
 ### 6.3 Search
 
 - Members and librarians search with three optional filters: **title**, **author**, **publication year range** (from, to, inclusive). At least one filter is required.
-- Title and author match by word prefix, ignoring case and accents: `harr pot` matches "Harry Potter and the Goblet of Fire". All typed words must match (A-17).
+- Title and author match by word prefix, ignoring case and accents: `harr pot` matches "Harry Potter and the Goblet of Fire". All typed words must match. Words shorter than 2 characters are ignored, so typing a single letter does not start a search.
 - The year range excludes references with an unknown year.
-- Results are ordered by title, then ISBN, and loaded 20 at a time with "load more". The total count is not shown, because counting millions of matches is slow and not useful (A-18).
+- Results are ordered by title, then ISBN. A search with only the year range is ordered by year, then title. Results load 20 at a time with "load more". The total count is not shown, because counting millions of matches is slow and not useful.
 - Each result shows title, author, year and whether a copy is free.
 - The search must stay fast at 100M references: no full scan of the catalogue is allowed (technical design covers how).
 
 ### 6.4 Seed
 
 - On start, the platform loads `books_sample.csv` (10,000 rows) and one librarian.
-- Running the seed again creates no duplicates: a reference is identified by its ISBN. An existing reference is left as it is, so librarian edits survive a restart (A-19).
+- Running the seed again creates no duplicates: a reference is identified by its ISBN. An existing reference is left as it is, so librarian edits survive a restart.
 - Data cleaning, from an analysis of the file:
   - the first unnamed column is a row number and is ignored;
   - 521 rows contain HTML entities (`&amp;`): they are decoded;
@@ -167,7 +159,7 @@ What is finally left out is listed in the README with the reason.
 
 `free copies = number of copies - active holds - active loans`
 
-A copy is not a separate record a member chooses: the member holds "a copy" of a reference, and the librarian hands over any physical item at the desk (A-20).
+A copy is not a separate record a member chooses: the member holds "a copy" of a reference, and the librarian hands over any physical item at the desk.
 
 ### 7.2 Placing a hold (Member, online)
 
@@ -186,7 +178,7 @@ On success, in one step:
 - the hold is created, active, expiring **48 hours later**;
 - €3.00 is charged to the wallet (transaction "hold fee");
 - if the member was on the waitlist of that reference, they leave it;
-- a "hold ready" email is queued (A-21).
+- a "hold ready" email is queued.
 
 If two members race for the last copy, exactly one gets it; the other gets the "no copy available" answer.
 
@@ -202,21 +194,21 @@ If two members race for the last copy, exactly one gets it; the other gets the "
 - The fee is **not** refunded.
 - The copy becomes free and goes to the waitlist (7.5).
 - A "hold expired" email is queued.
-- A pickup confirmed after the 48 hours is refused, even if the scheduler has not run yet: the expiry time decides, not the job (A-22).
+- A pickup confirmed after the 48 hours is refused, even if the scheduler has not run yet: the expiry time decides, not the job.
 
 ### 7.5 Waitlist
 
-- A member can join the waitlist of a reference only when it has no free copy, and only if they do not already hold, borrow or wait for that reference (A-23).
-- Joining is free. Waitlist entries do not count toward the limit of 3 commitments (A-24).
+- A member can join the waitlist of a reference only when it has no free copy, and only if they do not already hold, borrow or wait for that reference.
+- Joining is free. Waitlist entries do not count toward the limit of 3 commitments.
 - A member can leave the waitlist at any time.
 - **When a copy becomes free** (return, hold cancellation, hold expiry, more copies added), the platform takes the **first eligible member** in order of joining and gives them a hold automatically, with the same effects as 7.2: 48 hours, €3.00 charged, "hold ready" email.
-- A member is eligible if, at that moment, they pass the hold rules of 7.2 (fewer than 3 commitments, balance not negative and at least €3.00). A member who is not eligible is skipped but keeps their place, so they can be served at the next free copy once eligible again (A-25).
+- A member is eligible if, at that moment, they pass the hold rules of 7.2 (fewer than 3 commitments, balance not negative and at least €3.00). A member who is not eligible is skipped but keeps their place, so they can be served at the next free copy once eligible again.
 - If nobody on the list is eligible, the copy stays free and anyone can hold it.
 
 ### 7.6 Pickup (Librarian, desk)
 
 - At the desk the librarian finds the member's active holds (by member email) and confirms the pickup.
-- The hold becomes "collected" and a loan starts. The due date is the Brussels calendar day 21 days after the pickup day; the book is on time if returned before the end of that day (A-26).
+- The hold becomes "collected" and a loan starts. The due date is the Brussels calendar day 21 days after the pickup day; the book is on time if returned before the end of that day.
 
 ### 7.7 Return (Librarian, desk)
 
@@ -281,14 +273,14 @@ stateDiagram-v2
 
 ### 8.2 Top-up
 
-- The member chooses an amount between €1.00 and €500.00 (A-27) and pays through the mock payment provider.
+- The member chooses an amount between €1.00 and €500.00 and pays through the mock payment provider.
 - The provider confirms the payment by calling the platform with a payment id and the amount. It may call more than once for the same payment: the wallet is credited **once per payment id**. A repeated call with the same id and a different amount is rejected and logged.
 
 ### 8.3 Late fees
 
 - €0.20 for each calendar day a loan is late, counted in Belgian time (Europe/Brussels, summer and winter time included).
 - A day that has started counts in full: a book due on 10 March and returned on 11 March at 00:05 is 1 day late.
-- A late day is charged at the start of that day (just after midnight, Brussels time), as its own transaction. So the balance and the "My loans" screen show the fees as they build up, and each euro cent points to its loan and day (A-28).
+- A late day is charged at the start of that day (just after midnight, Brussels time), as its own transaction. So the balance and the "My loans" screen show the fees as they build up, and each euro cent points to its loan and day.
 - At return, any late day not charged yet is charged first, so the result does not depend on when the scheduler last ran.
 - Late fees can make the balance negative. A negative balance blocks new holds (also from the waitlist) but not returns.
 
@@ -304,9 +296,9 @@ Example: due date 10 March, retail price €20.00.
 ### 8.4 Purchase by late fees
 
 - When the total late fees of a loan reach its retail price, the member is treated as having bought the book: the loan closes as "purchased", the copy leaves the stock (number of copies minus one) and no more fees are charged.
-- The last charge is capped so the total never exceeds the retail price (A-29).
+- The last charge is capped so the total never exceeds the retail price.
 - The waitlist is not served, because no copy came back.
-- The retail price used is the one of the reference when the loan started, so a later price edit does not change a running loan (A-30).
+- The retail price used is the one of the reference when the loan started, so a later price edit does not change a running loan.
 
 ### 8.5 Holds and balance
 
@@ -331,55 +323,17 @@ Example: due date 10 March, retail price €20.00.
 ### 9.2 Delivery rules
 
 - Each email goes out **once per event**: the same hold never gets two "hold ready" emails, even with several API instances or a job that crashes halfway.
-- A send that fails is retried with growing delays, up to 8 attempts over about a day, then marked failed and shown in the logs (A-31).
+- A send that fails is retried with growing delays, up to 8 attempts over about a day, then marked failed and shown in the logs.
 - If a member deletes the account before an email is sent, the email is dropped.
 - In the local setup, all emails land in Mailpit.
 
 ---
 
-## 10. Assumptions
+## 10. Screens
 
-| Id | Assumption |
-|---|---|
-| A-01 | Librarians and members are separate accounts; a librarian cannot hold or borrow. |
-| A-02 | Emails are unique case-insensitively and stored lowercase. |
-| A-03 | Password minimum 10 characters, no other complexity rule. |
-| A-04 | No email verification on sign-up. |
-| A-05 | Sessions expire after 7 days without activity. |
-| A-06 | Reset links last 1 hour, single use; a new request invalidates older links. |
-| A-07 | A password reset ends all sessions of the account. |
-| A-08 | One librarian is seeded with credentials documented in the README; there is no screen to create more. |
-| A-09 | Account deletion is refused with an active hold or loan, or a negative balance. |
-| A-10 | Deleted accounts are anonymised, not erased, to keep stock and money history. |
-| A-11 | A positive balance on deletion is forfeited (recorded as a transaction); a real system would refund it. |
-| A-12 | The ISBN identifies a reference and cannot be edited. |
-| A-13 | Year `0` or missing means unknown; unknown years never match a year range. |
-| A-14 | The CSV has no retail price: references get €20.00 by default, editable by librarians. |
-| A-15 | Copies cannot be lowered below the copies held or on loan. |
-| A-16 | A reference with active holds or loans cannot be deleted; its waitlist is cancelled with an email. |
-| A-17 | Title and author match by word prefix, case- and accent-insensitive; all words must match. |
-| A-18 | Results are ordered by title, paginated with "load more", no total count. |
-| A-19 | The seed never overwrites an existing reference. |
-| A-20 | Copies are counted, not tracked individually. |
-| A-21 | An online hold is ready at once, so "hold ready" is sent when the hold is created. |
-| A-22 | Expiry time is authoritative: an overdue hold cannot be collected even if the expiry job has not run. |
-| A-23 | A member cannot wait for a reference they already hold, borrow or wait for. |
-| A-24 | Waitlist entries do not count toward the 3 commitments. |
-| A-25 | Ineligible waiting members are skipped but keep their place. |
-| A-26 | Due date is a Brussels calendar day: pickup day + 21 days; on time until the end of that day. |
-| A-27 | Top-up between €1.00 and €500.00. |
-| A-28 | Late fees are charged day by day as transactions, and caught up at return. |
-| A-29 | The last late fee is capped so the total equals the retail price exactly. |
-| A-30 | The retail price is fixed on the loan when it starts. |
-| A-31 | Failed emails: up to 8 attempts with growing delays, then marked failed. |
+Wireframes show content and actions, not visual design.
 
----
-
-## 11. Screens
-
-The front-end is judged on state handling and correctness, not pixels. Wireframes below show content and actions only.
-
-### 11.1 Map
+### 10.1 Map
 
 | Screen | Who | Purpose |
 |---|---|---|
@@ -399,7 +353,7 @@ The front-end is judged on state handling and correctness, not pixels. Wireframe
 
 Navigation bar: member sees Catalogue, My loans, Wallet (with balance), Account. Librarian sees Catalogue, Manage references, Desk, History. Both have Log out.
 
-### 11.2 S1 Login, S2 Sign-up, S3 Forgot password, S4 Reset password
+### 10.2 S1 Login, S2 Sign-up, S3 Forgot password, S4 Reset password
 
 ```
 +--------------------------------------+
@@ -417,7 +371,7 @@ Navigation bar: member sees Catalogue, My loans, Wallet (with balance), Account.
 - S3 has one email field and always shows "If an account exists, we sent you an email".
 - S4 opens from the email link, asks for the new password twice, and shows "link expired or already used" when it is.
 
-### 11.3 S5 Catalogue search
+### 10.3 S5 Catalogue search
 
 ```
 +-------------------------------------------------------------+
@@ -437,7 +391,7 @@ Navigation bar: member sees Catalogue, My loans, Wallet (with balance), Account.
 - States: empty (no filter yet), loading, no results, error with retry.
 - The filters are kept in the URL, so reload and back keep the search.
 
-### 11.4 S6 Book page
+### 10.4 S6 Book page
 
 ```
 +-------------------------------------------------------------+
@@ -457,7 +411,7 @@ Navigation bar: member sees Catalogue, My loans, Wallet (with balance), Account.
 - After an action the page shows the new state from the server (availability, wallet balance in the nav bar). If the server refuses (for example someone took the last copy a second earlier), the message explains why and the page refreshes.
 - Librarians see the same page without member buttons, plus an "Edit" link.
 
-### 11.5 S7 My loans
+### 10.5 S7 My loans
 
 ```
 +-------------------------------------------------------------+
@@ -482,7 +436,7 @@ Navigation bar: member sees Catalogue, My loans, Wallet (with balance), Account.
 - Late fees shown are the ones charged so far, so they match the wallet.
 - Cancelling a hold shows the €3.00 refund in the wallet right away.
 
-### 11.6 S8 Wallet
+### 10.6 S8 Wallet
 
 ```
 +-------------------------------------------------------------+
@@ -501,12 +455,12 @@ Navigation bar: member sees Catalogue, My loans, Wallet (with balance), Account.
 - "Pay" goes through the mock payment provider. The balance updates once the payment is confirmed; a repeated confirmation does not add money twice.
 - Each transaction names its cause.
 
-### 11.7 S9 Account
+### 10.7 S9 Account
 
 - Shows email and role, "Log out" and "Delete account".
 - Delete asks for the password and explains when it is refused (active holds or loans, negative balance) and that a positive balance is lost.
 
-### 11.8 S10 Manage references and S11 Reference form
+### 10.8 S10 Manage references and S11 Reference form
 
 ```
 +-------------------------------------------------------------+
@@ -532,7 +486,7 @@ Navigation bar: member sees Catalogue, My loans, Wallet (with balance), Account.
 - Field errors from the server (duplicate ISBN, copies below the committed count) are shown next to the field.
 - Delete asks for confirmation and explains when it is refused.
 
-### 11.9 S12 Desk
+### 10.9 S12 Desk
 
 ```
 +-------------------------------------------------------------+
@@ -550,6 +504,6 @@ Navigation bar: member sees Catalogue, My loans, Wallet (with balance), Account.
 - Confirm pickup shows the new due date. Record return shows the final late fees.
 - An expired hold cannot be confirmed; the screen says so.
 
-### 11.10 S13 Loans history (Librarian)
+### 10.10 S13 Loans history (Librarian)
 
 - Table of holds and loans of all members, filtered by member email, ISBN and status, newest first, loaded page by page.
