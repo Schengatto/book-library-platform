@@ -125,8 +125,10 @@ Out of scope:
 
 - A member can delete their own account after typing their password again.
 - The deletion is refused while the member has an active hold or loan, or a negative balance. The member must return the books and settle the debt first.
+- The deletion check and the deletion happen in one step, so a hold placed at the same moment cannot slip through. Either the hold comes first and the deletion is refused, or the deletion comes first and the hold is refused.
 - On deletion all the sessions end, the waitlist entries are removed and the email and the password are erased, so the same email can sign up again. Past holds, loans and transactions are kept anonymised, because the library needs its stock and money history.
 - A positive balance is forfeited and recorded as a closing transaction.
+- A top-up confirmed by the payment provider after the deletion is not credited. The payment is recorded as orphaned and logged for a manual refund. The provider still gets a positive answer, so it stops calling again.
 
 ---
 
@@ -136,7 +138,7 @@ Out of scope:
 
 | Field | Rules |
 |---|---|
-| ISBN | Required, unique, ISBN-10 or ISBN-13 (digits, the last character may be the letter X). Identifies the reference. Cannot be changed after creation. |
+| ISBN | Required, unique, ISBN-10 or ISBN-13 (digits, the last character may be the letter X). A final lowercase x is stored as uppercase X. Identifies the reference. Cannot be changed after creation. |
 | Title | Required. |
 | Author | Required. |
 | Publication year | Optional. Between 1000 and the current year. A missing year means "unknown". |
@@ -155,8 +157,10 @@ Out of scope:
 
 - Members and librarians search with three optional filters: title, author and publication year range (from, to, inclusive). At least one filter is required.
 - Title and author match by word prefix, ignoring case and accents. For example the words harr pot match "Harry Potter and the Goblet of Fire". All the typed words must match. Words shorter than 2 characters are ignored, so typing a single letter does not start a search.
+- Common words (stop-words such as "the", "of", "and", "a", "de", "la", "le", "der", "het") are ignored in title and author, both in the catalogue and in the typed text. A search made only of such words counts as an empty filter.
 - The year range excludes the references with an unknown year.
 - Results are ordered by title, then ISBN. A search with only the year range is ordered by year, then title. Results load 20 at a time with "load more". The total count is not shown, because counting millions of matches is slow and not useful.
+- Load more continues right after the last result shown, not from a page number. This means that a reference added or deleted in the meantime never makes a result appear twice or go missing between two pages.
 - Each result shows title, author, year and whether a copy is free.
 - The search must stay fast at 100M references, so no full scan of the catalogue is allowed. The technical design covers how.
 
@@ -166,7 +170,9 @@ Out of scope:
 - Running the seed again creates no duplicates, because a reference is identified by its ISBN. An existing reference is left as it is, so the librarian edits survive a restart.
 - The data cleaning comes from an analysis of the file:
   - The first unnamed column is a row number and is ignored.
-  - 521 rows contain HTML entities such as &amp;, and they are decoded.
+  - 522 rows contain HTML entities (521 with &amp;amp; and 1 with &amp;lt;i&gt;...&amp;lt;/i&gt;). The entities are decoded and the HTML tags that appear after decoding are removed.
+  - The row with id B00009ANY9 is not an ISBN (it is an Amazon ASIN). It is skipped and logged.
+  - 3 ISBNs end with a lowercase x, which is stored as uppercase X.
   - 185 rows have year 0, which is stored as unknown year.
   - 378 title and author pairs appear with different ISBNs. They are different editions and stay separate references.
   - Every seeded reference gets 4 copies and the default retail price of €20.00, because the file has no price.
@@ -193,6 +199,8 @@ A member places a hold on a reference. All the following rules are checked toget
 | The balance is not negative | "Your balance is negative, top up first" |
 | The balance is at least €3.00 | "Not enough balance, top up first" |
 
+Before the check any late day not charged yet is charged (8.3), so the balance rules use the real balance.
+
 On success, in one step:
 
 - The hold is created, active, expiring 48 hours later.
@@ -204,9 +212,10 @@ If two members race for the last copy, exactly one gets it. The other gets the "
 
 ### 7.3 Cancelling a hold (Member)
 
-- A member can cancel an active hold before pickup.
+- A member can cancel an active hold before pickup and before its expiry time.
 - The €3.00 fee is refunded (transaction "hold fee refund").
 - The copy becomes free and goes to the waitlist (7.5).
+- A cancel asked after the expiry time is refused with "This hold has expired" (HOLD_EXPIRED), even if the scheduler has not processed the hold yet. The hold follows the expiry rules of 7.4, so the fee is not refunded. As in 7.4, the expiry time decides, not the job.
 
 ### 7.4 Hold expiry (Scheduler)
 
@@ -214,16 +223,21 @@ If two members race for the last copy, exactly one gets it. The other gets the "
 - The fee is not refunded.
 - The copy becomes free and goes to the waitlist (7.5).
 - A "hold expired" email is queued.
-- A pickup confirmed after the 48 hours is refused, even if the scheduler has not run yet. The expiry time decides, not the job.
+- A pickup confirmed or a cancel asked after the 48 hours is refused, even if the scheduler has not run yet. The expiry time decides, not the job.
 
 ### 7.5 Waitlist
 
-- A member can join the waitlist of a reference only when it has no free copy, and only if they do not already hold, borrow or wait for that reference.
-- Joining is free. The waitlist entries do not count toward the limit of 3 commitments.
+- A member can join the waitlist of a reference only when it has no free copy, and only if they do not already hold, borrow or wait for that reference. If a copy is free the join is refused with "A copy is available, place a hold instead" (COPY_AVAILABLE).
+- Joining costs nothing at that moment. The waitlist entries do not count toward the limit of 3 commitments.
+- The Join waitlist button states that €3.00 will be charged automatically when a copy is assigned. Joining is the member's consent to that charge.
 - A member can leave the waitlist at any time.
 - When a copy becomes free (return, hold cancellation, hold expiry, more copies added) the platform takes the first eligible member in order of joining and gives them a hold automatically, with the same effects as 7.2: 48 hours, €3.00 charged and "hold ready" email.
+- The list is read in order of joining, 20 entries at a time, until every free copy is assigned or the list runs out. Like this an eligible member far down the list is still found, and several copies that free up together (example: the librarian adds copies) go to several members in one pass.
 - A member is eligible if, at that moment, they pass the hold rules of 7.2 (fewer than 3 commitments, balance not negative and at least €3.00). A member who is not eligible is skipped but keeps their place, so they can be served at the next free copy once eligible again.
 - If nobody on the list is eligible, the copy stays free and anyone can hold it.
+- Every minute the platform checks the references that have both a free copy and waiting members, and serves them as above. This means that a free copy is never left idle while an eligible member waits.
+- A skipped member who becomes eligible later (top-up, return, cancel) is served by that check within about one minute if a copy of that reference is still free. Until then the free copy can be held by anyone.
+- Joining and a copy freeing up at the same moment never leave a member waiting while a copy is free. One of the two happens first: either the join is refused because the copy is free, or the member is already on the list when the copy is served.
 
 ### 7.6 Pickup (Librarian, desk)
 
@@ -235,11 +249,13 @@ If two members race for the last copy, exactly one gets it. The other gets the "
 - The librarian finds the active loan (by member email or ISBN) and records the return.
 - The late fees not yet charged are charged up to the return day (8.3).
 - The copy becomes free and goes to the waitlist (7.5).
+- A loan already closed as purchased (8.4) cannot be returned. The desk shows "This book was purchased through late fees and belongs to the member" (LOAN_PURCHASED).
 
 ### 7.8 History
 
 - A member sees their own holds, loans and waitlist entries, active and past, with status and dates.
 - A librarian sees the same for every member, filtered by member email, ISBN and status.
+- Holds and loans keep the title, author and ISBN they had when they were placed, so the history stays readable after the reference is deleted.
 
 ### 7.9 Lifecycles
 
@@ -247,7 +263,7 @@ If two members race for the last copy, exactly one gets it. The other gets the "
 stateDiagram-v2
     [*] --> Active: placed online or promoted from waitlist (fee charged)
     Active --> Collected: librarian confirms pickup within 48h (loan starts)
-    Active --> Cancelled: member cancels (fee refunded)
+    Active --> Cancelled: member cancels before expiry (fee refunded)
     Active --> Expired: 48h pass (fee kept)
     Collected --> [*]
     Cancelled --> [*]
@@ -288,20 +304,29 @@ stateDiagram-v2
 | Top-up | + amount paid | Payment id |
 | Hold fee | - €3.00 | Hold |
 | Hold fee refund | + €3.00 | Hold |
-| Late fee | - €0.20 per late day | Loan and the late day |
+| Late fee | - €0.20, one transaction per late day (the last one capped, 8.4) | Loan and the late day |
 | Account closure | - remaining positive balance | Member |
+
+- The transaction list groups the late fees of a loan in one line that can be expanded, example: "Late fees · Decision in Normandy · 15 days · €3.00". Every daily transaction stays visible inside it.
 
 ### 8.2 Top-up
 
 - The member chooses an amount between €1.00 and €500.00 and pays through the mock payment provider.
 - The provider confirms the payment by calling the platform with a payment id and the amount. It may call more than once for the same payment, so the wallet is credited once per payment id. A repeated call with the same id and a different amount is rejected and logged.
+- Each confirmation is signed by the provider with a secret shared with the platform. A confirmation with a missing or wrong signature is rejected and logged, because without the signature anyone could credit any wallet.
+- Every signed confirmation is recorded as a payment with its id, amount, member and outcome (credited, repeated or orphaned). The top-up transaction points to that payment.
+- A confirmation that arrives after the account was deleted is not credited (5.5).
 
 ### 8.3 Late fees
 
 - The fee is €0.20 for each calendar day a loan is late, counted in Belgian time (Europe/Brussels, summer and winter time included).
 - A day that has started counts in full. A book due on 10 March and returned on 11 March at 00:05 is 1 day late.
-- A late day is charged at the start of that day (just after midnight, Brussels time), as its own transaction. Like this, the balance and the "My loans" screen show the fees as they build up, and each euro cent points to its loan and day.
+- Each late day is charged within a few minutes after midnight Brussels time, as its own transaction. Like this, the balance and the "My loans" screen show the fees as they build up, and each euro cent points to its loan and day.
+- Before a hold is placed (online or from the waitlist) any late day not charged yet is charged first, so the hold rules always use the real balance.
 - At return, any late day not charged yet is charged first, so the result does not depend on when the scheduler last ran.
+- Each late day is charged exactly once. Two scheduler runs that overlap, or a run that happens at the same moment as a return or a hold, never charge the same day twice. A day missed by the scheduler (example: the platform was down at midnight) is charged at its next run.
+- The late fees are never charged as one total at return. The daily transactions are the record that an accountant can audit, and the late fees of a loan always equal the sum of its daily transactions.
+- "My loans" and the wallet show the same charged amounts.
 - Late fees can make the balance negative. A negative balance blocks new holds (also from the waitlist) but not returns.
 
 Example: due date 10 March, retail price €20.00.
@@ -317,6 +342,8 @@ Example: due date 10 March, retail price €20.00.
 
 - When the total late fees of a loan reach its retail price, the member is treated as having bought the book. The loan closes as "purchased", the copy leaves the stock (number of copies minus one) and no more fees are charged.
 - The last charge is capped so the total never exceeds the retail price.
+- The purchase day is known at pickup: it is the day the late fees reach the retail price. The loan closes as purchased within a few minutes after midnight of that day.
+- A purchased loan is closed for good. It cannot be returned (7.7) and it is never purchased a second time, so the copy leaves the stock only once.
 - The waitlist is not served, because no copy came back.
 - The retail price used is the one of the reference when the loan started, so a later price edit does not change a running loan.
 
@@ -410,6 +437,7 @@ In the navigation bar the member sees Catalogue, My loans, Wallet (with balance)
 - The results update while typing, after a short pause. A slower, older answer never replaces a newer one.
 - The states are empty (no filter yet), loading, no results and error with retry.
 - The filters are kept in the URL, so reload and back keep the search.
+- Load more appends the next 20 results under the ones already shown. A result never appears twice, even if a librarian edits the catalogue between two clicks (6.3).
 
 ### 10.4 S6 Book page
 
@@ -423,19 +451,22 @@ In the navigation bar the member sees Catalogue, My loans, Wallet (with balance)
 | You are 3rd on the waitlist                                 |
 |                                                             |
 | [ Hold (EUR 3.00) ]   or   [ Join waitlist ]  [ Leave ]     |
+| Join waitlist: EUR 3.00 charged automatically on assignment |
 +-------------------------------------------------------------+
 ```
 
 - The page shows "Hold" when a copy is free and "Join waitlist" when none is free.
+- Next to Join waitlist the page states that €3.00 will be charged automatically when a copy is assigned. Joining is the consent to that charge (7.5).
 - When the member cannot act, the button is disabled with the reason: 3 commitments reached, balance negative or below €3.00, already has this book, already waiting.
 - After an action the page shows the new state from the server (availability, wallet balance in the nav bar). If the server refuses, for example because someone took the last copy a second earlier, the message explains why and the page refreshes.
+- If a copy became free just before Join waitlist is pressed, the join is refused with "A copy is available, place a hold instead" (7.5) and the page shows the Hold button.
 - Librarians see the same page without the member buttons, plus an "Edit" link.
 
 ### 10.5 S7 My loans
 
 ```
 +-------------------------------------------------------------+
-| My loans                                   2 of 3 used       |
+| My loans                                   3 of 3 used       |
 |                                                             |
 | HOLDS                                                       |
 |  Clara Callan        ready at the desk until 19 Dec 14:05   |
@@ -455,30 +486,34 @@ In the navigation bar the member sees Catalogue, My loans, Wallet (with balance)
 
 - The late fees shown are the ones charged so far, so they match the wallet.
 - Cancelling a hold shows the €3.00 refund in the wallet right away.
+- A cancel after the expiry time is refused with "This hold has expired", and the hold shows as expired with no refund (7.3).
 
 ### 10.6 S8 Wallet
 
 ```
 +-------------------------------------------------------------+
-| Wallet                                 Balance  EUR -1.20    |
-| Your balance is negative: you cannot place holds.            |
+| Wallet                                   Balance  EUR 4.00  |
 |                                                             |
-| Top up  [ 20.00 ] EUR   [ Pay ]                              |
+| Top up  [ 20.00 ] EUR   [ Pay ]                             |
 |                                                             |
-| 17 Dec 10:02  Late fee   Decision in Normandy, 16 Dec -0.20 |
-| 16 Dec 00:00  Late fee   Decision in Normandy, 15 Dec -0.20 |
-| 12 Dec 09:30  Hold fee   Clara Callan                 -3.00 |
+| 17 Dec 14:05  Hold fee   Clara Callan                 -3.00 |
+| [-] Late fees  Decision in Normandy, 15 days          -3.00 |
+|       17 Dec 00:03  Late fee  day 17 Dec              -0.20 |
+|       16 Dec 00:02  Late fee  day 16 Dec              -0.20 |
+|       ...                                                   |
 | 01 Dec 18:00  Top-up     payment pay_8f3c...         +10.00 |
 +-------------------------------------------------------------+
 ```
 
 - "Pay" goes through the mock payment provider. The balance updates once the payment is confirmed, and a repeated confirmation does not add money twice.
 - Each transaction names its cause.
+- The late fees of a loan are grouped in one line, which expands to show every daily transaction (8.1).
+- When the balance is negative the page says that holds are blocked until a top-up.
 
 ### 10.7 S9 Account
 
 - The screen shows email and role, "Log out" and "Delete account".
-- Delete asks for the password and explains when it is refused (active holds or loans, negative balance) and that a positive balance is lost.
+- Delete asks for the password and explains when it is refused: the active holds and loans to close first, or the amount to top up to bring the balance back to €0.00. It also says that a positive balance is lost and that the waitlist entries are removed.
 
 ### 10.8 S10 Manage references and S11 Reference form
 
@@ -522,7 +557,8 @@ In the navigation bar the member sees Catalogue, My loans, Wallet (with balance)
 ```
 
 - Confirm pickup shows the new due date. Record return shows the final late fees.
-- An expired hold cannot be confirmed and the screen says so.
+- A hold past its expiry time shows as expired, even if the scheduler has not processed it yet. It cannot be confirmed and the screen says so.
+- A loan closed as purchased cannot be returned. The screen says that the book now belongs to the member (7.7).
 
 ### 10.10 S13 Loans history (Librarian)
 
