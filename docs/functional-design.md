@@ -298,6 +298,7 @@ stateDiagram-v2
 
 - Every member has one wallet in euro, with cent precision.
 - The balance changes only through transactions. Each transaction stores its type, amount (positive or negative), resulting balance, time and the record that caused it (payment, hold, loan). The balance always equals the sum of the transactions.
+- Transactions are never edited or deleted. A charge that must be reversed is corrected with a new transaction of opposite sign that points to the same cause, like the hold fee refund of a cancelled hold.
 
 | Transaction type | Amount | Cause |
 |---|---|---|

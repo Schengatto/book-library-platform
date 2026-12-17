@@ -310,6 +310,8 @@ The unique index on idempotencyKey makes every charge happen at most once, whoev
 
 Indexes: { idempotencyKey: 1 } unique, { memberId: 1, createdAt: -1 } and payments.{ paymentId: 1 } unique.
 
+The collection walletTransactions is append-only. The repository of the wallet module exposes only insert and read operations, so no code path updates or deletes a transaction. A correction is a new transaction with opposite sign, example: HOLD_FEE_REFUND for a cancelled hold. The field balanceCents on the user is a cache of the sum of the transactions, updated in the same transaction as the insert. The ledger is the source of truth: if the two ever differ the ledger wins and the cache is rebuilt from it.
+
 ### 4.7 emailOutbox
 
 ```ts
@@ -758,6 +760,8 @@ Scenario: An expired hold cannot be cancelled
   Then the answer is HOLD_EXPIRED
   And the balance of "anna" is 7.00 euro
 ```
+
+After every BDD and concurrency scenario a ledger check compares the balanceCents of each member with the sum of its transactions and with the balanceAfterCents of the last one. This means that a drift between the cache and the ledger fails the test that caused it.
 
 CI runs lint, type check, tests, build and npm audit for api and web on every pull request.
 
