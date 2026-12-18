@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MONGOMS_VERSION: "9.0.9"
+      MONGOMS_DOWNLOAD_DIR: /home/runner/.cache/mongodb-binaries
+    services:
+      redis:
+        image: redis:8.12.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Cache MongoDB binaries
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-${{ runner.os }}-${{ env.MONGOMS_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Guards
+        run: npm run test:guards
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+        env:
+          REDIS_URL: redis://localhost:6379
+      - name: BDD scenarios
+        run: npm run test:bdd
+      - name: Build
+        run: npm run build
+      - name: Audit
+        run: npm audit --omit=dev --audit-level=high
+
+  compose-smoke:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start stack
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Health after first start
+        run: |
+          curl -fsS http://127.0.0.1:8080/api/v1/health
+          sleep 5
+          docker compose ps --status running --services | grep -qx worker
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
+      - name: Restart stack keeping volumes
+        run: |
+          docker compose down
+          docker compose up -d --wait --wait-timeout 180
+      - name: Health after restart
+        run: |
+          curl -fsS http://127.0.0.1:8080/api/v1/health
+          sleep 5
+          docker compose ps --status running --services | grep -qx worker
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
+      - name: Compose logs
+        if: failure()
+        run: docker compose logs
+      - name: Stop stack and remove volumes
+        if: always()
+        run: docker compose down -v

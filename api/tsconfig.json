@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node", "jest"],
+    "rootDir": ".",
+    "isolatedModules": true,
+    "noEmit": true,
+    "customConditions": ["development"]
+  },
+  "include": ["src", "test", "features"]
+}

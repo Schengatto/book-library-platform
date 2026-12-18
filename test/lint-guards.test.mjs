@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { ESLint } from "eslint";
+import tseslint from "typescript-eslint";
+
+const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const eslint = new ESLint({
+  cwd: repositoryRoot,
+  overrideConfig: { ...tseslint.configs.disableTypeChecked, files: ["**/*.ts"] },
+});
+
+async function ruleIdsFor(virtualPath, source) {
+  const [result] = await eslint.lintText(source, {
+    filePath: path.join(repositoryRoot, virtualPath),
+  });
+  return result.messages.map((message) => message.ruleId);
+}
+
+const dateInModule = [
+  "export const createdAt = new Date();",
+  "export const stamp = Date.now();",
+  "export const instant = Temporal.Now.instant();",
+].join("\n");
+
+const mongooseInDomain = 'import mongoose from "mongoose";\nexport const connection = mongoose;\n';
+
+const tooLong = Array.from({ length: 181 }, (_, index) => `export const value${index} = ${index};`).join("\n");
+
+describe("repository lint guards", () => {
+  it("flags new Date(), Date.now() and Temporal.Now outside the clock", async () => {
+    const ruleIds = await ruleIdsFor("api/src/modules/catalogue/service.ts", dateInModule);
+
+    assert.equal(ruleIds.filter((ruleId) => ruleId === "no-restricted-syntax").length, 3);
+  });
+
+  it("allows the same code inside api/src/shared/clock", async () => {
+    const ruleIds = await ruleIdsFor("api/src/shared/clock/business-clock.ts", dateInModule);
+
+    assert.equal(ruleIds.includes("no-restricted-syntax"), false);
+  });
+
+  it("allows new Date(value) with an argument", async () => {
+    const ruleIds = await ruleIdsFor(
+      "api/src/modules/catalogue/service.ts",
+      "export const parsed = new Date('2026-03-10');",
+    );
+
+    assert.equal(ruleIds.includes("no-restricted-syntax"), false);
+  });
+
+  it("flags a mongoose import in a domain folder", async () => {
+    const ruleIds = await ruleIdsFor(
+      "api/src/modules/circulation/domain/borrowing.ts",
+      mongooseInDomain,
+    );
+
+    assert.equal(ruleIds.includes("no-restricted-imports"), true);
+  });
+
+  it("flags a mongoose import in the shared domain folder", async () => {
+    const ruleIds = await ruleIdsFor("api/src/shared/domain/money.ts", mongooseInDomain);
+
+    assert.equal(ruleIds.includes("no-restricted-imports"), true);
+  });
+
+  it("flags a mongoose subpath import in a domain folder", async () => {
+    const ruleIds = await ruleIdsFor(
+      "api/src/modules/circulation/domain/borrowing.ts",
+      'import { Types } from "mongoose/lib/x";\nexport const id = Types;\n',
+    );
+
+    assert.equal(ruleIds.includes("no-restricted-imports"), true);
+  });
+
+  it("allows a mongoose import outside domain folders", async () => {
+    const ruleIds = await ruleIdsFor(
+      "api/src/modules/circulation/infrastructure/borrowing-repository.ts",
+      mongooseInDomain,
+    );
+
+    assert.equal(ruleIds.includes("no-restricted-imports"), false);
+  });
+
+  it("flags a source file longer than 180 lines", async () => {
+    const ruleIds = await ruleIdsFor("api/src/shared/too-long.ts", tooLong);
+
+    assert.equal(ruleIds.includes("max-lines"), true);
+  });
+
+  it("accepts a source file of exactly 180 lines", async () => {
+    const source = tooLong.split("\n").slice(0, 180).join("\n");
+
+    const ruleIds = await ruleIdsFor("api/src/shared/limit.ts", source);
+
+    assert.equal(ruleIds.includes("max-lines"), false);
+  });
+});

@@ -1,0 +1,14 @@
+import { setDefaultTimeout, setWorldConstructor, World } from "@cucumber/cucumber";
+import type { Connection } from "mongoose";
+import { FakeClock } from "#src/shared/clock/fake-clock";
+import { getTestConnection } from "./test-database";
+
+const startupTimeoutMs = 120_000;
+
+export class LibraryWorld extends World {
+  readonly clock = new FakeClock(new Date("2027-01-01T00:00:00Z"));
+  readonly connection: Connection = getTestConnection();
+}
+
+setDefaultTimeout(startupTimeoutMs);
+setWorldConstructor(LibraryWorld);

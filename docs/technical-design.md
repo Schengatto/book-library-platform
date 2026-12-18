@@ -71,6 +71,7 @@ The configuration is passed through a .env file read by Compose, and the variabl
 - SMTP_HOST: host of the SMTP server, mailpit locally
 - SMTP_PORT: port of the SMTP server, 1025 locally
 - FEATURE_TIME_TRAVEL: mounts the dev clock routes (section 7.2), default false
+- TRUST_PROXY_HOPS: number of proxies in front of the api, passed to the trust proxy setting of Express, default 1
 
 Example:
 
@@ -84,11 +85,12 @@ APP_BASE_URL=http://localhost:8080
 SMTP_HOST=mailpit
 SMTP_PORT=1025
 FEATURE_TIME_TRAVEL=false
+TRUST_PROXY_HOPS=1
 ```
 
 The payment provider has no container, since it is simulated by the api itself through the /mock-provider routes, which call the payment callback of the api (section 11). Locally the browser talks plain HTTP to localhost, while in production TLS terminates in front of web and the session cookie gets the Secure flag (section 10).
 
-Since the api sees every request coming from nginx, nginx sets the headers X-Forwarded-For with $proxy_add_x_forwarded_for and X-Forwarded-Proto with $scheme, and the api calls app.set("trust proxy", 1) in order to read the client address and the protocol from them. Without this setting every request would carry the address of nginx, so the rate limits of section 10 would become a single counter shared by all the users, while trusting more hops than the real ones would let a client forge its own address. The value is the number of proxies in front of the api, which is 1 in the compose setup and grows by one when a TLS terminator is added in front of web in production. The SPA files are served by nginx and not by the api, so helmet does not cover them, and for this reason nginx adds its own headers to the SPA responses, as in the next example:
+Since the api sees every request coming from nginx, nginx sets the headers X-Forwarded-For with $proxy_add_x_forwarded_for and X-Forwarded-Proto with $scheme, and the api calls app.set("trust proxy", TRUST_PROXY_HOPS) in order to read the client address and the protocol from them. Without this setting every request would carry the address of nginx, so the rate limits of section 10 would become a single counter shared by all the users, while trusting more hops than the real ones would let a client forge its own address. The value is the number of proxies in front of the api, which is 1 in the compose setup and grows by one when a TLS terminator is added in front of web in production, so it is read from TRUST_PROXY_HOPS with a default of 1. The SPA files are served by nginx and not by the api, so helmet does not cover them, and for this reason nginx adds its own headers to the SPA responses, as in the next example:
 
 ```
 add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'" always;
@@ -96,7 +98,9 @@ add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "no-referrer" always;
 ```
 
-The containers start node directly in the exec form of CMD, not through npm, so the SIGTERM sent by docker compose stop reaches the process. On SIGTERM the api calls server.close(), which stops accepting new connections and waits for the requests in progress, and once it completes it calls mongoose.disconnect() and exits, while the worker closes its BullMQ workers first, so the jobs in progress end, and then the queues and the connections to Redis and MongoDB. Both processes finish well inside the default grace period of 10 seconds of Compose, and if a step hangs the process exits anyway after a timeout of 8 seconds.
+The containers start node directly in the exec form of CMD, not through npm, so the SIGTERM sent by docker compose stop reaches the process. On SIGTERM the api calls server.close(), which stops accepting new connections and waits for the requests in progress, and once it completes it calls mongoose.disconnect() and exits, while the worker closes its BullMQ workers first, so the jobs in progress end, and then the queues and the connections to Redis and MongoDB. Both processes finish well inside the default grace period of 10 seconds of Compose, and if a step hangs the process exits anyway after a timeout of 8 seconds. An uncaughtException or an unhandledRejection is logged at the fatal level and starts the same shutdown, which then exits with code 1, also when the error arrives during a shutdown already in progress, because after such an error the state of the process cannot be trusted and Compose restarts the container. The http server of the api sets headersTimeout to 10 seconds and requestTimeout to 30 seconds, so a client that sends its headers or its body very slowly cannot hold a connection open forever.
+
+Every request of the api carries a request id, which pino-http writes in each log line of the request and the api returns in the X-Request-Id header. nginx sets X-Request-Id to its own $request_id on every proxied request, so the id is generated at the edge. The api keeps an incoming id only when it matches ^[A-Za-z0-9-]{1,64}$ and otherwise generates a random UUID, so a client cannot write arbitrary text in the logs through this header.
 
 ## 2. Stack
 
@@ -160,14 +164,13 @@ web/
 docs/
   functional-design.md, technical-design.md, diagrams/
   ai-usage.md        added with the implementation
-.claude/             CLAUDE.md, skills and sub-agents used to build the project
 docker-compose.yml
 .github/workflows/ci.yml
 ```
 
-In the flat modules each folder has the file routes.ts (HTTP), service.ts (rules, transactions), repository.ts (queries) and schemas.ts (Zod). In circulation and wallet the domain folder holds pure functions and types with no Mongoose import, while the application folder separates the command services, which open the transactions, from the query services, which only read. Every source file with logic stays under 180 lines, so a module grows by adding files split by responsibility, not lines.
+In the flat modules each folder has the file routes.ts (HTTP), service.ts (rules, transactions), repository.ts (queries) and schemas.ts (Zod). In circulation and wallet the domain folder holds pure functions and types with no Mongoose import, while the application folder separates the command services, which open the transactions, from the query services, which only read. Every source file with logic stays under 180 lines, so a module grows by adding files split by responsibility, not lines. An import of a file in the same folder is relative (./), while every other import of the code of the workspace uses the alias #src/, which in api is a subpath import of package.json (the condition development points to src for tests and dev, the default to dist for the runtime) and in web is an alias of Vite and of the tsconfig.
 
-The domain events are HoldPlaced, HoldCancelled, HoldExpired, LoanStarted, LoanReturned, LoanPurchased, DueSoon, Overdue, WaitlistCancelled and PasswordResetRequested, and the command services write them to the outbox in the same transaction as the change, while the email handlers consume them (section 9). There is no event sourcing and there is no separate read database, since the documents stay the state and the events are only the way to send the emails. The folder .claude is committed with the repository in order to show the agent instructions, the skills and the sub-agents used to build it, and the file docs/ai-usage.md describes how they were used.
+The domain events are HoldPlaced, HoldCancelled, HoldExpired, LoanStarted, LoanReturned, LoanPurchased, DueSoon, Overdue, WaitlistCancelled and PasswordResetRequested, and the command services write them to the outbox in the same transaction as the change, while the email handlers consume them (section 9). There is no event sourcing and there is no separate read database, since the documents stay the state and the events are only the way to send the emails. The agent instructions, the skills and the sub-agents used to build the project stay in a local .claude folder that is not committed, and the file docs/ai-usage.md describes them and how they were used.
 
 ![API structure](diagrams/backend-modules.png)
 
@@ -596,11 +599,11 @@ The base path is /api/v1 and the requests and responses are JSON, while the erro
 { "error": { "code": "NO_COPY_AVAILABLE", "message": "...", "details": {} } }
 ```
 
-The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 422 or 429, and the endpoints are the following:
+The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 415, 422 or 429, with one exception, which is the status 503 that only GET /health may answer, and the endpoints are the following:
 
 | Method | Path | Role | Purpose |
 |---|---|---|---|
-| GET | /health | public | Healthcheck used by Docker Compose |
+| GET | /health | public | Healthcheck used by Docker Compose. Answers 200 `{ "status": "ok" }` when MongoDB answers a ping, otherwise 503 `{ "status": "unavailable" }`, with a plain body and not the error envelope |
 | POST | /auth/signup | public | Create member, start session |
 | POST | /auth/login | public | Start session |
 | POST | /auth/logout | any | End session |
@@ -695,7 +698,7 @@ The work is split in vertical slices, each one usable end to end with its screen
 
 | Epic | Slice |
 |---|---|
-| E1 | Scaffolding, CI and AI setup: workspaces, Docker Compose (replica set, Redis, Mailpit), API and web skeletons, .claude folder |
+| E1 | Scaffolding, CI and AI setup: workspaces, Docker Compose (replica set, Redis, Mailpit), API and web skeletons, local agent setup |
 | E2 | Catalogue, seed and search with its screen |
 | E3 | Accounts and auth screens |
 | E4 | Holds, loans and desk, with their screens |

@@ -1,12 +1,20 @@
 # Book Library Platform
 
-Accountable interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk.
+Interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk.
 
 - Brief: [resources/interview-case-book-library-platform.pdf](resources/interview-case-book-library-platform.pdf)
 - Functional design: [docs/functional-design.md](docs/functional-design.md)
 - Technical design: [docs/technical-design.md](docs/technical-design.md)
 
-How to run, how to test, the API reference and the use of AI tools are added as the implementation lands.
+## Run
+
+`docker compose up -d --build --wait` starts the whole stack. The web app is at http://localhost:8080 and Mailpit at http://localhost:8025, both bound to 127.0.0.1. No `.env` file is needed, as the defaults work; `.env.example` lists the variables. `docker compose down` stops the stack and `docker compose down -v` also removes the data.
+
+## Test
+
+From the repository root: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:guards`, `npm run test:bdd` and `npm run build`. The BullMQ integration test runs only when `REDIS_URL` is set, for example after `docker run -d -p 6379:6379 redis:8.12.2-alpine` with `REDIS_URL=redis://localhost:6379`.
+
+The API reference and the use of AI tools are added as the implementation lands.
 
 ## Assumptions
 
@@ -72,7 +80,7 @@ The main technical choices. The technical design describes each one in the linke
 | [Payments](docs/technical-design.md#10-security) | Top-up callback signed with HMAC on the raw body and a timestamp, and a payments collection with a unique payment id. | Without the signature the public callback credits any wallet. The payments collection makes repeated calls harmless and records orphaned payments of deleted accounts. | Unsigned callback with idempotency on the wallet transaction only (anyone could credit any wallet, and an orphaned payment would leave no record). |
 | [Code structure](docs/technical-design.md#3-repository-layout) | DDD light: full domain, application and infrastructure layers only in circulation and wallet. | The business rules live in those two modules. The other modules are mostly CRUD and full layers there would add code without value. | Full layers in every module (ceremony around CRUD). Flat controllers and services everywhere (the circulation rules scattered across handlers). |
 | [Tests](docs/technical-design.md#14-testing) | Jest with ts-jest on CommonJS, Cucumber scenarios for the business rules, fast-check property-based tests for the money maths, concurrency tests on a real replica set. | The scenarios read like the functional design, the money maths needs more cases than hand-written examples, and the races show up only on a real database. | ESM in Jest (still experimental). jest-cucumber (not maintained since 2024). Mocked database for the races (hides them). |
-| AI-assisted development | Agent instructions, skills and sub-agents in the repo. How they were used is described in docs/ai-usage.md, added with the implementation. | The brief allows AI tools and asks how they were used. | None. |
+| AI-assisted development | Agent instructions, skills and sub-agents stay local and are not committed. docs/ai-usage.md, added with the implementation, describes them and how they were used. | The brief allows AI tools and asks how they were used. | None. |
 
 ## With more time
 

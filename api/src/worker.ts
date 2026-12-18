@@ -1,0 +1,29 @@
+import { loadConfig } from "#src/config/env";
+import { connectMongo } from "#src/shared/db/connect-mongo";
+import { createLogger } from "#src/shared/logging/logger";
+import { registerGracefulShutdown } from "#src/shared/process/graceful-shutdown";
+import { BullMqJobQueue } from "#src/shared/queue/bullmq-job-queue";
+
+async function main(): Promise<void> {
+  const config = loadConfig();
+  const logger = createLogger(config.logLevel);
+  if (config.redisUrl === undefined) {
+    throw new Error("Invalid configuration: REDIS_URL is required by the worker");
+  }
+  const connection = await connectMongo(config.mongoUrl);
+  const queue = new BullMqJobQueue(config.redisUrl, logger);
+  await queue.startConsuming();
+  logger.info("worker started");
+  registerGracefulShutdown({
+    logger,
+    steps: [
+      { name: "job queue", close: () => queue.close() },
+      { name: "mongo connection", close: () => connection.close() },
+    ],
+  });
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});
