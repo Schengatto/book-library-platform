@@ -12,21 +12,21 @@ This document implements the [functional design](functional-design.md). Section 
 
 Contents:
 
-1. Architecture
-2. Stack
-3. Repository layout
-4. Data model
-5. Consistency and concurrency
-6. Catalogue search at 100M references
-7. Time
-8. Jobs (worker)
-9. Email delivery
-10. Security
-11. API
-12. Front-end
-13. Seed
-14. Testing
-15. Delivery plan
+1. [Architecture](#1-architecture)
+2. [Stack](#2-stack)
+3. [Repository layout](#3-repository-layout)
+4. [Data model](#4-data-model)
+5. [Consistency and concurrency](#5-consistency-and-concurrency)
+6. [Catalogue search at 100M references](#6-catalogue-search-at-100m-references)
+7. [Time](#7-time)
+8. [Jobs (worker)](#8-jobs-worker)
+9. [Email delivery](#9-email-delivery)
+10. [Security](#10-security)
+11. [API](#11-api)
+12. [Front-end](#12-front-end)
+13. [Seed](#13-seed)
+14. [Testing](#14-testing)
+15. [Delivery plan](#15-delivery-plan)
 
 ---
 

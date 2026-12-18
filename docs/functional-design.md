@@ -10,16 +10,16 @@ Enrico Schintu
 
 ## Contents
 
-1. Context and goals
-2. Actors
-3. Glossary
-4. Scope
-5. Accounts and authentication
-6. Catalogue
-7. Copies, holds, loans and waitlist
-8. Wallet
-9. Notifications
-10. Screens
+1. [Context and goals](#1-context-and-goals)
+2. [Actors](#2-actors)
+3. [Glossary](#3-glossary)
+4. [Scope](#4-scope)
+5. [Accounts and authentication](#5-accounts-and-authentication)
+6. [Catalogue](#6-catalogue)
+7. [Copies, holds, loans and waitlist](#7-copies-holds-loans-and-waitlist)
+8. [Wallet](#8-wallet)
+9. [Notifications](#9-notifications)
+10. [Screens](#10-screens)
 
 Source brief: [resources/interview-case-book-library-platform.pdf](../resources/interview-case-book-library-platform.pdf).
 Seed data: [resources/books_sample.csv](../resources/books_sample.csv).
