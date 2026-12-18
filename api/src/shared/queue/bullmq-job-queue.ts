@@ -1,6 +1,7 @@
 import { Queue, Worker, type Job, type JobsOptions } from "bullmq";
 import IORedis from "ioredis";
 import type { Logger } from "../logging/logger";
+import { buildJobFailureLogFields } from "./job-failure-log";
 import {
   assertValidJobId,
   queueNames,
@@ -97,10 +98,7 @@ export class BullMqJobQueue implements JobQueue {
     });
     worker.on("error", (error) => this.logger.error({ err: error, queue: name }, "Worker error"));
     worker.on("failed", (job, error) =>
-      this.logger.warn(
-        { queue: name, jobId: job?.id, jobName: job?.name, attemptsMade: job?.attemptsMade, error: error.message },
-        "Job failed",
-      ),
+      this.logger.warn(buildJobFailureLogFields(name, job, error), "Job failed"),
     );
     return worker;
   }
