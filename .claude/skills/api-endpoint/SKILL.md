@@ -30,7 +30,7 @@ Sources: TD 3 (layout), 10 (security), 11 (endpoints and errors). Base path `/ap
 ## Errors
 
 - `AppError(code, status, message, details)` from `shared/errors`. The `errorHandler` returns `{ "error": { "code", "message", "details" } }` and, in production, no stack and no original message.
-- Zod failure becomes `VALIDATION_ERROR` (400). Bad JSON becomes `MALFORMED_JSON` (400). Unknown route or entity: `NOT_FOUND` (404). Anything else: `INTERNAL_ERROR` (500).
+- Zod failure becomes `VALIDATION_ERROR` (400). Bad JSON becomes `MALFORMED_JSON` (400). Unknown route or entity: `NOT_FOUND` (404). Other client errors of the body parser: `BAD_REQUEST` (400), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415). Anything else: `INTERNAL_ERROR` (500).
 - Business-rule failures are 409 with the codes listed in the `domain-rules` skill.
 - Express 5 handles async errors natively: do not wrap handlers in try/catch only to forward.
 

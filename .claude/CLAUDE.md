@@ -83,9 +83,9 @@ Amounts are integer cents everywhere: fields end in `Cents`. No floats, no decim
 
 The API answers errors with this envelope (TD 11): `{ "error": { "code", "message", "details" } }`. In production there is no stack and no original message. Throw `AppError(code, status, message, details)`; `errorHandler` maps it.
 
-- Infrastructure codes: `VALIDATION_ERROR` (400, Zod `.strict()`), `MALFORMED_JSON` (400), `NOT_FOUND` (404), `INTERNAL_ERROR` (500).
+- Infrastructure codes: `VALIDATION_ERROR` (400, Zod `.strict()`), `MALFORMED_JSON` (400), `NOT_FOUND` (404), `BAD_REQUEST` (400, other client errors of the body parser), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `INTERNAL_ERROR` (500).
 - Business codes (409): `LIMIT_REACHED`, `BALANCE_TOO_LOW`, `NO_COPY_AVAILABLE`, `ALREADY_HAS_REFERENCE`, `ALREADY_WAITING`, `HOLD_EXPIRED`, `LOAN_PURCHASED`, `COPY_AVAILABLE`.
-- Statuses allowed: 400, 401, 403, 404, 409, 422, 429, 500.
+- Statuses allowed: 400, 401, 403, 404, 409, 413, 415, 422, 429, 500.
 
 ## Git rules
 

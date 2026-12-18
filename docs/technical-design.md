@@ -596,7 +596,7 @@ The base path is /api/v1 and the requests and responses are JSON, while the erro
 { "error": { "code": "NO_COPY_AVAILABLE", "message": "...", "details": {} } }
 ```
 
-The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 422 or 429, and the endpoints are the following:
+The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 415, 422 or 429, and the endpoints are the following:
 
 | Method | Path | Role | Purpose |
 |---|---|---|---|

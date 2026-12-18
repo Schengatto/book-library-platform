@@ -27,4 +27,26 @@ describe("logger", () => {
     expect(output).not.toContain("token-value");
     expect(output).not.toContain("hunter2");
   });
+
+  it("redacts the set-cookie response header and body secrets", () => {
+    const lines: string[] = [];
+    const sink = new Writable({
+      write(chunk, _encoding, callback) {
+        lines.push(String(chunk));
+        callback();
+      },
+    });
+    const logger = pino({ redact: redactedPaths }, sink);
+
+    logger.info({
+      res: { headers: { "set-cookie": "sid=session-value" } },
+      req: { body: { password: "body-password", token: "reset-token-value", email: "a@b.c" } },
+    });
+
+    const output = lines.join("");
+    expect(output).not.toContain("session-value");
+    expect(output).not.toContain("body-password");
+    expect(output).not.toContain("reset-token-value");
+    expect(output).toContain("a@b.c");
+  });
 });
