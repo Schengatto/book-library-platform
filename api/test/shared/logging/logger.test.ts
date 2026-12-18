@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import pino from "pino";
-import { createLogger, redactedPaths } from "../../../src/shared/logging/logger";
+import { createLogger, redactedPaths } from "#src/shared/logging/logger";
 
 describe("logger", () => {
   it("creates a logger at the requested level", () => {

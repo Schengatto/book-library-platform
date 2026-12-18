@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, Response } from "express";
 import { ZodError } from "zod";
-import { AppError } from "../errors/app-error";
-import type { Logger } from "../logging/logger";
+import { AppError } from "#src/shared/errors/app-error";
+import type { Logger } from "#src/shared/logging/logger";
 
 interface ErrorBody {
   status: number;

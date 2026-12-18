@@ -6,7 +6,8 @@
     "types": ["node", "jest"],
     "rootDir": ".",
     "isolatedModules": true,
-    "noEmit": true
+    "noEmit": true,
+    "customConditions": ["development"]
   },
   "include": ["src", "test", "features"]
 }

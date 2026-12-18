@@ -1,4 +1,4 @@
-import { useHealth } from "../../api/health";
+import { useHealth } from "#src/api/health";
 
 function ApiStatus() {
   const health = useHealth();

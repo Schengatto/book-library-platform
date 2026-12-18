@@ -2,8 +2,8 @@ import type { Connection } from "mongoose";
 import { Writable } from "node:stream";
 import pino from "pino";
 import request from "supertest";
-import { createApp } from "../src/app";
-import { FakeClock } from "../src/shared/clock/fake-clock";
+import { createApp } from "#src/app";
+import { FakeClock } from "#src/shared/clock/fake-clock";
 
 function createTestApp(logLines: string[] = []) {
   const sink = new Writable({

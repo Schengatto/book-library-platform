@@ -1,4 +1,4 @@
-import { loadConfig } from "../../src/config/env";
+import { loadConfig } from "#src/config/env";
 
 const mongoUrl = "mongodb://x/db";
 

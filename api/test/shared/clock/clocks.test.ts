@@ -1,5 +1,5 @@
-import { createBusinessClock, systemRealClock } from "../../../src/shared/clock/business-clock";
-import { FakeClock } from "../../../src/shared/clock/fake-clock";
+import { createBusinessClock, systemRealClock } from "#src/shared/clock/business-clock";
+import { FakeClock } from "#src/shared/clock/fake-clock";
 
 const startInstant = "2027-03-10T09:00:00Z";
 

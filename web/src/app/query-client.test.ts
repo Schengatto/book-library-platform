@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError } from "../api/api-error";
+import { ApiError } from "#src/api/api-error";
 import { createQueryClient } from "./query-client";
 
 function readRetry(): (failureCount: number, error: Error) => boolean {

@@ -1,10 +1,10 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "../../../src/app";
-import { FakeClock } from "../../../src/shared/clock/fake-clock";
-import { connectMongo } from "../../../src/shared/db/connect-mongo";
-import { createLogger } from "../../../src/shared/logging/logger";
+import { createApp } from "#src/app";
+import { FakeClock } from "#src/shared/clock/fake-clock";
+import { connectMongo } from "#src/shared/db/connect-mongo";
+import { createLogger } from "#src/shared/logging/logger";
 
 describe("GET /api/v1/health", () => {
   let replicaSet: MongoMemoryReplSet;

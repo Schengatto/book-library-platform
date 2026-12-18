@@ -1,6 +1,6 @@
 import { Queue, Worker, type Job, type JobsOptions } from "bullmq";
 import IORedis from "ioredis";
-import type { Logger } from "../logging/logger";
+import type { Logger } from "#src/shared/logging/logger";
 import { buildJobFailureLogFields } from "./job-failure-log";
 import {
   assertValidJobId,

@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { Schema, type Connection } from "mongoose";
-import { connectMongo } from "../../../src/shared/db/connect-mongo";
-import { syncAllIndexes } from "../../../src/shared/db/sync-indexes";
+import { connectMongo } from "#src/shared/db/connect-mongo";
+import { syncAllIndexes } from "#src/shared/db/sync-indexes";
 
 describe("syncAllIndexes", () => {
   let replicaSet: MongoMemoryReplSet;

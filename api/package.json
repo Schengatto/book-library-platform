@@ -2,10 +2,16 @@
   "name": "api",
   "private": true,
   "version": "0.1.0",
+  "imports": {
+    "#src/*": {
+      "development": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "cross-env NODE_OPTIONS=--conditions=development tsx watch src/server.ts",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
-    "test:bdd": "cross-env NODE_OPTIONS=--import=tsx cucumber-js",
+    "test:bdd": "cross-env \"NODE_OPTIONS=--import=tsx --conditions=development\" cucumber-js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

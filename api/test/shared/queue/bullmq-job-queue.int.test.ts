@@ -1,7 +1,7 @@
 import { Queue } from "bullmq";
 import IORedis from "ioredis";
-import { createLogger } from "../../../src/shared/logging/logger";
-import { BullMqJobQueue } from "../../../src/shared/queue/bullmq-job-queue";
+import { createLogger } from "#src/shared/logging/logger";
+import { BullMqJobQueue } from "#src/shared/queue/bullmq-job-queue";
 
 const redisUrl = process.env.REDIS_URL;
 const testPrefix = `test-${process.pid}-${Math.random().toString(36).slice(2, 10)}`;

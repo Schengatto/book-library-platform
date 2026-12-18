@@ -1,4 +1,4 @@
-import { buildJobFailureLogFields } from "../../../src/shared/queue/job-failure-log";
+import { buildJobFailureLogFields } from "#src/shared/queue/job-failure-log";
 
 describe("buildJobFailureLogFields", () => {
   const job = { id: "job-1", name: "send", attemptsMade: 3 };

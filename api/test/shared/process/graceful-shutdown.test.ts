@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import pino from "pino";
-import { registerGracefulShutdown } from "../../../src/shared/process/graceful-shutdown";
+import { registerGracefulShutdown } from "#src/shared/process/graceful-shutdown";
 
 const logger = pino({ level: "silent" });
 

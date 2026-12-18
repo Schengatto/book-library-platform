@@ -1,6 +1,6 @@
 import express from "express";
 import type { AddressInfo } from "node:net";
-import { listen } from "../../../src/shared/http/listen";
+import { listen } from "#src/shared/http/listen";
 
 describe("listen", () => {
   it("resolves with the server once it listens", async () => {

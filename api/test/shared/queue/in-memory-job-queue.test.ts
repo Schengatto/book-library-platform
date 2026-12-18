@@ -1,4 +1,4 @@
-import { InMemoryJobQueue } from "../../../src/shared/queue/in-memory-job-queue";
+import { InMemoryJobQueue } from "#src/shared/queue/in-memory-job-queue";
 
 describe("InMemoryJobQueue", () => {
   let queue: InMemoryJobQueue;

@@ -1,6 +1,6 @@
 import { Route, Routes } from "react-router";
-import { CataloguePage } from "../features/catalogue/CataloguePage";
-import { Layout } from "../components/Layout";
+import { CataloguePage } from "#src/features/catalogue/CataloguePage";
+import { Layout } from "#src/components/Layout";
 
 export function App() {
   return (

@@ -2,9 +2,9 @@ import express from "express";
 import { Writable } from "node:stream";
 import pino from "pino";
 import { z } from "zod";
-import { AppError } from "../../../src/shared/errors/app-error";
-import { errorHandler } from "../../../src/shared/http/error-handler";
-import { notFoundHandler } from "../../../src/shared/http/not-found-handler";
+import { AppError } from "#src/shared/errors/app-error";
+import { errorHandler } from "#src/shared/http/error-handler";
+import { notFoundHandler } from "#src/shared/http/not-found-handler";
 
 function clientError(status: number, type: string | undefined, expose = true) {
   return Object.assign(new Error("internal detail of the parser"), { status, type, expose });

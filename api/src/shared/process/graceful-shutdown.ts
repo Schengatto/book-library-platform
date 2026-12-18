@@ -1,4 +1,4 @@
-import type { Logger } from "../logging/logger";
+import type { Logger } from "#src/shared/logging/logger";
 
 export interface ShutdownStep {
   name: string;

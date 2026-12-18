@@ -1,6 +1,6 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
-import { connectMongo } from "../../src/shared/db/connect-mongo";
+import { connectMongo } from "#src/shared/db/connect-mongo";
 
 let replicaSet: MongoMemoryReplSet | undefined;
 let connection: Connection | undefined;
