@@ -3,22 +3,35 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "test": "jest",
+    "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
     "test:bdd": "cross-env NODE_OPTIONS=--import=tsx cucumber-js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "config": {
-    "mongodbMemoryServer": { "version": "9.0.9" }
+    "mongodbMemoryServer": {
+      "version": "9.0.9"
+    }
   },
   "devDependencies": {
     "@cucumber/cucumber": "^13.3.0",
+    "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
     "cross-env": "^10.1.0",
     "jest": "^30.5.2",
     "mongodb-memory-server": "^12.0.0",
+    "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
     "tsx": "^4.23.16"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "mongoose": "^9.13.6",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.6.7"
   }
 }

@@ -54,7 +54,10 @@ export default tseslint.config(
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [{ name: "mongoose", message: "Domain code must not import mongoose" }] },
+        {
+          paths: [{ name: "mongoose", message: "Domain code must not import mongoose" }],
+          patterns: [{ group: ["mongoose/*"], message: "Domain code must not import mongoose" }],
+        },
       ],
     },
   },

@@ -61,6 +61,15 @@ describe("repository lint guards", () => {
     assert.equal(ruleIds.includes("no-restricted-imports"), true);
   });
 
+  it("flags a mongoose subpath import in a domain folder", async () => {
+    const ruleIds = await ruleIdsFor(
+      "api/src/modules/circulation/domain/borrowing.ts",
+      'import { Types } from "mongoose/lib/x";\nexport const id = Types;\n',
+    );
+
+    assert.equal(ruleIds.includes("no-restricted-imports"), true);
+  });
+
   it("allows a mongoose import outside domain folders", async () => {
     const ruleIds = await ruleIdsFor(
       "api/src/modules/circulation/infrastructure/borrowing-repository.ts",
