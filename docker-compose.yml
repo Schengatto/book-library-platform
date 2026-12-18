@@ -16,7 +16,8 @@ x-app-environment: &app-environment
 
 services:
   mongo:
-    image: mongo:9.0
+    image: mongo:9.0.9
+    restart: unless-stopped
     command: ["--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongo-data:/data/db
@@ -33,7 +34,8 @@ services:
       start_period: 20s
 
   redis:
-    image: redis:8.12-alpine
+    image: redis:8.12.2-alpine
+    restart: unless-stopped
     command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes", "--appendfsync", "everysec"]
     volumes:
       - redis-data:/data
@@ -46,7 +48,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.35.1
     ports:
-      - "8025:8025"
+      - "127.0.0.1:8025:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 5s
@@ -67,6 +69,7 @@ services:
     build: *api-build
     image: library-api
     environment: *app-environment
+    restart: unless-stopped
     depends_on:
       seed:
         condition: service_completed_successfully
@@ -95,12 +98,12 @@ services:
       dockerfile: web/Dockerfile
     image: library-web
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
       interval: 5s
       timeout: 3s
       retries: 10

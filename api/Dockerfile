@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY api/package.json api/package.json
 COPY web/package.json web/package.json
+ENV MONGOMS_DISABLE_POSTINSTALL=1
 RUN npm ci -w api --include-workspace-root
 COPY api api
 RUN npm run build -w api
