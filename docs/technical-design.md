@@ -67,6 +67,7 @@ The configuration is passed through a .env file read by Compose, and the variabl
 - LIBRARIAN_EMAIL: email of the librarian created by the seed
 - LIBRARIAN_PASSWORD: password of the librarian created by the seed
 - PAYMENT_WEBHOOK_SECRET: shared secret that signs the payment callback (section 10)
+- APP_BASE_URL: public address of the platform, used to build the links in the emails (section 10)
 - SMTP_HOST: host of the SMTP server, mailpit locally
 - SMTP_PORT: port of the SMTP server, 1025 locally
 - FEATURE_TIME_TRAVEL: mounts the dev clock routes (section 7.2), default false
@@ -79,12 +80,23 @@ REDIS_URL=redis://redis:6379
 LIBRARIAN_EMAIL=librarian@library.local
 LIBRARIAN_PASSWORD=change-me
 PAYMENT_WEBHOOK_SECRET=change-me
+APP_BASE_URL=http://localhost:8080
 SMTP_HOST=mailpit
 SMTP_PORT=1025
 FEATURE_TIME_TRAVEL=false
 ```
 
 The payment provider has no container, since it is simulated by the api itself through the /mock-provider routes, which call the payment callback of the api (section 11). Locally the browser talks plain HTTP to localhost, while in production TLS terminates in front of web and the session cookie gets the Secure flag (section 10).
+
+Since the api sees every request coming from nginx, nginx sets the headers X-Forwarded-For with $proxy_add_x_forwarded_for and X-Forwarded-Proto with $scheme, and the api calls app.set("trust proxy", 1) in order to read the client address and the protocol from them. Without this setting every request would carry the address of nginx, so the rate limits of section 10 would become a single counter shared by all the users, while trusting more hops than the real ones would let a client forge its own address. The value is the number of proxies in front of the api, which is 1 in the compose setup and grows by one when a TLS terminator is added in front of web in production. The SPA files are served by nginx and not by the api, so helmet does not cover them, and for this reason nginx adds its own headers to the SPA responses, as in the next example:
+
+```
+add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "no-referrer" always;
+```
+
+The containers start node directly in the exec form of CMD, not through npm, so the SIGTERM sent by docker compose stop reaches the process. On SIGTERM the api calls server.close(), which stops accepting new connections and waits for the requests in progress, and once it completes it calls mongoose.disconnect() and exits, while the worker closes its BullMQ workers first, so the jobs in progress end, and then the queues and the connections to Redis and MongoDB. Both processes finish well inside the default grace period of 10 seconds of Compose, and if a step hangs the process exits anyway after a timeout of 8 seconds.
 
 ## 2. Stack
 
@@ -98,9 +110,9 @@ We use the latest stable versions, pinned to releases without known CVEs at the 
 | Validation | Zod ^4.6 | One schema per request body and query, inferred types. |
 | Dates | Temporal (native in Node 26), wrapped in shared/brussels-time.ts | Brussels calendar days across DST. It is the only file that touches Temporal, so if TypeScript 6 lacks the Temporal types at scaffold time Luxon ^3.7 replaces it in one file. |
 | Queues | BullMQ ^6.7, ioredis ^6.2, Redis 8.12 | Retries, backoff, job schedulers (section 1). BullMQ 6 removed the legacy repeatable API, so the jobs use upsertJobScheduler. |
-| Passwords | Node crypto.scrypt | Memory-hard, no native build in Docker. |
+| Passwords | Node crypto.argon2 with argon2id (native since Node 24.7) | First choice of the OWASP password storage guidance, memory-hard, no native build in Docker. scrypt is not used, because the OWASP minimum (N=2^17) is above the 32 MiB that crypto.scrypt accepts by default. |
 | Email | nodemailer ^10.6 over SMTP | Mailpit locally, any SMTP in production. |
-| Logging | pino ^10, pino-http ^11 | Structured JSON logs. |
+| Logging | pino ^10, pino-http ^11 | Structured JSON logs, with the secrets redacted (section 10). |
 | Seed parsing | csv-parse ^7, entities ^9 (decodeHTML) | Streaming CSV, HTML entities of the sample decoded with a maintained library. |
 | HTTP hardening | helmet ^9, express-rate-limit ^8.7 | Security headers, rate limits on the auth routes. |
 | Front-end | React ^19.3, Vite ^8.4, @vitejs/plugin-react ^6, react-router ^8.5 (package react-router), @tanstack/react-query ^5 | Query handles caching, cancellation of stale requests and refetch after mutations, which is the state handling the brief looks at. The Vite dev server is never exposed (CVE-2026-140097): compose serves the build through nginx. |
@@ -172,7 +184,7 @@ Money is stored as integer euro cents everywhere, instants are stored as UTC Dat
   _id: ObjectId,
   role: "MEMBER" | "LIBRARIAN",
   email: string | null,          // lowercase; null once deleted
-  passwordHash: string | null,   // scrypt$N$r$p$salt$hash
+  passwordHash: string | null,   // $argon2id$v=19$m=19456,t=2,p=1$salt$hash
   balanceCents: number,          // members only, cached sum of wallet transactions
   commitments: number,           // members only, active holds + active loans
   deletedAt: Date | null,
@@ -189,7 +201,7 @@ sessions:       { _id, tokenHash, userId, expiresAt, lastSeenAt, createdAt }
 passwordResets: { _id, tokenHash, userId, expiresAt, usedAt: Date | null }
 ```
 
-The browser holds a random 32-byte token and the database holds only its SHA-256, so a database leak does not leak sessions. The field expiresAt is real time, not business time (section 7.1). The indexes are { tokenHash: 1 } unique, { expiresAt: 1 } TTL (expireAfterSeconds: 0) and { userId: 1 }.
+The browser holds a random 32-byte token and the database holds only its SHA-256, so a database leak does not leak sessions. The field expiresAt is real time, not business time (section 7.1), and each refresh sets it to the earlier of lastSeenAt + 7 days and createdAt + 30 days, so a session in constant use still ends 30 days after the login. The indexes are { tokenHash: 1 } unique, { expiresAt: 1 } TTL (expireAfterSeconds: 0) and { userId: 1 }.
 
 ### 4.3 references
 
@@ -543,7 +555,7 @@ emails.add("send", { outboxId }, {
   attempts: 8,
   backoff: { type: "exponential", delay: 30000 },
   removeOnComplete: { age: 86400 },
-  removeOnFail: false
+  removeOnFail: { age: 604800 }
 })
 ```
 
@@ -553,7 +565,7 @@ The jobId comes from the eventKey with the colons replaced by dots, because Bull
 <{jobId}@library.local>
 ```
 
-On success the row becomes SENT with a conditional update on status QUEUED, while on failure BullMQ retries the job with an exponential backoff from 30 seconds, and on the final failure (attemptsMade equal to attempts) the row becomes FAILED and an error is logged. The workers use maxRetriesPerRequest: null on the ioredis connection and close on SIGTERM, so a job in progress ends before the container stops. With this solution no event is lost and no event is sent twice in normal operation, and the only duplicate is a crash after the SMTP server accepted the message and before SENT is written, which the stable Message-ID lets a provider deduplicate. Exactly-once over SMTP is not possible, and the README says so.
+On success the row becomes SENT with a conditional update on status QUEUED, while on failure BullMQ retries the job with an exponential backoff from 30 seconds, and on the final failure (attemptsMade equal to attempts) the row becomes FAILED and an error is logged. The workers use maxRetriesPerRequest: null on the ioredis connection and close on SIGTERM, so a job in progress ends before the container stops (section 1.1). The queue used by the relay is created with enableOfflineQueue: false, so while Redis is down an add fails at once instead of waiting, and the row stays PENDING for the next run of the relay. Every worker and queue has a listener on the error event, which logs the error, because without it a lost connection to Redis is an unhandled error event. A failed job stays in Redis for 7 days for inspection and then it is removed, while the FAILED row in the outbox keeps the record. With this solution no event is lost and no event is sent twice in normal operation, and the only duplicate is a crash after the SMTP server accepted the message and before SENT is written, which the stable Message-ID lets a provider deduplicate. Exactly-once over SMTP is not possible, and the README says so.
 
 ## 10. Security
 
@@ -561,16 +573,17 @@ The security measures are the following:
 
 | Area | Measure |
 |---|---|
-| Sessions | Cookie sid, HttpOnly, SameSite=Lax, Secure outside local. 7-day sliding expiry on real time, lastSeenAt refreshed at most once a minute. Logout deletes the row. |
+| Sessions | Cookie HttpOnly, SameSite=Lax, Path=/. Named __Host-sid with Secure outside local, so it cannot be set by a subdomain, and sid on plain HTTP locally. 7-day sliding expiry on real time with an absolute limit of 30 days from the login (4.2), lastSeenAt refreshed at most once a minute. Logout deletes the row. |
 | CSRF | Same-origin SPA. State-changing requests must carry Content-Type: application/json and a matching Origin. |
-| Passwords | scrypt (N=2^15, r=8, p=1), random salt, timingSafeEqual. |
-| Enumeration | Same login error for unknown email and wrong password, same reset answer for every email. |
-| Reset tokens | 32 random bytes, SHA-256 stored, 1 hour, single use, older tokens deleted on a new request, all sessions deleted on reset. |
-| Rate limiting | express-rate-limit on login, sign-up and reset (per IP, in memory, per instance). |
+| Passwords | argon2id with m=19456 (19 MiB), t=2, p=1, 16-byte random salt and 32-byte hash, stored as a PHC string, compared with timingSafeEqual. These are the minimum parameters of OWASP. |
+| Enumeration | Same login error for unknown email and wrong password, same reset answer for every email. For an unknown email the login still verifies the password against a fixed dummy hash, so the answer takes the same time. The sign-up still answers that an email is taken, because a generic answer needs the email verification that is out of scope, and the rate limits slow down a scan. This is an accepted risk. |
+| Reset tokens | 32 random bytes, SHA-256 stored, 1 hour, single use, older tokens deleted on a new request, all sessions deleted on reset. The link is built from APP_BASE_URL and never from the Host header of the request, which a client controls. |
+| Rate limiting | express-rate-limit on login, sign-up and reset per client address (1.1), plus a limit per account on login and reset with the lowercase email as key, so a slow attack from many addresses on one account is stopped too. The store is the default memory store, so each api instance counts on its own and N instances allow N times the limit. This is an accepted limit of the solution, since the api does not connect to Redis (1.1), and the production path is a shared store such as rate-limit-redis. |
 | Input | Zod on every body, params and query, unknown keys rejected, regex input escaped. |
-| Payment callback | HMAC-SHA256 of the body with a shared secret in X-Signature, compared in constant time. The payments collection binds paymentId, member and amount, so a repeated id with another amount is rejected. |
+| Payment callback | HMAC-SHA256 with a shared secret in X-Signature, computed on the raw bytes of the body, which the route reads with express.raw before parsing them, because a JSON parsed and serialized again does not give the same bytes. The signed value is the X-Timestamp header and the body, and a timestamp older than 5 minutes is rejected. The signature is compared with timingSafeEqual after a check on the length, because timingSafeEqual throws on buffers of different length. The payments collection binds paymentId, member and amount, so a repeated id with another amount is rejected and a replay inside the window is harmless. |
 | Authorisation | requireRole middleware that accepts MEMBER or LIBRARIAN. Members only ever read their own data. |
-| Headers | helmet. |
+| Headers | helmet on the api responses. The SPA responses get their headers from nginx (1.1): Content-Security-Policy with frame-ancestors 'none', X-Content-Type-Options nosniff and Referrer-Policy no-referrer. |
+| Logs | pino redacts req.headers.cookie, res.headers["set-cookie"], req.body.password and req.body.token, so no session, password or reset token reaches the logs. |
 | Dependencies | Pinned patched versions (section 2), the body-parser override, npm audit --omit=dev --audit-level=high in CI. |
 | Dev server | The Vite dev server is never exposed. Compose serves the built SPA through nginx. |
 | Time travel | The dev clock routes are mounted only behind FEATURE_TIME_TRAVEL, default false, and only for librarians. |

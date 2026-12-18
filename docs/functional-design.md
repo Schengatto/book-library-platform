@@ -89,7 +89,7 @@ A visitor signs up with email and password, where the email should be unique (th
 
 ### 5.2 Login, session and logout
 
-The login is done with email and password, and when one of the two is wrong the platform returns always the same error message, in order to not reveal which accounts exist. The session survives a page reload and a browser restart until it expires after 7 days without activity, while the logout ends the session on the server so that it can no longer be used, even if someone kept a copy of it.
+The login is done with email and password, and when one of the two is wrong the platform returns always the same error message, in order to not reveal which accounts exist. The session survives a page reload and a browser restart until it expires after 7 days without activity, or 30 days after the login in any case, while the logout ends the session on the server so that it can no longer be used, even if someone kept a copy of it.
 
 ### 5.3 Password reset
 
