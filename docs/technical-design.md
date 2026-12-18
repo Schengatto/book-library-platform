@@ -32,7 +32,7 @@ Contents:
 
 ## 1. Architecture
 
-The solution is a single page application that talks to a stateless HTTP API, backed by one MongoDB database. A separate worker process runs the time-driven jobs and delivers the emails, reading its work from BullMQ queues on Redis. The logical view of the components is the following:
+The solution is a single page application that talks to a stateless HTTP API backed by one MongoDB database, while a separate worker process runs the time-driven jobs and delivers the emails, reading its work from BullMQ queues on Redis. The logical view of the components is the following:
 
 ![Solution architecture](diagrams/solution-architecture.png)
 
@@ -48,31 +48,19 @@ The services of the solution are described in the following table:
 | web | web/Dockerfile, build on node:26.15-alpine3.25, served by nginx:1.30-alpine | nginx serving the built SPA and proxying /api to the api, so the browser sees one origin. nginx 1.30.9 fixes six CVEs. |
 | mailpit | axllent/mailpit:v1.35.1 | SMTP on 1025, web UI on 8025. |
 
-We add Redis with BullMQ for the queues. BullMQ is the queue the team already uses, and it gives retries with backoff, job schedulers and concurrency off the shelf, instead of the claim, lock and backoff code that we would write by hand on MongoDB. MongoDB stays the source of truth and the only guarantee of "once": conditional updates, unique keys and the outbox decide what happens, while BullMQ is at-least-once and decides only when a handler runs. This means that a loss of the Redis data delays the work but never duplicates or loses an effect (section 9).
-
-Redis is used only for the queues. There is no cache and there are no sessions in Redis: a session is durable state with a server-side logout, so it stays in MongoDB with one source of truth. The queues are only two, emails and scheduled, and there is no dashboard.
+We add Redis with BullMQ for the queues, because BullMQ is the queue the team already uses and it gives retries with backoff, job schedulers and concurrency off the shelf, instead of the claim, lock and backoff code that we would write by hand on MongoDB. MongoDB stays the source of truth and the only guarantee of "once", since the conditional updates, the unique keys and the outbox decide what happens while BullMQ is at-least-once and decides only when a handler runs. This means that a loss of the Redis data delays the work but never duplicates or loses an effect (section 9). Redis is used only for the queues, so there is no cache and there are no sessions in Redis, because a session is durable state with a server-side logout and it stays in MongoDB with one source of truth. The queues are only two, emails and scheduled, and there is no dashboard.
 
 ### 1.1 Infrastructure
 
-The whole solution is started by Docker Compose, in order to run it with a single docker compose up command. All the services join one compose network and reach each other by service name. Example: the api contacts the database at the host mongo on port 27017, and the worker contacts Redis at the host redis on port 6379 and Mailpit at the host mailpit on port 1025.
+The whole solution is started by Docker Compose, in order to run it with a single docker compose up command, and all the services join one compose network where they reach each other by service name. Example: the api contacts the database at the host mongo on port 27017, while the worker contacts Redis at the host redis on port 6379 and Mailpit at the host mailpit on port 1025.
 
 ![Infrastructure](diagrams/infrastructure.png)
 
-Only two ports are published to the host. The web service is available at http://localhost:8080 (nginx listens on port 80 inside the container) and the Mailpit UI at http://localhost:8025. The api on port 3000, mongo on port 27017, redis on port 6379 and the Mailpit SMTP on port 1025 stay internal to the network. This means that the browser can reach the platform only passing through nginx, which serves the SPA and proxies the /api requests to the api.
+Only two ports are published to the host, the web service at http://localhost:8080 (nginx listens on port 80 inside the container) and the Mailpit UI at http://localhost:8025. The api on port 3000, mongo on port 27017, redis on port 6379 and the Mailpit SMTP on port 1025 stay internal to the network, so the browser can reach the platform only passing through nginx, which serves the SPA and proxies the /api requests to the api. The replica set is initiated with the member host mongo:27017, a name that resolves only inside the compose network, so from the host machine is possible to inspect the data only by publishing the port, and in this case the connection string needs directConnection=true. The database files live in the named volume mongo-data and the queue data in the named volume redis-data, so the data survives the restart of the containers. Redis runs with the noeviction policy, because BullMQ breaks if Redis evicts its keys, and with the append-only file flushed every second.
 
-The replica set is initiated with the member host mongo:27017, a name that resolves only inside the compose network. From the host machine is possible to inspect the data only by publishing the port, and in this case the connection string needs directConnection=true.
+The services start in a precise order, where first mongo starts and becomes healthy once the replica set rs0 is initiated, while redis starts and becomes healthy once redis-cli ping answers, and then seed starts after mongo is healthy and has to complete successfully. Once seed completes the api starts and the worker starts after seed and redis, while at the end web starts after the api is healthy, which Compose knows through the healthcheck that the api exposes on GET /api/v1/health. The api does not connect to Redis, because the API writes its emails to the MongoDB outbox and the worker moves them to the queue (section 9), and for this reason only the worker waits for redis.
 
-The database files live in the named volume mongo-data and the queue data in the named volume redis-data, so the data survives the restart of the containers. Redis runs with the noeviction policy, because BullMQ breaks if Redis evicts its keys, and with the append-only file flushed every second.
-
-The services start in a precise order. First mongo starts and becomes healthy once the replica set rs0 is initiated, while redis starts and becomes healthy once redis-cli ping answers. Then seed starts after mongo is healthy and has to complete successfully.
-
-Once seed completes the api starts, and the worker starts after seed and redis. At the end web starts after the api is healthy.
-
-The api does not connect to Redis, because the API writes its emails to the MongoDB outbox and the worker moves them to the queue (section 9). For this reason only the worker waits for redis.
-
-The api exposes a healthcheck on GET /api/v1/health. Compose uses it to know when the api is ready, before starting web.
-
-The configuration is passed through a .env file, read by Compose. The variables are the following:
+The configuration is passed through a .env file read by Compose, and the variables are the following:
 
 - MONGO_URL: connection string of the mongo service, with the replica set rs0
 - REDIS_URL: connection string of the redis service, used by the worker
@@ -96,11 +84,11 @@ SMTP_PORT=1025
 FEATURE_TIME_TRAVEL=false
 ```
 
-The payment provider has no container. It is simulated by the api itself through the /mock-provider routes, which call the payment callback of the api (section 11). Locally the browser talks plain HTTP to localhost. In production TLS terminates in front of web, and the session cookie gets the Secure flag (section 10).
+The payment provider has no container, since it is simulated by the api itself through the /mock-provider routes, which call the payment callback of the api (section 11). Locally the browser talks plain HTTP to localhost, while in production TLS terminates in front of web and the session cookie gets the Secure flag (section 10).
 
 ## 2. Stack
 
-We use the latest stable versions, pinned to releases without known CVEs at the time of writing. The choices are the following:
+We use the latest stable versions, pinned to releases without known CVEs at the time of writing, and the choices are the following:
 
 | Concern | Choice | Why |
 |---|---|---|
@@ -124,9 +112,7 @@ We use the latest stable versions, pinned to releases without known CVEs at the 
 
 ## 3. Repository layout
 
-The api follows a light version of DDD. The full layering is used only where the business logics live, in circulation and wallet. The other modules (auth, accounts, catalogue, notifications) are flat, because they are mostly CRUD and a domain layer would add files without adding rules.
-
-The repository is organised as the following tree:
+The api follows a light version of DDD, where the full layering is used only where the business logics live, in circulation and wallet. The other modules (auth, accounts, catalogue, notifications) are flat, because they are mostly CRUD and a domain layer would add files without adding rules. The repository is organised as the following tree:
 
 ```
 api/
@@ -167,17 +153,15 @@ docker-compose.yml
 .github/workflows/ci.yml
 ```
 
-In the flat modules each folder has the file routes.ts (HTTP), service.ts (rules, transactions), repository.ts (queries) and schemas.ts (Zod). In circulation and wallet the domain folder holds pure functions and types with no Mongoose import, the application folder separates the command services, which open the transactions, from the query services, which only read. Every source file with logic stays under 180 lines, so a module grows by adding files split by responsibility, not lines.
+In the flat modules each folder has the file routes.ts (HTTP), service.ts (rules, transactions), repository.ts (queries) and schemas.ts (Zod). In circulation and wallet the domain folder holds pure functions and types with no Mongoose import, while the application folder separates the command services, which open the transactions, from the query services, which only read. Every source file with logic stays under 180 lines, so a module grows by adding files split by responsibility, not lines.
 
-The domain events are HoldPlaced, HoldCancelled, HoldExpired, LoanStarted, LoanReturned, LoanPurchased, DueSoon, Overdue, WaitlistCancelled and PasswordResetRequested. The command services write them to the outbox in the same transaction as the change, and the email handlers consume them (section 9). There is no event sourcing and there is no separate read database: the documents stay the state, the events are only the way to send the emails.
-
-The folder .claude is committed with the repository, in order to show the agent instructions, the skills and the sub-agents used to build it. The file docs/ai-usage.md describes how they were used.
+The domain events are HoldPlaced, HoldCancelled, HoldExpired, LoanStarted, LoanReturned, LoanPurchased, DueSoon, Overdue, WaitlistCancelled and PasswordResetRequested, and the command services write them to the outbox in the same transaction as the change, while the email handlers consume them (section 9). There is no event sourcing and there is no separate read database, since the documents stay the state and the events are only the way to send the emails. The folder .claude is committed with the repository in order to show the agent instructions, the skills and the sub-agents used to build it, and the file docs/ai-usage.md describes how they were used.
 
 ![API structure](diagrams/backend-modules.png)
 
 ## 4. Data model
 
-Money is stored as integer euro cents everywhere. Instants are stored as UTC Date. Brussels calendar days are stored as YYYY-MM-DD strings. Mongoose runs with autoIndex false, so every index below is created by the seed.
+Money is stored as integer euro cents everywhere, instants are stored as UTC Date and Brussels calendar days as YYYY-MM-DD strings. Mongoose runs with autoIndex false, so every index below is created by the seed.
 
 ![Data model](diagrams/data-model.png)
 
@@ -196,9 +180,7 @@ Money is stored as integer euro cents everywhere. Instants are stored as UTC Dat
 }
 ```
 
-Indexes: { email: 1 } unique, partial on email of type string.
-
-The fields balanceCents and commitments live on the user, in order to enforce the limit of 3 and the €3 balance rule atomically with one conditional findOneAndUpdate (5.1).
+The collection has the index { email: 1 }, unique and partial on email of type string. The fields balanceCents and commitments live on the user in order to enforce the limit of 3 and the €3 balance rule atomically with one conditional findOneAndUpdate (5.1).
 
 ### 4.2 sessions and passwordResets
 
@@ -207,9 +189,7 @@ sessions:       { _id, tokenHash, userId, expiresAt, lastSeenAt, createdAt }
 passwordResets: { _id, tokenHash, userId, expiresAt, usedAt: Date | null }
 ```
 
-The browser holds a random 32-byte token and the database holds only its SHA-256, so a database leak does not leak sessions. The field expiresAt is real time, not business time (section 7.1).
-
-Indexes: { tokenHash: 1 } unique, { expiresAt: 1 } TTL (expireAfterSeconds: 0), { userId: 1 }.
+The browser holds a random 32-byte token and the database holds only its SHA-256, so a database leak does not leak sessions. The field expiresAt is real time, not business time (section 7.1). The indexes are { tokenHash: 1 } unique, { expiresAt: 1 } TTL (expireAfterSeconds: 0) and { userId: 1 }.
 
 ### 4.3 references
 
@@ -231,7 +211,7 @@ Indexes: { tokenHash: 1 } unique, { expiresAt: 1 } TTL (expireAfterSeconds: 0), 
 }
 ```
 
-Free copies are copies minus committed. Holding a copy is one conditional $inc on committed. The counter waitingCount lets the waitlist sweep find the references to serve without reading the waitlist (8), through the partial index { waitingCount: 1 } where waitingCount > 0.
+Free copies are copies minus committed, and holding a copy is one conditional $inc on committed. The counter waitingCount lets the waitlist sweep find the references to serve without reading the waitlist (8), through the partial index { waitingCount: 1 } where waitingCount > 0.
 
 ### 4.4 borrowings
 
@@ -255,9 +235,7 @@ A hold and the loan it becomes are one document, because the loan is the continu
 }
 ```
 
-The snapshot isbn, title and author is written when the hold is placed. The price and purchaseDay are written at pickup, where purchaseDay = addDays(dueDate, ceil(retailPriceCents / 20)) is the day the late fees reach the price (F8.4).
-
-The indexes of the collection are the following:
+The snapshot isbn, title and author is written when the hold is placed. The price and purchaseDay are written at pickup, where purchaseDay = addDays(dueDate, ceil(retailPriceCents / 20)) is the day the late fees reach the price (F8.4). The indexes of the collection are the following:
 
 | Index | Purpose |
 |---|---|
@@ -305,11 +283,7 @@ late-fee:{borrowingId}:{YYYY-MM-DD}
 closure:{userId}
 ```
 
-The unique index on idempotencyKey makes every charge happen at most once, whoever retries it. A payment becomes ORPHANED when its callback arrives after the member deleted the account: the amount is not credited and an error log asks for a manual refund (5.6).
-
-Indexes: { idempotencyKey: 1 } unique, { memberId: 1, createdAt: -1 } and payments.{ paymentId: 1 } unique.
-
-The collection walletTransactions is append-only. The repository of the wallet module exposes only insert and read operations, so no code path updates or deletes a transaction. A correction is a new transaction with opposite sign, example: HOLD_FEE_REFUND for a cancelled hold. The field balanceCents on the user is a cache of the sum of the transactions, updated in the same transaction as the insert. The ledger is the source of truth: if the two ever differ the ledger wins and the cache is rebuilt from it.
+The indexes are { idempotencyKey: 1 } unique, { memberId: 1, createdAt: -1 } and payments.{ paymentId: 1 } unique, where the unique index on idempotencyKey makes every charge happen at most once, whoever retries it. A payment becomes ORPHANED when its callback arrives after the member deleted the account, so the amount is not credited and an error log asks for a manual refund (5.6). The collection walletTransactions is append-only, since the repository of the wallet module exposes only insert and read operations, so no code path updates or deletes a transaction and a correction is a new transaction with opposite sign, example: HOLD_FEE_REFUND for a cancelled hold. The field balanceCents on the user is a cache of the sum of the transactions, updated in the same transaction as the insert, while the ledger is the source of truth, so if the two ever differ the ledger wins and the cache is rebuilt from it.
 
 ### 4.7 emailOutbox
 
@@ -324,9 +298,7 @@ The collection walletTransactions is append-only. The repository of the wallet m
 }
 ```
 
-The attempts and the backoff live in BullMQ, so the row keeps only the delivery state (9).
-
-Indexes: { eventKey: 1 } unique, { status: 1, enqueuedAt: 1 }.
+The attempts and the backoff live in BullMQ, so the row keeps only the delivery state (9). The indexes are { eventKey: 1 } unique and { status: 1, enqueuedAt: 1 }.
 
 ### 4.8 settings
 
@@ -334,13 +306,13 @@ Indexes: { eventKey: 1 } unique, { status: 1, enqueuedAt: 1 }.
 { _id: "clock", offsetMs: number }
 ```
 
-One document with the time travel offset (7.2). It exists only when the feature is enabled.
+The collection holds one document with the time travel offset (7.2). The document exists only when the feature is enabled.
 
 ## 5. Consistency and concurrency
 
 ### 5.1 Placing a hold (F7.2)
 
-The hold is placed in one transaction (connection.transaction), retried on transient errors and write conflicts. The steps are the following:
+The hold is placed in one transaction (connection.transaction), retried on transient errors and write conflicts, and the steps are the following:
 
 1. The late fees of the member's active loans are reconciled with reconcileLateFees (8.1), so the balance checked in the next step is the real one and not the one of the last job run.
 2. The user is updated with a conditional findOneAndUpdate. If nothing matches, we read the user once in order to return the precise error: LIMIT_REACHED for 3 commitments, BALANCE_TOO_LOW for a negative balance or one under €3.00, with a message that tells the two cases apart.
@@ -364,17 +336,13 @@ references.findOneAndUpdate(
 6. The WAITING entry of the member on that reference is closed, if there is one, and waitingCount of the reference is decreased by 1.
 7. The HoldPlaced event is written to the outbox with the key hold-ready:{borrowingId}.
 
-Any failure aborts the whole transaction, so there is no half-charged member and no leaked copy. Two members racing for the last copy both reach step 3. MongoDB serialises the writes on the reference document, so one transaction commits and the other retries, finds no copy and fails cleanly.
-
-Step 1 makes the transaction bigger. The member has at most 3 active loans and usually 0 or 1 of them is late, so in the common case the step is one read and nothing else, and in the worst case three insertMany and one $inc on the user. This stays far from the limits of a MongoDB transaction.
+Any failure aborts the whole transaction, so there is no half-charged member and no leaked copy. If two members race for the last copy they both reach step 3, where MongoDB serialises the writes on the reference document, so one transaction commits while the other retries, finds no copy and fails cleanly. Step 1 makes the transaction bigger, but the member has at most 3 active loans and usually 0 or 1 of them is late, so in the common case the step is one read and nothing else. In the worst case the step is three insertMany and one $inc on the user, which stays far from the limits of a MongoDB transaction.
 
 ![Place a hold](diagrams/hold-flow.png)
 
 ### 5.2 Releasing a copy and serving the waitlist (F7.3, F7.4, F7.5, F7.7)
 
-Cancel, expiry and return share the function releaseCopy(borrowing, newStatus), executed inside a transaction.
-
-First the function changes the status with a conditional update, like in the next example:
+Cancel, expiry and return share the function releaseCopy(borrowing, newStatus), executed inside a transaction, which first changes the status with a conditional update, like in the next example:
 
 ```js
 borrowings.updateOne(
@@ -382,23 +350,15 @@ borrowings.updateOne(
   { $set: { status: newStatus, active: false, closedAt } })
 ```
 
-If modifiedCount is 0 then another request or another instance already did it. In this case the function stops and nothing else happens. This guard is what makes the jobs safe on several instances.
-
-The cancel adds the expiry to the filter:
+If modifiedCount is 0 then another request or another instance already did it, so the function stops and nothing else happens, and this guard is what makes the jobs safe on several instances. The cancel adds the expiry to the filter:
 
 ```js
 { _id, status: "HELD", holdExpiresAt: { $gt: now } }
 ```
 
-A hold past its expiry can never be cancelled with a refund, even before the expiry job runs, and the API answers HOLD_EXPIRED. The filter is disjoint with the one of the expiry job, like the pickup in 5.3.
+A hold past its expiry can never be cancelled with a refund, even before the expiry job runs, and the API answers HOLD_EXPIRED. The filter is disjoint with the one of the expiry job, like the pickup in 5.3. Then the reference gets $inc: { committed: -1 } and the member gets $inc: { commitments: -1 }, plus the refund or the fees of that transition, while the return runs reconcileLateFees first (8.1).
 
-Then the reference gets $inc: { committed: -1 } and the member gets $inc: { commitments: -1 }, plus the refund or the fees of that transition. The return runs reconcileLateFees first (8.1).
-
-At the end the function serveWaitlist(referenceId) reads the WAITING entries in joinedAt, _id order, in batches of 20. For each entry it runs reconcileLateFees for that member and then the steps 2-7 of 5.1 with source WAITLIST, which also mark the entry PROMOTED and decrease waitingCount.
-
-The first success ends the loop, while the failures (member not eligible) leave the entry in place. If a batch is exhausted the function reads the next one, until a member is served or the list ends. If nobody is eligible the copy stays free.
-
-Raising copies on a reference also calls serveWaitlist once per new free copy. The waitlist sweep job (8) calls it again for the references with waiting members and a free copy, so a member who becomes eligible later (ex: after a top-up) is served without waiting for the next return.
+At the end the function serveWaitlist(referenceId) reads the WAITING entries in joinedAt, _id order, in batches of 20, and for each entry it runs reconcileLateFees for that member and then the steps 2-7 of 5.1 with source WAITLIST, which also mark the entry PROMOTED and decrease waitingCount. The first success ends the loop while the failures (member not eligible) leave the entry in place, and if a batch is exhausted the function reads the next one, until a member is served or the list ends. If nobody is eligible the copy stays free. Raising copies on a reference also calls serveWaitlist once per new free copy. The waitlist sweep job (8) calls it again for the references with waiting members and a free copy, so a member who becomes eligible later (ex: after a top-up) is served without waiting for the next return.
 
 The loop runs inside the release transaction, so the copy is never visible as free while an eligible member waits. A long list of ineligible members makes the transaction longer, because every candidate costs a read and possibly a reconcile. If this becomes a problem we should probably move serveWaitlist to its own transaction, triggered by the release and backed by the sweep.
 
@@ -410,7 +370,7 @@ The pickup updates the borrowing with the following filter:
 { _id, status: "HELD", holdExpiresAt: { $gt: now } }
 ```
 
-A hold past its expiry can never be collected, whether or not the expiry job has run. The expiry job uses the following filter:
+A hold past its expiry can never be collected, whether or not the expiry job has run, and the expiry job uses the following filter:
 
 ```js
 { status: "HELD", holdExpiresAt: { $lte: now } }
@@ -420,15 +380,11 @@ The two filters are disjoint, so the two never both succeed. The pickup also wri
 
 ### 5.4 Librarian edits (F6.2)
 
-When the librarian lowers the copies the api runs updateOne({ _id, committed: { $lte: newCopies } }, { $set: { copies: newCopies } }).
-
-The delete runs in a transaction. First deleteOne({ _id, committed: 0 }) removes the reference, then the waitlist entries of the reference become CANCELLED and a WaitlistCancelled event is written for each of them.
-
-The borrowings of a deleted reference keep their snapshot, so the history still shows isbn, title and author.
+When the librarian lowers the copies the api runs updateOne({ _id, committed: { $lte: newCopies } }, { $set: { copies: newCopies } }). The delete runs in a transaction, where first deleteOne({ _id, committed: 0 }) removes the reference and then the waitlist entries of the reference become CANCELLED and a WaitlistCancelled event is written for each of them. The borrowings of a deleted reference keep their snapshot, so the history still shows isbn, title and author.
 
 ### 5.5 Joining and leaving the waitlist (F7.5)
 
-Joining runs in a transaction. First the reference is updated only if it has no free copy:
+Joining runs in a transaction, where first the reference is updated only if it has no free copy:
 
 ```js
 references.findOneAndUpdate(
@@ -436,17 +392,13 @@ references.findOneAndUpdate(
   { $inc: { waitingCount: 1 } })
 ```
 
-If nothing matches the error is COPY_AVAILABLE, and the member should place a hold instead.
+If nothing matches the error is COPY_AVAILABLE, and the member should place a hold instead. Then the WAITING entry is inserted, where a duplicate key on the partial unique index gives the error ALREADY_WAITING and an active borrowing of the same member on the reference gives ALREADY_HAS_REFERENCE.
 
-Then the WAITING entry is inserted. A duplicate key on the partial unique index gives the error ALREADY_WAITING. An active borrowing of the same member on the reference gives ALREADY_HAS_REFERENCE.
-
-The join and the release both write the reference document. This means that a concurrent join and release cause a write conflict, and one of the two retries with fresh data. If the release commits first the join finds a free copy and answers COPY_AVAILABLE. If the join commits first the release finds the new entry and serves it. A member can never be left waiting while a copy is free.
-
-Leaving sets the entry to LEFT and decreases waitingCount by 1, in one transaction.
+The join and the release both write the reference document, which means that a concurrent join and release cause a write conflict and one of the two retries with fresh data. If the release commits first the join finds a free copy and answers COPY_AVAILABLE, while if the join commits first the release finds the new entry and serves it, so a member can never be left waiting while a copy is free. Leaving sets the entry to LEFT and decreases waitingCount by 1, in one transaction.
 
 ### 5.6 Account deletion (F5.5)
 
-The deletion runs in a transaction. The user is updated with the following conditional update:
+The deletion runs in a transaction, where the user is updated with the following conditional update:
 
 ```js
 users.updateOne(
@@ -454,31 +406,23 @@ users.updateOne(
   { $set: { email: null, passwordHash: null, deletedAt: now, balanceCents: 0 } })
 ```
 
-If nothing matches, we read the user once in order to return the precise error (active hold or loan, negative balance). In the same transaction the sessions are deleted, every WAITING entry becomes LEFT with waitingCount -1 on its reference, and the ACCOUNT_CLOSURE transaction records the forfeited balance.
-
-A hold placed at the same moment writes the same user document, so the two conflict and one retries. Either the hold wins and the deletion finds commitments 1, or the deletion wins and the hold finds no member. A payment callback that arrives for a deleted member marks the payment ORPHANED, logs an error and credits nothing (4.6).
+If nothing matches we read the user once in order to return the precise error (active hold or loan, negative balance). In the same transaction the sessions are deleted, every WAITING entry becomes LEFT with waitingCount -1 on its reference and the ACCOUNT_CLOSURE transaction records the forfeited balance. A hold placed at the same moment writes the same user document, so the two conflict and one retries, which means that either the hold wins and the deletion finds commitments 1, or the deletion wins and the hold finds no member. A payment callback that arrives for a deleted member marks the payment ORPHANED, logs an error and credits nothing (4.6).
 
 ## 6. Catalogue search at 100M references
 
 ### 6.1 The problem
 
-At 100M documents any query that scans documents is too slow. Examples are an unanchored $regex, skip pagination or an index range followed by an in-memory sort of millions of matches. Mongo $text does not match prefixes, so it cannot serve search-as-you-type.
-
-The search sits behind the port CatalogueSearch, an interface with one method that takes the filters and the cursor and returns a page. The routes and the screens depend on the port, so the engine can be swapped without changing the API contract (6.4).
+At 100M documents any query that scans documents is too slow, like an unanchored $regex, skip pagination or an index range followed by an in-memory sort of millions of matches. Mongo $text does not match prefixes, so it cannot serve search-as-you-type. The search sits behind the port CatalogueSearch, an interface with one method that takes the filters and the cursor and returns a page. The routes and the screens depend on the port, so the engine can be swapped without changing the API contract (6.4).
 
 ### 6.2 Prefix keys
 
-At write time each title and author is normalised (NFKD, accents removed, lowercase, punctuation to spaces) and split into words. The stop-words are removed (the, of, and, a, an, de, la, le, les, der, die, het and a few more per language). For every remaining word, every prefix from 2 to 10 characters is stored in titlePrefixes or authorPrefixes.
-
-Example:
+At write time each title and author is normalised (NFKD, accents removed, lowercase, punctuation to spaces) and split into words. The stop-words are removed (the, of, and, a, an, de, la, le, les, der, die, het and a few more per language). For every remaining word every prefix from 2 to 10 characters is stored in titlePrefixes or authorPrefixes, like in the next example:
 
 ```
 "The Harry Potter" -> ["ha","har","harr","harry","po","pot","pott","potte","potter"]
 ```
 
-The query removes the same stop-words, except the last word while it is still being typed, because "the" can be the start of "theory". Removing them makes the index smaller and the worst case better, because the most common words are also the least selective. If no word remains the API answers with the error REFINE_SEARCH, unless a year range is given.
-
-A typed prefix becomes an equality match on a multikey index, and equality keeps the index order of the next field. The indexes are the following:
+The query removes the same stop-words, except the last word while it is still being typed, because "the" can be the start of "theory". Removing them makes the index smaller and the worst case better, because the most common words are also the least selective, and if no word remains the API answers with the error REFINE_SEARCH, unless a year range is given. A typed prefix becomes an equality match on a multikey index and equality keeps the index order of the next field, which is used by the following indexes:
 
 | Index | Serves |
 |---|---|
@@ -486,11 +430,11 @@ A typed prefix becomes an equality match on a multikey index, and equality keeps
 | { authorPrefixes: 1, sortKey: 1 } | author only, with or without year |
 | { year: 1, sortKey: 1 } | year range only |
 
-The sortKey is copied into every prefix entry of the index, so it is kept short: the first 40 characters of titleNorm, then the isbn as tie-breaker.
+The sortKey is copied into every prefix entry of the index, so it is kept short, with the first 40 characters of titleNorm and then the isbn as tie-breaker.
 
 ### 6.3 Query plan
 
-The most selective typed word, the longest one, is the equality on the multikey index. The other words become filters checked on each document. The query uses hint on the matching index, in order to keep the planner from picking another plan. The query for title = "harr pot" and author = "rowl" is the following:
+The most selective typed word, the longest one, is the equality on the multikey index, while the other words become filters checked on each document. The query uses hint on the matching index in order to keep the planner from picking another plan, and the query for title = "harr pot" and author = "rowl" is the following:
 
 ```js
 {
@@ -504,36 +448,24 @@ The most selective typed word, the longest one, is the equality on the multikey 
 hint { titlePrefixes: 1, sortKey: 1 }, sort { sortKey: 1 }, limit 21
 ```
 
-MongoDB walks titlePrefixes = "harr" in sortKey order, checks the other conditions on each document and stops after 21 matches. The 21st row tells if there is a next page. The cost is the matches it reads, not the size of the collection. Words longer than 10 characters use their 10-character prefix in the index plus an anchored check on titleNorm for the full word.
-
-The bounds on the longest word are an assumption that is not verified yet. Before the implementation of the search screen the script api/scripts/generate-catalogue.ts loads 1M synthetic references and prints the following:
+MongoDB walks titlePrefixes = "harr" in sortKey order, checks the other conditions on each document and stops after 21 matches, where the 21st row tells if there is a next page, so the cost is the matches it reads and not the size of the collection. Words longer than 10 characters use their 10-character prefix in the index plus an anchored check on titleNorm for the full word. The bounds on the longest word are an assumption that is not verified yet, so before the implementation of the search screen the script api/scripts/generate-catalogue.ts loads 1M synthetic references and prints the following:
 
 - explain("executionStats") for typical queries, to show that the index bounds use the longest word and that totalDocsExamined stays close to the page size
 - stats().indexSizes at 1M references, projected to 100M
 
-The measured numbers replace the current estimate (about 60 keys per reference before removing the stop-words, so billions of index entries at 100M, sized in the hundreds of GB and sharded on a hashed _id).
-
-Year-only searches use { year: 1, sortKey: 1 } and are ordered by year, then title (F6.3). Their cursor is year + sortKey.
+The measured numbers replace the current estimate (about 60 keys per reference before removing the stop-words, so billions of index entries at 100M, sized in the hundreds of GB and sharded on a hashed _id). Year-only searches use { year: 1, sortKey: 1 } and are ordered by year, then title (F6.3), with year + sortKey as their cursor.
 
 ### 6.4 Limits and the production path
 
-The worst case is several common words that rarely appear together. In this case the scan reads a lot of documents before finding 21 matches. A per-query maxTimeMS (2 s) bounds it and the API answers with the "refine your search" error.
+The worst case is several common words that rarely appear together, where the scan reads a lot of documents before finding 21 matches. A per-query maxTimeMS (2 s) bounds it and the API answers with the "refine your search" error.
 
-The production path is MongoDB Search on the Community Edition (GA since 30th June 2026). The process mongot syncs the collection through change streams and gives Lucene autocomplete with edgeGram, foldDiacritics, ranking and searchAfter pagination. It is a second adapter of CatalogueSearch, with the same API.
-
-The trade-off is that MongoDB Search is eventually consistent. For this reason the book page keeps reading the availability from MongoDB, never from the search index.
-
-Elasticsearch or OpenSearch make sense only if the organisation already runs one of them. A compose profile with mongodb-atlas-local, to show the production adapter locally, is a stretch goal and is not in scope.
+The production path is MongoDB Search on the Community Edition (GA since 30th June 2026), where the process mongot syncs the collection through change streams and gives Lucene autocomplete with edgeGram, foldDiacritics, ranking and searchAfter pagination, as a second adapter of CatalogueSearch with the same API. The trade-off is that MongoDB Search is eventually consistent, and for this reason the book page keeps reading the availability from MongoDB, never from the search index. Elasticsearch or OpenSearch make sense only if the organisation already runs one of them, while a compose profile with mongodb-atlas-local, to show the production adapter locally, is a stretch goal and is not in scope.
 
 ## 7. Time
 
 ### 7.1 Two clocks
 
-The platform reads time from two clocks. The first one is the BusinessClock, where Clock.now() returns the system time plus the dev offset (7.2). Every business rule uses it: hold expiry, due dates, late days, reminders, purchase.
-
-The second one is the real time, used by sessions, reset tokens, TTL indexes and rate limits.
-
-The split is needed because a jump of 8 days ahead in business time would otherwise log everyone out, and the TTL index, which uses the real time of the database server, would disagree with the application. No rule calls new Date() directly. The tests use a fake BusinessClock moved by hand.
+The platform reads time from two clocks, where the first one is the BusinessClock, whose Clock.now() returns the system time plus the dev offset (7.2) and which every business rule uses (hold expiry, due dates, late days, reminders, purchase). The second one is the real time, used by sessions, reset tokens, TTL indexes and rate limits. The split is needed because a jump of 8 days ahead in business time would otherwise log everyone out, and the TTL index, which uses the real time of the database server, would disagree with the application. No rule calls new Date() directly, and the tests use a fake BusinessClock moved by hand.
 
 ### 7.2 Time travel
 
@@ -544,9 +476,7 @@ POST /api/v1/dev/clock   { "advanceDays": 2 } or { "advanceHours": 49 }
 GET  /api/v1/dev/clock   current offset and business time
 ```
 
-The routes are librarian only and the flag is false by default, so they never exist in production. The offset only moves forward. It is stored in the settings document (4.8) and read once per request and once per job run, so the api and the worker share the same business time.
-
-Example of a demo:
+The routes are librarian only and the flag is false by default, so they never exist in production, while the offset only moves forward and is stored in the settings document (4.8). The offset is read once per request and once per job run, so the api and the worker share the same business time. An example of a demo is the following:
 
 - +2 days: the hold expires, the hold-expired email lands in Mailpit
 - +19 days after a pickup: the due-soon email
@@ -554,7 +484,7 @@ Example of a demo:
 
 ### 7.3 Brussels days
 
-The file shared/brussels-time.ts is the only file that touches Temporal (section 2). It exposes the following functions:
+The file shared/brussels-time.ts is the only file that touches Temporal (section 2), and it exposes the following functions:
 
 ```
 brusselsDay(instant): string      // the YYYY-MM-DD of the instant in Europe/Brussels
@@ -562,13 +492,11 @@ addDays(day, n): string           // calendar arithmetic on PlainDate, DST-proof
 lateDays(dueDate, instant) = max(0, daysBetween(dueDate, brusselsDay(instant)))
 ```
 
-Example: a book due on 2026-03-10 is 1 day late from 2026-03-11T00:00 Brussels time onward.
-
-The due date at pickup is addDays(brusselsDay(pickedUpAt), 21).
+Example: a book due on 2026-03-10 is 1 day late from 2026-03-11T00:00 Brussels time onward. The due date at pickup is addDays(brusselsDay(pickedUpAt), 21).
 
 ## 8. Jobs (worker)
 
-All the jobs are BullMQ job schedulers on the queue scheduled, created at worker start with queue.upsertJobScheduler and an every interval. We never use a cron at a fixed time, because a fixed-time job misses its days after a crash or a time jump. Each run is a catch-up query "everything due up to now", idempotent through the conditional updates of section 5. BullMQ runs each tick once across the worker instances, but the correctness never depends on it. The jobs are the following:
+All the jobs are BullMQ job schedulers on the queue scheduled, created at worker start with queue.upsertJobScheduler and an every interval, and we never use a cron at a fixed time, because a fixed-time job misses its days after a crash or a time jump. Each run is a catch-up query "everything due up to now", idempotent through the conditional updates of section 5, so while BullMQ runs each tick once across the worker instances the correctness never depends on it. The jobs are the following:
 
 | Job | Every | Query | Action |
 |---|---|---|---|
@@ -584,7 +512,7 @@ The worker of the queue scheduled runs with a concurrency of 4, so a long late-f
 
 ### 8.1 Reconciling late fees
 
-The function reconcileLateFees(loan, now) posts the late days that are missing on one loan. It runs in a transaction and the steps are the following:
+The function reconcileLateFees(loan, now) posts the late days that are missing on one loan, running in a transaction with the following steps:
 
 1. The days are days = lateDays(dueDate, now), capped at the purchase day. If days is not greater than lateDaysPosted the function stops.
 2. The loan is updated first, with the filter { _id, status: "ON_LOAN", lateDaysPosted: <read value> }, setting lateDaysPosted to days and adding the new fees to lateFeesCents. If modifiedCount is 0 another run already posted them and the function stops.
@@ -592,9 +520,7 @@ The function reconcileLateFees(loan, now) posts the late days that are missing o
 4. One insertMany writes a LATE_FEE transaction per missing day, from lateDaysPosted + 1 to days, with the key late-fee:{id}:{day} and the amount min(20, retailPriceCents - lateFeesCents) for each day in order.
 5. If lateFeesCents reaches retailPriceCents the loan is purchased (8.2).
 
-The order of the steps matters. Two concurrent runs both write the loan in step 2, so the second gets a WriteConflict, which is transient and retried by the transaction with fresh data. If the inserts came first the second run would get a duplicate key error instead, which aborts the transaction and is not retried. The unique key stays as the last safety net.
-
-The callers are the late-fee job, the purchase job, the hold placement (5.1), the waitlist promotion (5.2) and the return. Like this the result never depends on when the job last ran. A jump of 100 days posts the 100 days in one insertMany.
+The order of the steps matters, because two concurrent runs both write the loan in step 2, so the second gets a WriteConflict, which is transient and retried by the transaction with fresh data. If the inserts came first the second run would get a duplicate key error instead, which aborts the transaction and is not retried, while the unique key stays as the last safety net. The callers are the late-fee job, the purchase job, the hold placement (5.1), the waitlist promotion (5.2) and the return, and like this the result never depends on when the job last ran, so a jump of 100 days posts the 100 days in one insertMany.
 
 ### 8.2 Purchase
 
@@ -605,17 +531,11 @@ When lateFeesCents reaches retailPriceCents, on purchaseDay, the same transactio
 - the member gets commitments -1
 - the LoanPurchased event is written
 
-The waitlist is not served, because no copy came back. A return on a PURCHASED loan answers 409 LOAN_PURCHASED.
-
-The screens read only the posted values, so My loans and the wallet always agree. The posted fees are at most one job interval late after midnight, and the hold check reconciles by itself (5.1).
+The waitlist is not served, because no copy came back, and a return on a PURCHASED loan answers 409 LOAN_PURCHASED. The screens read only the posted values, so My loans and the wallet always agree. The posted fees are at most one job interval late after midnight and the hold check reconciles by itself (5.1).
 
 ## 9. Email delivery
 
-The business transactions write the domain event into emailOutbox, with a unique eventKey, in the same transaction as the change. This means that the email exists if and only if the event happened. A duplicate eventKey is ignored, which makes "once per event" a database guarantee.
-
-Only the events with an email are stored (HoldPlaced, HoldExpired, DueSoon, Overdue, WaitlistCancelled, PasswordResetRequested), the others are only logged.
-
-Then the relay, which runs every 2 seconds, reads the PENDING rows, adds each one to the queue emails and sets the row QUEUED with enqueuedAt. The job options are the following:
+The business transactions write the domain event into emailOutbox with a unique eventKey in the same transaction as the change, which means that the email exists if and only if the event happened. A duplicate eventKey is ignored, which makes "once per event" a database guarantee. Only the events with an email are stored (HoldPlaced, HoldExpired, DueSoon, Overdue, WaitlistCancelled, PasswordResetRequested), while the others are only logged. Then the relay, which runs every 2 seconds, reads the PENDING rows, adds each one to the queue emails and sets the row QUEUED with enqueuedAt, with the following job options:
 
 ```js
 emails.add("send", { outboxId }, {
@@ -627,21 +547,13 @@ emails.add("send", { outboxId }, {
 })
 ```
 
-The jobId comes from the eventKey with the colons replaced by dots, because BullMQ refuses custom ids that contain a colon.
-
-The relay also adds again the rows QUEUED for more than 10 minutes and not SENT, in order to cover a loss of the Redis data. While the job still exists in Redis the same jobId makes the add a no-op.
-
-Once the job starts the email worker loads the row. If the row is SENT or DROPPED the job ends, and if the recipient is deleted the row becomes DROPPED. Otherwise the email is sent over SMTP with the header Message-ID set to the following value:
+The jobId comes from the eventKey with the colons replaced by dots, because BullMQ refuses custom ids that contain a colon. The relay also adds again the rows QUEUED for more than 10 minutes and not SENT in order to cover a loss of the Redis data, and while the job still exists in Redis the same jobId makes the add a no-op. Once the job starts the email worker loads the row, and if the row is SENT or DROPPED the job ends, while if the recipient is deleted the row becomes DROPPED. Otherwise the email is sent over SMTP with the header Message-ID set to the following value:
 
 ```
 <{jobId}@library.local>
 ```
 
-On success the row becomes SENT, with a conditional update on status QUEUED. On failure BullMQ retries the job with an exponential backoff from 30 seconds. On the final failure (attemptsMade equal to attempts) the row becomes FAILED and an error is logged.
-
-The workers use maxRetriesPerRequest: null on the ioredis connection and close on SIGTERM, so a job in progress ends before the container stops.
-
-With this solution no event is lost and no event is sent twice in normal operation. The only duplicate is a crash after the SMTP server accepted the message and before SENT is written. The stable Message-ID lets a provider deduplicate it. Exactly-once over SMTP is not possible, and the README says so.
+On success the row becomes SENT with a conditional update on status QUEUED, while on failure BullMQ retries the job with an exponential backoff from 30 seconds, and on the final failure (attemptsMade equal to attempts) the row becomes FAILED and an error is logged. The workers use maxRetriesPerRequest: null on the ioredis connection and close on SIGTERM, so a job in progress ends before the container stops. With this solution no event is lost and no event is sent twice in normal operation, and the only duplicate is a crash after the SMTP server accepted the message and before SENT is written, which the stable Message-ID lets a provider deduplicate. Exactly-once over SMTP is not possible, and the README says so.
 
 ## 10. Security
 
@@ -665,13 +577,13 @@ The security measures are the following:
 
 ## 11. API
 
-The base path is /api/v1. Requests and responses are JSON. The errors have the following shape:
+The base path is /api/v1 and the requests and responses are JSON, while the errors have the following shape:
 
 ```json
 { "error": { "code": "NO_COPY_AVAILABLE", "message": "...", "details": {} } }
 ```
 
-The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 422 or 429. The endpoints are the following:
+The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 422 or 429, and the endpoints are the following:
 
 | Method | Path | Role | Purpose |
 |---|---|---|---|
@@ -704,7 +616,7 @@ The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 422 or 
 | GET | /dev/clock | librarian, dev only | Current offset and business time |
 | POST | /dev/clock | librarian, dev only | Advance the business clock by days or hours |
 
-Section 5 names the errors of each step (LIMIT_REACHED, BALANCE_TOO_LOW, NO_COPY_AVAILABLE, ALREADY_HAS_REFERENCE, ALREADY_WAITING). The rules of section 5 and 8 add the following:
+Section 5 names the errors of each step (LIMIT_REACHED, BALANCE_TOO_LOW, NO_COPY_AVAILABLE, ALREADY_HAS_REFERENCE, ALREADY_WAITING), while the rules of section 5 and 8 add the following:
 
 - HOLD_EXPIRED: cancel of a hold past its expiry (5.2)
 - LOAN_PURCHASED: return of a loan already purchased by late fees (8.2)
@@ -714,21 +626,13 @@ The README carries the full reference with request and response examples.
 
 ## 12. Front-end
 
-The server state lives in TanStack Query only. A mutation invalidates exactly the keys it affects, so a hold invalidates reference, borrowings and me.
+The server state lives in TanStack Query only, where a mutation invalidates exactly the keys it affects, so a hold invalidates reference, borrowings and me. For the search as you type the filters live in the URL and a 250 ms debounce feeds useInfiniteQuery, with the option placeholderData: keepPreviousData that avoids flicker. TanStack passes an AbortSignal to fetch, so an older request is cancelled and can never overwrite a newer result.
 
-For the search as you type the filters live in the URL and a 250 ms debounce feeds useInfiniteQuery. TanStack passes an AbortSignal to fetch, so an older request is cancelled and can never overwrite a newer result. The option placeholderData: keepPreviousData avoids flicker.
+The session is loaded at start by the key me and the routes are guarded by role, while a 401 anywhere clears the cache and routes to login. For the business errors the API code maps to a message next to the action, and a 409 refetches the affected queries, so the page shows the real state after a race.
 
-The session is loaded at start by the key me. A 401 anywhere clears the cache and routes to login, and the routes are guarded by role.
+The late fees are shown as they build up, since My loans shows the fees already posted (same numbers as the wallet) and refetches every minute while open. The Join waitlist button says that a hold will be placed automatically, with the €3 charge, when a copy comes back, while in the wallet the late fees are grouped per loan with the number of days, so 100 rows of €0.20 stay readable. At the desk a return on a purchased loan shows the purchased message instead of a generic error.
 
-For the business errors the API code maps to a message next to the action. A 409 refetches the affected queries, so the page shows the real state after a race.
-
-The late fees are shown as they build up. My loans shows the fees already posted (same numbers as the wallet) and refetches every minute while open.
-
-The Join waitlist button says that a hold will be placed automatically, with the €3 charge, when a copy comes back. In the wallet the late fees are grouped per loan, with the number of days, so 100 rows of €0.20 stay readable. At the desk a return on a purchased loan shows the purchased message instead of a generic error.
-
-The styling uses Tailwind utility classes, with no component library.
-
-The query keys are the following:
+The styling uses Tailwind utility classes, with no component library. The query keys are the following:
 
 ```
 ["me"]
@@ -741,17 +645,11 @@ The query keys are the following:
 
 ## 13. Seed
 
-The seed runs as the seed service before the api and the worker. It is idempotent, so every docker compose up runs it. It creates all the indexes explicitly, because Mongoose runs with autoIndex false.
-
-Then the seed streams the CSV with csv-parse, decodes the HTML entities with decodeHTML of the library entities and removes the HTML tags (row 1688 has an encoded italic tag in the title). It skips the ids that are not an ISBN, ex: B00009ANY9, which is an ASIN, with a log line per skipped row.
-
-For each row the seed uppercases a final x of the ISBN, maps year 0 to null, computes the normalised fields and writes in batches of 1,000 with bulkWrite updateOne({ isbn }, { $setOnInsert: doc }, { upsert: true }).
-
-The seed also upserts the librarian by email with $setOnInsert, with the credentials taken from the env variables LIBRARIAN_EMAIL and LIBRARIAN_PASSWORD.
+The seed runs as the seed service before the api and the worker, and since it is idempotent every docker compose up runs it, creating all the indexes explicitly because Mongoose runs with autoIndex false. Then the seed streams the CSV with csv-parse, decodes the HTML entities with decodeHTML of the library entities and removes the HTML tags (row 1688 has an encoded italic tag in the title). It skips the ids that are not an ISBN, ex: B00009ANY9, which is an ASIN, with a log line per skipped row. For each row the seed uppercases a final x of the ISBN, maps year 0 to null, computes the normalised fields and writes in batches of 1,000 with bulkWrite updateOne({ isbn }, { $setOnInsert: doc }, { upsert: true }). The seed also upserts the librarian by email with $setOnInsert, with the credentials taken from the env variables LIBRARIAN_EMAIL and LIBRARIAN_PASSWORD.
 
 ## 14. Testing
 
-Every rule is tested in one place only. The levels are the following:
+Every rule is tested in one place only, and the levels are the following:
 
 | Level | What | Tools |
 |---|---|---|
@@ -763,7 +661,7 @@ Every rule is tested in one place only. The levels are the following:
 | Queue | In-memory adapter of the queue port in every test, one integration test with a real Redis | Jest |
 | Front-end | Search debounce and stale responses, hold button states, error mapping | Vitest, React Testing Library |
 
-The BDD scenarios cover holds and limits, expiry vs pickup and vs cancel, waitlist skip, promotion and sweep, late fees, purchase, idempotent top-up and account deletion. They run against the application layer, not HTTP. A MongoMemoryReplSet starts in BeforeAll, the database is cleaned in Before and the World holds a fake BusinessClock. The scenarios replace the rule-level integration tests. Example:
+The BDD scenarios cover holds and limits, expiry vs pickup and vs cancel, waitlist skip, promotion and sweep, late fees, purchase, idempotent top-up and account deletion, and they run against the application layer, not HTTP. A MongoMemoryReplSet starts in BeforeAll, the database is cleaned in Before and the World holds a fake BusinessClock, and the scenarios replace the rule-level integration tests. Example:
 
 ```gherkin
 Scenario: An expired hold cannot be cancelled
@@ -776,13 +674,11 @@ Scenario: An expired hold cannot be cancelled
   And the balance of "anna" is 7.00 euro
 ```
 
-After every BDD and concurrency scenario a ledger check compares the balanceCents of each member with the sum of its transactions and with the balanceAfterCents of the last one. This means that a drift between the cache and the ledger fails the test that caused it.
-
-CI runs lint, type check, tests, build and npm audit for api and web on every pull request.
+After every BDD and concurrency scenario a ledger check compares the balanceCents of each member with the sum of its transactions and with the balanceAfterCents of the last one. This means that a drift between the cache and the ledger fails the test that caused it. CI runs lint, type check, tests, build and npm audit for api and web on every pull request.
 
 ## 15. Delivery plan
 
-The work is split in vertical slices, each one usable end to end with its screens. Every slice is an epic and is merged into main with its own pull requests. The slices are the following:
+The work is split in vertical slices, each one usable end to end with its screens, and every slice is an epic that is merged into main with its own pull requests. The slices are the following:
 
 | Epic | Slice |
 |---|---|
@@ -795,9 +691,7 @@ The work is split in vertical slices, each one usable end to end with its screen
 | E7 | Notifications |
 | E8 | Time travel, README and AI usage |
 
-The BusinessClock and the queue port are part of E1, because every later slice depends on them. E8 adds only the dev clock routes on top.
-
-If the time runs out the following items are dropped first, each one documented in the README as left out:
+The BusinessClock and the queue port are part of E1, because every later slice depends on them, while E8 adds only the dev clock routes on top. If the time runs out the following items are dropped first, each one documented in the README as left out:
 
 - the mongodb-atlas-local search profile
 - E2E browser tests
