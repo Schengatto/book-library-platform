@@ -54,6 +54,9 @@ function createTestApp(logLines: string[] = []) {
   app.get("/hidden-client-error", () => {
     throw clientError(400, "entity.parse.failed", false);
   });
+  app.get("/inherited-type", () => {
+    throw clientError(400, "constructor");
+  });
   app.get("/server-error-exposed", () => {
     throw clientError(503, undefined);
   });
@@ -176,5 +179,28 @@ describe("error handler", () => {
     await request(createTestApp(logLines)).get("/too-large");
 
     expect(JSON.parse(logLines.join("").trim()).level).toBe(40);
+  });
+
+  it("logs only the safe fields of a client error", async () => {
+    const logLines: string[] = [];
+
+    await request(createTestApp(logLines)).get("/too-large");
+
+    const entry = JSON.parse(logLines.join("").trim());
+    expect(entry).toMatchObject({
+      status: 413,
+      code: "PAYLOAD_TOO_LARGE",
+      errorType: "entity.too.large",
+      msg: "Client error",
+    });
+    expect(entry.err).toBeUndefined();
+    expect(logLines.join("")).not.toContain("internal detail of the parser");
+  });
+
+  it("does not resolve an inherited property name as a known client error type", async () => {
+    const response = await request(createTestApp()).get("/inherited-type");
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("BAD_REQUEST");
   });
 });

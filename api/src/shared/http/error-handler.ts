@@ -16,12 +16,12 @@ interface ExposedClientError {
   type?: unknown;
 }
 
-const clientErrorBodies: Record<string, Omit<ErrorBody, "details">> = {
-  "entity.parse.failed": { status: 400, code: "MALFORMED_JSON", message: "Request body is not valid JSON" },
-  "entity.too.large": { status: 413, code: "PAYLOAD_TOO_LARGE", message: "Request body is too large" },
-  "charset.unsupported": { status: 415, code: "UNSUPPORTED_MEDIA_TYPE", message: "Unsupported media type" },
-  "encoding.unsupported": { status: 415, code: "UNSUPPORTED_MEDIA_TYPE", message: "Unsupported media type" },
-};
+const clientErrorBodies = new Map<string, Omit<ErrorBody, "details">>([
+  ["entity.parse.failed", { status: 400, code: "MALFORMED_JSON", message: "Request body is not valid JSON" }],
+  ["entity.too.large", { status: 413, code: "PAYLOAD_TOO_LARGE", message: "Request body is too large" }],
+  ["charset.unsupported", { status: 415, code: "UNSUPPORTED_MEDIA_TYPE", message: "Unsupported media type" }],
+  ["encoding.unsupported", { status: 415, code: "UNSUPPORTED_MEDIA_TYPE", message: "Unsupported media type" }],
+]);
 
 const badRequestBody = { status: 400, code: "BAD_REQUEST", message: "Bad request" };
 
@@ -38,8 +38,13 @@ function isExposedClientError(error: unknown): error is ExposedClientError {
   );
 }
 
+function readErrorType(error: unknown): string | undefined {
+  const type = isExposedClientError(error) ? error.type : undefined;
+  return typeof type === "string" ? type : undefined;
+}
+
 function toClientErrorBody(error: ExposedClientError): ErrorBody {
-  const known = typeof error.type === "string" ? clientErrorBodies[error.type] : undefined;
+  const known = typeof error.type === "string" ? clientErrorBodies.get(error.type) : undefined;
   return { ...(known ?? badRequestBody), details: {} };
 }
 
@@ -69,7 +74,7 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
     if (body.status === 500) {
       logger.error({ err: error }, "Unhandled error");
     } else if (!(error instanceof AppError) && !(error instanceof ZodError)) {
-      logger.warn({ err: error }, "Client error");
+      logger.warn({ status: body.status, code: body.code, errorType: readErrorType(error) }, "Client error");
     }
     sendError(response, body);
   };
