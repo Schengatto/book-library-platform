@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
+    "dev": "tsx watch src/server.ts",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
     "test:bdd": "cross-env NODE_OPTIONS=--import=tsx cucumber-js",
     "build": "tsc -p tsconfig.build.json",

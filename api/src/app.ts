@@ -19,8 +19,8 @@ export function createApp(dependencies: AppDependencies): Express {
   const app = express();
   app.locals.businessClock = businessClock;
   app.use(helmet());
+  app.use(pinoHttp({ logger, autoLogging: { ignore: (request) => request.url === "/api/v1/health" } }));
   app.use(express.json({ limit: "100kb" }));
-  app.use(pinoHttp({ logger }));
   app.use("/api/v1", healthRoutes(connection));
   app.use(notFoundHandler);
   app.use(errorHandler(logger));
