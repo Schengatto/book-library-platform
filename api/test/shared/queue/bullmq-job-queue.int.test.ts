@@ -1,0 +1,88 @@
+import { Queue } from "bullmq";
+import IORedis from "ioredis";
+import { createLogger } from "../../../src/shared/logging/logger";
+import { BullMqJobQueue } from "../../../src/shared/queue/bullmq-job-queue";
+
+const redisUrl = process.env.REDIS_URL;
+const describeWithRedis = redisUrl === undefined ? describe.skip : describe;
+
+function waitForPayload(): { handler: (payload: unknown) => Promise<void>; received: Promise<unknown> } {
+  let resolveReceived: (payload: unknown) => void = () => {};
+  const received = new Promise<unknown>((resolve) => {
+    resolveReceived = resolve;
+  });
+  return { handler: async (payload) => resolveReceived(payload), received };
+}
+
+describeWithRedis("BullMqJobQueue against a real Redis", () => {
+  let inspectionConnection: IORedis;
+  let inspectedEmails: Queue;
+  let inspectedScheduled: Queue;
+  let jobQueue: BullMqJobQueue;
+
+  beforeAll(async () => {
+    inspectionConnection = new IORedis(redisUrl as string, { maxRetriesPerRequest: null });
+    inspectedEmails = new Queue("emails", { connection: inspectionConnection });
+    inspectedScheduled = new Queue("scheduled", { connection: inspectionConnection });
+    await inspectedEmails.obliterate({ force: true });
+    await inspectedScheduled.obliterate({ force: true });
+    jobQueue = new BullMqJobQueue(redisUrl as string, createLogger("silent"));
+  });
+
+  afterAll(async () => {
+    await jobQueue.close();
+    await inspectedEmails.obliterate({ force: true });
+    await inspectedScheduled.obliterate({ force: true });
+    await inspectedEmails.close();
+    await inspectedScheduled.close();
+    await inspectionConnection.quit();
+  });
+
+  it("delivers the payload to the handler and ignores a duplicate jobId", async () => {
+    const { handler, received } = waitForPayload();
+    jobQueue.handle("emails", "ping", handler);
+    await jobQueue.startConsuming();
+
+    await jobQueue.enqueue("emails", "ping", { n: 1 }, { jobId: "ping-1" });
+
+    await expect(received).resolves.toEqual({ n: 1 });
+    await jobQueue.enqueue("emails", "ping", { n: 1 }, { jobId: "ping-1" });
+    const counts = await inspectedEmails.getJobCounts("wait", "active", "delayed", "completed", "failed");
+    expect(Object.values(counts).reduce((total, count) => total + count, 0)).toBe(1);
+  }, 10_000);
+
+  it("applies the delivery options of the emails queue", async () => {
+    const job = await inspectedEmails.getJob("ping-1");
+
+    expect(job?.opts).toMatchObject({
+      attempts: 8,
+      backoff: { type: "exponential", delay: 30000 },
+      removeOnComplete: { age: 86400 },
+      removeOnFail: { age: 604800 },
+    });
+  });
+
+  it("applies the retry options of the scheduled queue", async () => {
+    jobQueue.handle("scheduled", "noop", async () => {});
+
+    await jobQueue.enqueue("scheduled", "noop", {}, { jobId: "noop-1" });
+
+    const job = await inspectedScheduled.getJob("noop-1");
+    expect(job?.opts).toMatchObject({ attempts: 5, backoff: { type: "exponential", delay: 1000 } });
+  });
+
+  it("runs the job of a scheduler every interval", async () => {
+    const { handler, received } = waitForPayload();
+    jobQueue.handle("scheduled", "beat", handler);
+
+    await jobQueue.schedule("scheduled", "beat-scheduler", 200, "beat");
+
+    await expect(received).resolves.toBeDefined();
+  }, 10_000);
+
+  it("rejects a jobId containing a colon", async () => {
+    await expect(jobQueue.enqueue("emails", "ping", {}, { jobId: "hold:1" })).rejects.toThrow(
+      'Invalid jobId "hold:1": it must not contain ":"',
+    );
+  });
+});

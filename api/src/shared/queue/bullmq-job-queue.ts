@@ -1,0 +1,106 @@
+import { Queue, Worker, type Job, type JobsOptions } from "bullmq";
+import IORedis from "ioredis";
+import type { Logger } from "../logging/logger";
+import {
+  assertValidJobId,
+  queueNames,
+  type EnqueueOptions,
+  type JobHandler,
+  type JobQueue,
+  type QueueName,
+} from "./job-queue";
+
+const concurrencyByQueue: Record<QueueName, number> = { emails: 1, scheduled: 4 };
+
+const defaultJobOptionsByQueue: Record<QueueName, JobsOptions> = {
+  emails: {
+    attempts: 8,
+    backoff: { type: "exponential", delay: 30000 },
+    removeOnComplete: { age: 86400 },
+    removeOnFail: { age: 604800 },
+  },
+  scheduled: {
+    attempts: 5,
+    backoff: { type: "exponential", delay: 1000 },
+    removeOnComplete: { age: 86400 },
+    removeOnFail: { age: 604800 },
+  },
+};
+
+export class BullMqJobQueue implements JobQueue {
+  private readonly connection: IORedis;
+  private readonly queues: Record<QueueName, Queue>;
+  private readonly handlers = new Map<string, JobHandler>();
+  private readonly workers: Worker[] = [];
+
+  constructor(
+    redisUrl: string,
+    private readonly logger: Logger,
+  ) {
+    this.connection = new IORedis(redisUrl, { maxRetriesPerRequest: null });
+    this.connection.on("error", (error) => this.logger.error({ err: error }, "Redis connection error"));
+    this.queues = {
+      emails: this.createQueue("emails"),
+      scheduled: this.createQueue("scheduled"),
+    };
+  }
+
+  async enqueue(queue: QueueName, jobName: string, payload: unknown, options: EnqueueOptions = {}): Promise<void> {
+    assertValidJobId(options.jobId);
+    await this.queues[queue].add(jobName, payload, options.jobId === undefined ? {} : { jobId: options.jobId });
+  }
+
+  async schedule(queue: QueueName, schedulerId: string, everyMs: number, jobName: string): Promise<void> {
+    await this.queues[queue].upsertJobScheduler(schedulerId, { every: everyMs }, { name: jobName });
+  }
+
+  handle(queue: QueueName, jobName: string, handler: JobHandler): void {
+    this.handlers.set(`${queue}/${jobName}`, handler);
+  }
+
+  async startConsuming(): Promise<void> {
+    for (const queue of queueNames) {
+      this.workers.push(this.createWorker(queue));
+    }
+    await Promise.all(this.workers.map((worker) => worker.waitUntilReady()));
+  }
+
+  async close(): Promise<void> {
+    await Promise.all(this.workers.map((worker) => worker.close()));
+    await Promise.all(queueNames.map((queue) => this.queues[queue].close()));
+    this.workers.length = 0;
+    if (this.connection.status !== "end") {
+      await this.connection.quit();
+    }
+  }
+
+  private createQueue(name: QueueName): Queue {
+    const queue = new Queue(name, { connection: this.connection, defaultJobOptions: defaultJobOptionsByQueue[name] });
+    queue.on("error", (error) => this.logger.error({ err: error, queue: name }, "Queue error"));
+    return queue;
+  }
+
+  private createWorker(name: QueueName): Worker {
+    const worker = new Worker(name, (job) => this.process(name, job), {
+      connection: this.connection,
+      concurrency: concurrencyByQueue[name],
+    });
+    worker.on("error", (error) => this.logger.error({ err: error, queue: name }, "Worker error"));
+    worker.on("failed", (job, error) =>
+      this.logger.warn(
+        { queue: name, jobId: job?.id, jobName: job?.name, attemptsMade: job?.attemptsMade, error: error.message },
+        "Job failed",
+      ),
+    );
+    return worker;
+  }
+
+  private async process(queue: QueueName, job: Job): Promise<void> {
+    const handler = this.handlers.get(`${queue}/${job.name}`);
+    if (handler === undefined) {
+      throw new Error(`No handler registered for job "${job.name}" on queue "${queue}"`);
+    }
+    this.logger.info({ queue, jobId: job.id, jobName: job.name }, "Job started");
+    await handler(job.data);
+  }
+}
