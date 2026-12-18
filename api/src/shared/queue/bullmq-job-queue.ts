@@ -27,6 +27,10 @@ const defaultJobOptionsByQueue: Record<QueueName, JobsOptions> = {
   },
 };
 
+export interface BullMqJobQueueOptions {
+  prefix?: string;
+}
+
 export class BullMqJobQueue implements JobQueue {
   private readonly connection: IORedis;
   private readonly queues: Record<QueueName, Queue>;
@@ -36,6 +40,7 @@ export class BullMqJobQueue implements JobQueue {
   constructor(
     redisUrl: string,
     private readonly logger: Logger,
+    private readonly options: BullMqJobQueueOptions = {},
   ) {
     this.connection = new IORedis(redisUrl, { maxRetriesPerRequest: null });
     this.connection.on("error", (error) => this.logger.error({ err: error }, "Redis connection error"));
@@ -75,13 +80,18 @@ export class BullMqJobQueue implements JobQueue {
   }
 
   private createQueue(name: QueueName): Queue {
-    const queue = new Queue(name, { connection: this.connection, defaultJobOptions: defaultJobOptionsByQueue[name] });
+    const queue = new Queue(name, {
+      ...this.prefixOption(),
+      connection: this.connection,
+      defaultJobOptions: defaultJobOptionsByQueue[name],
+    });
     queue.on("error", (error) => this.logger.error({ err: error, queue: name }, "Queue error"));
     return queue;
   }
 
   private createWorker(name: QueueName): Worker {
     const worker = new Worker(name, (job) => this.process(name, job), {
+      ...this.prefixOption(),
       connection: this.connection,
       concurrency: concurrencyByQueue[name],
     });
@@ -93,6 +103,10 @@ export class BullMqJobQueue implements JobQueue {
       ),
     );
     return worker;
+  }
+
+  private prefixOption(): { prefix?: string } {
+    return this.options.prefix === undefined ? {} : { prefix: this.options.prefix };
   }
 
   private async process(queue: QueueName, job: Job): Promise<void> {

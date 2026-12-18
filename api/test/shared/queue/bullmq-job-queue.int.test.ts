@@ -4,6 +4,7 @@ import { createLogger } from "../../../src/shared/logging/logger";
 import { BullMqJobQueue } from "../../../src/shared/queue/bullmq-job-queue";
 
 const redisUrl = process.env.REDIS_URL;
+const testPrefix = `test-${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
 const describeWithRedis = redisUrl === undefined ? describe.skip : describe;
 
 function waitForPayload(): { handler: (payload: unknown) => Promise<void>; received: Promise<unknown> } {
@@ -22,11 +23,9 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
 
   beforeAll(async () => {
     inspectionConnection = new IORedis(redisUrl as string, { maxRetriesPerRequest: null });
-    inspectedEmails = new Queue("emails", { connection: inspectionConnection });
-    inspectedScheduled = new Queue("scheduled", { connection: inspectionConnection });
-    await inspectedEmails.obliterate({ force: true });
-    await inspectedScheduled.obliterate({ force: true });
-    jobQueue = new BullMqJobQueue(redisUrl as string, createLogger("silent"));
+    inspectedEmails = new Queue("emails", { prefix: testPrefix, connection: inspectionConnection });
+    inspectedScheduled = new Queue("scheduled", { prefix: testPrefix, connection: inspectionConnection });
+    jobQueue = new BullMqJobQueue(redisUrl as string, createLogger("silent"), { prefix: testPrefix });
   });
 
   afterAll(async () => {
@@ -79,6 +78,13 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
 
     await expect(received).resolves.toBeDefined();
   }, 10_000);
+
+  it("keeps every key of both queues under the given prefix", async () => {
+    const keys = await inspectionConnection.keys(`${testPrefix}:*`);
+
+    expect(keys.some((key) => key.startsWith(`${testPrefix}:emails:`))).toBe(true);
+    expect(keys.some((key) => key.startsWith(`${testPrefix}:scheduled:`))).toBe(true);
+  });
 
   it("rejects a jobId containing a colon", async () => {
     await expect(jobQueue.enqueue("emails", "ping", {}, { jobId: "hold:1" })).rejects.toThrow(
