@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 556" width="960" height="556" role="img" aria-label="S8 Wallet mockup">
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; fill: #334155; }
+    .h { font-size: 20px; font-weight: 600; fill: #0f172a; }
+    .t { font-size: 16px; font-weight: 600; fill: #0f172a; }
+    .m { fill: #64748b; }
+    .x { font-size: 13px; }
+    .s { font-size: 12px; font-weight: 500; }
+    .b { font-weight: 600; fill: #0f172a; }
+    .v { fill: #0f172a; }
+    .c { text-anchor: middle; }
+    .e { text-anchor: end; }
+    .w { fill: #fff; font-weight: 600; }
+    .p { fill: #15803d; font-weight: 600; }
+    .on { fill: #2563eb; font-weight: 600; }
+    .card { fill: #fff; stroke: #e2e8f0; }
+    .in { fill: #fff; stroke: #cbd5e1; }
+    .btn { fill: #2563eb; }
+    .n { fill: #f1f5f9; } .nt { fill: #475569; }
+  </style>
+  <rect x=".5" y=".5" width="959" height="555" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <path d="M1 36V9a8 8 0 0 1 8-8h942a8 8 0 0 1 8 8v27z" fill="#f1f5f9"/>
+  <path d="M1 36h958" stroke="#e2e8f0"/>
+  <circle cx="20" cy="18" r="5" fill="#cbd5e1"/>
+  <circle cx="38" cy="18" r="5" fill="#cbd5e1"/>
+  <circle cx="56" cy="18" r="5" fill="#cbd5e1"/>
+
+  <rect x="1" y="37" width="958" height="55" fill="#fff"/>
+  <path d="M1 92h958" stroke="#e2e8f0"/>
+  <text x="32" y="69" class="t">Royal Library</text>
+  <text x="200" y="69">Catalogue</text>
+  <text x="298" y="69">My loans</text>
+  <text x="384" y="69" class="on">Wallet</text>
+  <rect x="384" y="89" width="118" height="3" fill="#2563eb"/>
+  <rect x="434" y="55" width="68" height="22" rx="11" class="n"/>
+  <text x="468" y="70" class="s c nt">EUR 4.00</text>
+  <text x="534" y="69">Account</text>
+  <text x="928" y="69" class="e">Log out</text>
+
+  <text x="32" y="136" class="h">Wallet</text>
+  <text x="928" y="136" class="h e">EUR 4.00</text>
+  <text x="832" y="136" class="m e">Balance</text>
+
+  <rect x="32" y="156" width="896" height="70" rx="8" class="card"/>
+  <text x="56" y="196" class="b">Top up</text>
+  <rect x="128" y="172" width="112" height="38" rx="6" class="in"/>
+  <text x="140" y="196" class="v">20.00</text>
+  <text x="252" y="196" class="m">EUR</text>
+  <rect x="296" y="172" width="80" height="38" rx="6" class="btn"/>
+  <text x="336" y="196" class="w c">Pay</text>
+
+  <rect x="32" y="242" width="896" height="282" rx="8" class="card"/>
+  <text x="56" y="272" class="t">Transactions</text>
+  <text x="56" y="310">17 Dec 14:05</text>
+  <text x="184" y="310" class="b">Hold fee</text>
+  <text x="312" y="310" class="m">Clara Callan</text>
+  <text x="904" y="310" class="e b">-3.00</text>
+  <path d="M56 328h848" stroke="#e2e8f0"/>
+
+  <rect x="33" y="329" width="894" height="148" fill="#f8fafc"/>
+  <rect x="56" y="341" width="18" height="18" rx="4" fill="#fff" stroke="#cbd5e1"/>
+  <path d="M60 350h10" stroke="#475569" stroke-width="1.5"/>
+  <text x="184" y="355" class="b">Late fees</text>
+  <text x="312" y="355" class="m">Decision in Normandy, 15 days</text>
+  <text x="904" y="355" class="e b">-3.00</text>
+  <text x="80" y="391" class="x">17 Dec 00:03</text>
+  <text x="200" y="391" class="x">Late fee</text>
+  <text x="328" y="391" class="x m">day 17 Dec</text>
+  <text x="904" y="391" class="x e">-0.20</text>
+  <text x="80" y="425" class="x">16 Dec 00:02</text>
+  <text x="200" y="425" class="x">Late fee</text>
+  <text x="328" y="425" class="x m">day 16 Dec</text>
+  <text x="904" y="425" class="x e">-0.20</text>
+  <text x="80" y="459" class="x m">...</text>
+  <path d="M56 477h848" stroke="#e2e8f0"/>
+
+  <text x="56" y="503">01 Dec 18:00</text>
+  <text x="184" y="503" class="b">Top-up</text>
+  <text x="312" y="503" class="m">payment pay_8f3c...</text>
+  <text x="904" y="503" class="e p">+10.00</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 676" width="960" height="676" role="img" aria-label="S7 My loans mockup">
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; fill: #334155; }
+    .h { font-size: 20px; font-weight: 600; fill: #0f172a; }
+    .t { font-size: 16px; font-weight: 600; fill: #0f172a; }
+    .m { fill: #64748b; }
+    .s { font-size: 12px; font-weight: 500; }
+    .b { font-weight: 600; fill: #0f172a; }
+    .c { text-anchor: middle; }
+    .e { text-anchor: end; }
+    .on { fill: #2563eb; font-weight: 600; }
+    .card { fill: #fff; stroke: #e2e8f0; }
+    .out { fill: #fff; stroke: #cbd5e1; }
+    .n { fill: #f1f5f9; } .nt { fill: #475569; }
+    .g { fill: #dcfce7; } .gt { fill: #166534; }
+    .am { fill: #fef3c7; } .amt { fill: #92400e; }
+    .r { fill: #fee2e2; } .rt { fill: #991b1b; }
+  </style>
+  <rect x=".5" y=".5" width="959" height="675" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <path d="M1 36V9a8 8 0 0 1 8-8h942a8 8 0 0 1 8 8v27z" fill="#f1f5f9"/>
+  <path d="M1 36h958" stroke="#e2e8f0"/>
+  <circle cx="20" cy="18" r="5" fill="#cbd5e1"/>
+  <circle cx="38" cy="18" r="5" fill="#cbd5e1"/>
+  <circle cx="56" cy="18" r="5" fill="#cbd5e1"/>
+
+  <rect x="1" y="37" width="958" height="55" fill="#fff"/>
+  <path d="M1 92h958" stroke="#e2e8f0"/>
+  <text x="32" y="69" class="t">Royal Library</text>
+  <text x="200" y="69">Catalogue</text>
+  <text x="298" y="69" class="on">My loans</text>
+  <rect x="298" y="89" width="56" height="3" fill="#2563eb"/>
+  <text x="384" y="69">Wallet</text>
+  <rect x="434" y="55" width="68" height="22" rx="11" class="n"/>
+  <text x="468" y="70" class="s c nt">EUR 4.00</text>
+  <text x="534" y="69">Account</text>
+  <text x="928" y="69" class="e">Log out</text>
+
+  <text x="32" y="136" class="h">My loans</text>
+  <rect x="836" y="117" width="92" height="24" rx="12" class="am"/>
+  <text x="882" y="133" class="s c amt">3 of 3 used</text>
+
+  <rect x="32" y="156" width="896" height="88" rx="8" class="card"/>
+  <text x="56" y="184" class="t">Holds</text>
+  <text x="56" y="221" class="b">Clara Callan</text>
+  <rect x="330" y="204" width="118" height="24" rx="12" class="g"/>
+  <text x="389" y="220" class="s c gt">ready at the desk</text>
+  <text x="458" y="221" class="m">until 19 Dec 14:05</text>
+  <rect x="824" y="199" width="80" height="34" rx="6" class="out"/>
+  <text x="864" y="221" class="c b">Cancel</text>
+
+  <rect x="32" y="260" width="896" height="132" rx="8" class="card"/>
+  <text x="56" y="288" class="t">Loans</text>
+  <text x="56" y="325" class="b">Classical Mythology</text>
+  <text x="330" y="325" class="m">due 21 Dec</text>
+  <rect x="480" y="308" width="64" height="24" rx="12" class="g"/>
+  <text x="512" y="324" class="s c gt">on time</text>
+  <path d="M56 346h848" stroke="#e2e8f0"/>
+  <text x="56" y="369" class="b">Decision in Normandy</text>
+  <text x="330" y="369" class="m">due 02 Dec</text>
+  <rect x="480" y="352" width="92" height="24" rx="12" class="r"/>
+  <text x="526" y="368" class="s c rt">15 days late</text>
+  <text x="904" y="369" class="e b" style="fill:#b91c1c">EUR 3.00</text>
+
+  <rect x="32" y="408" width="896" height="88" rx="8" class="card"/>
+  <text x="56" y="436" class="t">Waitlist</text>
+  <text x="56" y="473" class="b">The Kitchen God's Wife</text>
+  <text x="330" y="473" class="m">position 2</text>
+  <rect x="824" y="451" width="80" height="34" rx="6" class="out"/>
+  <text x="864" y="473" class="c b">Leave</text>
+
+  <rect x="32" y="512" width="896" height="132" rx="8" class="card"/>
+  <text x="56" y="540" class="t">History</text>
+  <text x="56" y="577" class="b">Jane Doe</text>
+  <text x="330" y="577" class="m">loan</text>
+  <text x="480" y="577" class="m">returned 10 Nov</text>
+  <text x="904" y="577" class="e">late fees EUR 0.40</text>
+  <path d="M56 598h848" stroke="#e2e8f0"/>
+  <text x="56" y="621" class="b">Flu</text>
+  <text x="330" y="621" class="m">hold</text>
+  <text x="480" y="621" class="m">expired 02 Nov</text>
+</svg>

@@ -300,7 +300,7 @@ Each email goes out once per event, and the platform should ensure that the same
 
 ## 10. Screens
 
-The wireframes show content and actions, not visual design.
+The mockups show the content and the actions of each screen, while the final visual design is defined with the implementation.
 
 ### 10.1 Map
 
@@ -326,96 +326,31 @@ In the navigation bar the member sees Catalogue, My loans, Wallet (with balance)
 
 ### 10.2 S1 Login, S2 Sign-up, S3 Forgot password, S4 Reset password
 
-```
-+--------------------------------------+
-|  Royal Library                        |
-|                                      |
-|  Email     [______________________]  |
-|  Password  [______________________]  |
-|                                      |
-|  [ Log in ]                          |
-|  Forgot password?  |  Create account |
-+--------------------------------------+
-```
+![S1 Login](wireframes/s1-login.svg)
 
 The S2 screen has the same fields plus a password rule hint and logs the member in on success, while the S3 screen has one email field and always shows "If an account exists, we sent you an email". The S4 screen opens from the email link and asks for the new password twice, and when the link is expired or already used the screen shows "link expired or already used".
 
 ### 10.3 S5 Catalogue search
 
-```
-+-------------------------------------------------------------+
-| Catalogue                                                    |
-| Title [harry pot______]  Author [rowl____]  Year [1990]-[2005]|
-|                                                             |
-| Harry Potter and the Chamber of Secrets                     |
-|   J. K. Rowling - 1999                       2 of 4 free    |
-| Harry Potter and the Goblet of Fire                         |
-|   J. K. Rowling - 2000                       none free      |
-| ...                                                         |
-|                     [ Load more ]                           |
-+-------------------------------------------------------------+
-```
+![S5 Catalogue search](wireframes/s5-catalogue-search.svg)
 
 The results update while typing, after a short pause, and a slower, older answer never replaces a newer one, while the filters are kept in the URL so that reload and back keep the search. The screen has four states: empty (no filter yet), loading, no results and error with retry. Load more appends the next 20 results under the ones already shown, and a result never appears twice, even if a librarian edits the catalogue between two clicks (6.3).
 
 ### 10.4 S6 Book page
 
-```
-+-------------------------------------------------------------+
-| < Back to results                                            |
-| Harry Potter and the Goblet of Fire                         |
-| J. K. Rowling - 2000 - Scholastic - ISBN 0439139600         |
-|                                                             |
-| Availability: 0 of 4 copies free                            |
-| You are 3rd on the waitlist                                 |
-|                                                             |
-| [ Hold (EUR 3.00) ]   or   [ Join waitlist ]  [ Leave ]     |
-| Join waitlist: EUR 3.00 charged automatically on assignment |
-+-------------------------------------------------------------+
-```
+![S6 Book page](wireframes/s6-book-page.svg)
 
 The page shows the Hold button when a copy is free and the Join waitlist button when none is free, while next to Join waitlist the page states that €3.00 will be charged automatically when a copy is assigned, and joining is the consent to that charge (7.5). When the member cannot act the button is disabled with the reason: 3 commitments reached, balance negative or below €3.00, already has this book, already waiting. After an action the page shows the new state from the server (availability, wallet balance in the nav bar), and when the server refuses (example: someone took the last copy a second earlier) the message explains why and the page refreshes. If a copy became free just before Join waitlist is pressed then the join is refused with "A copy is available, place a hold instead" (7.5) and the page shows the Hold button. Librarians see the same page without the member buttons, plus an Edit link.
 
 ### 10.5 S7 My loans
 
-```
-+-------------------------------------------------------------+
-| My loans                                   3 of 3 used       |
-|                                                             |
-| HOLDS                                                       |
-|  Clara Callan        ready at the desk until 19 Dec 14:05   |
-|                                                [ Cancel ]   |
-| LOANS                                                       |
-|  Classical Mythology   due 21 Dec      on time              |
-|  Decision in Normandy  due 02 Dec      15 days late  EUR 3.00|
-|                                                             |
-| WAITLIST                                                    |
-|  The Kitchen God's Wife      position 2         [ Leave ]   |
-|                                                             |
-| HISTORY                                                     |
-|  Jane Doe       loan   returned 10 Nov    late fees EUR 0.40|
-|  Flu            hold   expired 02 Nov                       |
-+-------------------------------------------------------------+
-```
+![S7 My loans](wireframes/s7-my-loans.svg)
 
 The late fees shown are the ones charged so far, so they match the wallet, and cancelling a hold shows the €3.00 refund in the wallet right away. A cancel after the expiry time is refused with "This hold has expired", and the hold shows as expired with no refund (7.3).
 
 ### 10.6 S8 Wallet
 
-```
-+-------------------------------------------------------------+
-| Wallet                                   Balance  EUR 4.00  |
-|                                                             |
-| Top up  [ 20.00 ] EUR   [ Pay ]                             |
-|                                                             |
-| 17 Dec 14:05  Hold fee   Clara Callan                 -3.00 |
-| [-] Late fees  Decision in Normandy, 15 days          -3.00 |
-|       17 Dec 00:03  Late fee  day 17 Dec              -0.20 |
-|       16 Dec 00:02  Late fee  day 16 Dec              -0.20 |
-|       ...                                                   |
-| 01 Dec 18:00  Top-up     payment pay_8f3c...         +10.00 |
-+-------------------------------------------------------------+
-```
+![S8 Wallet](wireframes/s8-wallet.svg)
 
 The Pay button goes through the mock payment provider, and the balance updates once the payment is confirmed, while a repeated confirmation does not add money twice. Each transaction names its cause, and the late fees of a loan are grouped in one line which expands to show every daily transaction (8.1). When the balance is negative the page says that holds are blocked until a top-up.
 
@@ -425,43 +360,13 @@ The screen shows email and role, with the Log out and Delete account buttons. De
 
 ### 10.8 S10 Manage references and S11 Reference form
 
-```
-+-------------------------------------------------------------+
-| Manage references                         [ + Add reference ]|
-| Title [______]  Author [______]  Year [____]-[____]          |
-|                                                             |
-| Clara Callan  Richard Bruce Wright  2001  4 copies  [Edit][Delete]|
-+-------------------------------------------------------------+
-
-+--------------------------------------+
-| Reference                            |
-| ISBN       [0002005018] (fixed)      |
-| Title      [Clara Callan_________]   |
-| Author     [Richard Bruce Wright_]   |
-| Year       [2001]                    |
-| Publisher  [HarperFlamingo Canada]   |
-| Retail EUR [20.00]                   |
-| Copies     [4]  (2 held or on loan)  |
-| [ Save ]  [ Cancel ]                 |
-+--------------------------------------+
-```
+![S10 Manage references and S11 Reference form](wireframes/s10-s11-manage-references.svg)
 
 The field errors from the server (duplicate ISBN, copies below the committed count) are shown next to the field, while Delete asks for confirmation and explains when it is refused.
 
 ### 10.9 S12 Desk
 
-```
-+-------------------------------------------------------------+
-| Desk                                                         |
-| Member email [anna@example.com]  or  ISBN [__________]       |
-|                                                             |
-| HOLDS TO COLLECT                                            |
-|  Clara Callan     expires 19 Dec 14:05     [ Confirm pickup ]|
-| ACTIVE LOANS                                                |
-|  Decision in Normandy  due 02 Dec  15 days late  EUR 3.00   |
-|                                          [ Record return ]  |
-+-------------------------------------------------------------+
-```
+![S12 Desk](wireframes/s12-desk.svg)
 
 Confirm pickup shows the new due date and Record return shows the final late fees. A hold past its expiry time shows as expired, even if the scheduler has not processed it yet, and in this case the hold cannot be confirmed and the screen says so. A loan closed as purchased cannot be returned, and the screen says that the book now belongs to the member (7.7).
 
