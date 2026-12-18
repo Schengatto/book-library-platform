@@ -596,11 +596,11 @@ The base path is /api/v1 and the requests and responses are JSON, while the erro
 { "error": { "code": "NO_COPY_AVAILABLE", "message": "...", "details": {} } }
 ```
 
-The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 415, 422 or 429, and the endpoints are the following:
+The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 415, 422 or 429, with one exception, which is the status 503 that only GET /health may answer, and the endpoints are the following:
 
 | Method | Path | Role | Purpose |
 |---|---|---|---|
-| GET | /health | public | Healthcheck used by Docker Compose |
+| GET | /health | public | Healthcheck used by Docker Compose. Answers 200 `{ "status": "ok" }` when MongoDB answers a ping, otherwise 503 `{ "status": "unavailable" }`, with a plain body and not the error envelope |
 | POST | /auth/signup | public | Create member, start session |
 | POST | /auth/login | public | Start session |
 | POST | /auth/logout | any | End session |

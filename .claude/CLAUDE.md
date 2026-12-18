@@ -18,7 +18,7 @@ api/
   src/
     app.ts, server.ts, worker.ts, seed.ts   entry points, thin wiring only
     config/          env parsing (Zod)
-    shared/          http, db, domain, errors, logging, queue, clock, brussels-time.ts
+    shared/          http, db, domain, errors, logging, queue, clock, process (graceful shutdown), brussels-time.ts
       domain/        value objects Money and BrusselsDay
     modules/
       auth/ accounts/ catalogue/ notifications/   flat: routes.ts, service.ts, repository.ts, schemas.ts
@@ -85,7 +85,7 @@ The API answers errors with this envelope (TD 11): `{ "error": { "code", "messag
 
 - Infrastructure codes: `VALIDATION_ERROR` (400, Zod `.strict()`), `MALFORMED_JSON` (400), `NOT_FOUND` (404), `BAD_REQUEST` (400, other client errors of the body parser), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `INTERNAL_ERROR` (500).
 - Business codes (409): `LIMIT_REACHED`, `BALANCE_TOO_LOW`, `NO_COPY_AVAILABLE`, `ALREADY_HAS_REFERENCE`, `ALREADY_WAITING`, `HOLD_EXPIRED`, `LOAN_PURCHASED`, `COPY_AVAILABLE`.
-- Statuses allowed: 400, 401, 403, 404, 409, 413, 415, 422, 429, 500.
+- Statuses allowed: 400, 401, 403, 404, 409, 413, 415, 422, 429, 500, and 503 only for `GET /health` (plain `{ status }` body, not the envelope).
 
 ## Git rules
 

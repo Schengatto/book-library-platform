@@ -1,12 +1,20 @@
 # Book Library Platform
 
-Accountable interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk.
+Interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk.
 
 - Brief: [resources/interview-case-book-library-platform.pdf](resources/interview-case-book-library-platform.pdf)
 - Functional design: [docs/functional-design.md](docs/functional-design.md)
 - Technical design: [docs/technical-design.md](docs/technical-design.md)
 
-How to run, how to test, the API reference and the use of AI tools are added as the implementation lands.
+## Run
+
+`docker compose up -d --build --wait` starts the whole stack. The web app is at http://localhost:8080 and Mailpit at http://localhost:8025, both bound to 127.0.0.1. No `.env` file is needed, as the defaults work; `.env.example` lists the variables. `docker compose down` stops the stack and `docker compose down -v` also removes the data.
+
+## Test
+
+From the repository root: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:guards`, `npm run test:bdd` and `npm run build`. The BullMQ integration test runs only when `REDIS_URL` is set, for example after `docker run -d -p 6379:6379 redis:8.12.2-alpine` with `REDIS_URL=redis://localhost:6379`.
+
+The API reference and the use of AI tools are added as the implementation lands.
 
 ## Assumptions
 

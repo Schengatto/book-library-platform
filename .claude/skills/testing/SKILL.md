@@ -23,6 +23,7 @@ Source: TD 14. Every rule is tested in one place only: before writing a test, ch
 
 - `FakeClock` implements `BusinessClock`. `advance` and `set` move it by hand; `now()` returns a fresh `Date` each call. Never use real timers or `new Date()` in a test.
 - `InMemoryJobQueue` implements the `JobQueue` port. Use `drain` to run queued jobs and `tick` to run schedulers. Every test uses it; only one integration test uses `BullMqJobQueue` with real Redis.
+- `api/test/shared/queue/bullmq-job-queue.int.test.ts` runs only when `REDIS_URL` is set (for example `redis://localhost:6379` on `redis:8.12.2-alpine`) and is skipped otherwise.
 - `MongoMemoryReplSet` gives the replica set that transactions need. Start it in `beforeAll`, clean collections between tests, stop it in `afterAll`. Create the indexes the test depends on explicitly (`autoIndex` is false).
 
 ## BDD
