@@ -4,15 +4,23 @@ import { createLogger } from "#src/shared/logging/logger";
 import { BullMqJobQueue } from "#src/shared/queue/bullmq-job-queue";
 
 const redisUrl = process.env.REDIS_URL;
-const testPrefix = `test-${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
+const testPrefix = `test-${String(process.pid)}-${Math.random().toString(36).slice(2, 10)}`;
 const describeWithRedis = redisUrl === undefined ? describe.skip : describe;
 
+function requireRedisUrl(): string {
+  if (redisUrl === undefined) {
+    throw new Error("REDIS_URL is not set");
+  }
+  return redisUrl;
+}
+
 function waitForPayload(): { handler: (payload: unknown) => Promise<void>; received: Promise<unknown> } {
-  let resolveReceived: (payload: unknown) => void = () => {};
-  const received = new Promise<unknown>((resolve) => {
-    resolveReceived = resolve;
-  });
-  return { handler: async (payload) => resolveReceived(payload), received };
+  const { promise: received, resolve: resolveReceived } = Promise.withResolvers<unknown>();
+  const handler = (payload: unknown): Promise<void> => {
+    resolveReceived(payload);
+    return Promise.resolve();
+  };
+  return { handler, received };
 }
 
 describeWithRedis("BullMqJobQueue against a real Redis", () => {
@@ -21,11 +29,11 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
   let inspectedScheduled: Queue;
   let jobQueue: BullMqJobQueue;
 
-  beforeAll(async () => {
-    inspectionConnection = new IORedis(redisUrl as string, { maxRetriesPerRequest: null });
+  beforeAll(() => {
+    inspectionConnection = new IORedis(requireRedisUrl(), { maxRetriesPerRequest: null });
     inspectedEmails = new Queue("emails", { prefix: testPrefix, connection: inspectionConnection });
     inspectedScheduled = new Queue("scheduled", { prefix: testPrefix, connection: inspectionConnection });
-    jobQueue = new BullMqJobQueue(redisUrl as string, createLogger("silent"), { prefix: testPrefix });
+    jobQueue = new BullMqJobQueue(requireRedisUrl(), createLogger("silent"), { prefix: testPrefix });
   });
 
   afterAll(async () => {
@@ -62,7 +70,7 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
   });
 
   it("applies the retry options of the scheduled queue", async () => {
-    jobQueue.handle("scheduled", "noop", async () => {});
+    jobQueue.handle("scheduled", "noop", () => Promise.resolve());
 
     await jobQueue.enqueue("scheduled", "noop", {}, { jobId: "noop-1" });
 

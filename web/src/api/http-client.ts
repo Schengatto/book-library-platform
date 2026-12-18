@@ -54,7 +54,7 @@ async function readJson(response: Response): Promise<unknown> {
 
 function toApiError(status: number, body: unknown): ApiError {
   if (!isErrorEnvelope(body)) {
-    return new ApiError(status, "UNKNOWN_ERROR", `Unexpected response (${status})`);
+    return new ApiError(status, "UNKNOWN_ERROR", `Unexpected response (${String(status)})`);
   }
   const { code, message, details } = body.error;
   return new ApiError(status, code, message, details ?? {});

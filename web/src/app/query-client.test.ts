@@ -7,7 +7,7 @@ function readRetry(): (failureCount: number, error: Error) => boolean {
   if (typeof retry !== "function") {
     throw new Error("retry is not a function");
   }
-  return retry as (failureCount: number, error: Error) => boolean;
+  return retry;
 }
 
 describe("createQueryClient retry policy", () => {

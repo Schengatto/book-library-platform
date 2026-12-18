@@ -21,29 +21,28 @@ export class InMemoryJobQueue implements JobQueue {
   private readonly handlers = new Map<string, JobHandler>();
   private readonly schedulers = new Map<string, Scheduler>();
 
-  async enqueue(queue: QueueName, jobName: string, payload: unknown, options: EnqueueOptions = {}): Promise<void> {
-    assertValidJobId(options.jobId);
-    if (options.jobId !== undefined) {
-      const dedupKey = `${queue}/${options.jobId}`;
-      if (this.knownJobIds.has(dedupKey)) {
-        return;
-      }
-      this.knownJobIds.add(dedupKey);
-    }
-    this.pendingJobs.push({ queue, jobName, payload });
+  enqueue(queue: QueueName, jobName: string, payload: unknown, options: EnqueueOptions = {}): Promise<void> {
+    return Promise.try(() => {
+      this.addPendingJob({ queue, jobName, payload }, options.jobId);
+    });
   }
 
-  async schedule(queue: QueueName, schedulerId: string, _everyMs: number, jobName: string): Promise<void> {
+  schedule(queue: QueueName, schedulerId: string, _everyMs: number, jobName: string): Promise<void> {
     this.schedulers.set(schedulerId, { queue, jobName });
+    return Promise.resolve();
   }
 
   handle(queue: QueueName, jobName: string, handler: JobHandler): void {
     this.handlers.set(handlerKey(queue, jobName), handler);
   }
 
-  async startConsuming(): Promise<void> {}
+  startConsuming(): Promise<void> {
+    return Promise.resolve();
+  }
 
-  async close(): Promise<void> {}
+  close(): Promise<void> {
+    return Promise.resolve();
+  }
 
   async drain(): Promise<number> {
     let jobsRun = 0;
@@ -60,6 +59,22 @@ export class InMemoryJobQueue implements JobQueue {
       throw new Error(`Unknown scheduler "${schedulerId}"`);
     }
     await this.run({ ...scheduler, payload: undefined });
+  }
+
+  private addPendingJob(job: PendingJob, jobId: string | undefined): void {
+    assertValidJobId(jobId);
+    if (jobId !== undefined && !this.rememberJobId(`${job.queue}/${jobId}`)) {
+      return;
+    }
+    this.pendingJobs.push(job);
+  }
+
+  private rememberJobId(dedupKey: string): boolean {
+    if (this.knownJobIds.has(dedupKey)) {
+      return false;
+    }
+    this.knownJobIds.add(dedupKey);
+    return true;
   }
 
   private async run(job: PendingJob): Promise<void> {

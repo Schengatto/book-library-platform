@@ -44,7 +44,9 @@ export class BullMqJobQueue implements JobQueue {
     private readonly options: BullMqJobQueueOptions = {},
   ) {
     this.connection = new IORedis(redisUrl, { maxRetriesPerRequest: null });
-    this.connection.on("error", (error) => this.logger.error({ err: error }, "Redis connection error"));
+    this.connection.on("error", (error) => {
+      this.logger.error({ err: error }, "Redis connection error");
+    });
     this.queues = {
       emails: this.createQueue("emails"),
       scheduled: this.createQueue("scheduled"),
@@ -86,7 +88,9 @@ export class BullMqJobQueue implements JobQueue {
       connection: this.connection,
       defaultJobOptions: defaultJobOptionsByQueue[name],
     });
-    queue.on("error", (error) => this.logger.error({ err: error, queue: name }, "Queue error"));
+    queue.on("error", (error) => {
+      this.logger.error({ err: error, queue: name }, "Queue error");
+    });
     return queue;
   }
 
@@ -96,10 +100,12 @@ export class BullMqJobQueue implements JobQueue {
       connection: this.connection,
       concurrency: concurrencyByQueue[name],
     });
-    worker.on("error", (error) => this.logger.error({ err: error, queue: name }, "Worker error"));
-    worker.on("failed", (job, error) =>
-      this.logger.warn(buildJobFailureLogFields(name, job, error), "Job failed"),
-    );
+    worker.on("error", (error) => {
+      this.logger.error({ err: error, queue: name }, "Worker error");
+    });
+    worker.on("failed", (job, error) => {
+      this.logger.warn(buildJobFailureLogFields(name, job, error), "Job failed");
+    });
     return worker;
   }
 

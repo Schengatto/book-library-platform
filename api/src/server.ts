@@ -1,15 +1,21 @@
 import type { Server } from "node:http";
 import { createApp } from "./app";
-import { loadConfig } from "./config/env";
-import { createBusinessClock, systemRealClock } from "./shared/clock/business-clock";
-import { connectMongo } from "./shared/db/connect-mongo";
-import { listen } from "./shared/http/listen";
-import { createLogger } from "./shared/logging/logger";
-import { registerGracefulShutdown } from "./shared/process/graceful-shutdown";
+import { loadConfig } from "#src/config/env";
+import { createBusinessClock, systemRealClock } from "#src/shared/clock/business-clock";
+import { connectMongo } from "#src/shared/db/connect-mongo";
+import { listen } from "#src/shared/http/listen";
+import { createLogger } from "#src/shared/logging/logger";
+import { registerGracefulShutdown } from "#src/shared/process/graceful-shutdown";
 
 function closeServer(server: Server): Promise<void> {
   return new Promise((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
+    server.close((error) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve();
+    });
     server.closeIdleConnections();
   });
 }
@@ -19,7 +25,7 @@ async function main(): Promise<void> {
   const logger = createLogger(config.logLevel);
   const connection = await connectMongo(config.mongoUrl);
   const businessClock = createBusinessClock(systemRealClock, 0);
-  const app = createApp({ connection, logger, businessClock });
+  const app = createApp({ connection, logger, businessClock, trustProxyHops: config.trustProxyHops });
   const server = await listen(app, config.port).catch(async (error: unknown) => {
     await connection.close();
     throw error;

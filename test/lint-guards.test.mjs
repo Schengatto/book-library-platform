@@ -3,9 +3,13 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
+import tseslint from "typescript-eslint";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const eslint = new ESLint({ cwd: repositoryRoot });
+const eslint = new ESLint({
+  cwd: repositoryRoot,
+  overrideConfig: { ...tseslint.configs.disableTypeChecked, files: ["**/*.ts"] },
+});
 
 async function ruleIdsFor(virtualPath, source) {
   const [result] = await eslint.lintText(source, {

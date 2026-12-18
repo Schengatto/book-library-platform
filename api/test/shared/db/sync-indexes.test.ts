@@ -18,7 +18,8 @@ describe("syncAllIndexes", () => {
   });
 
   it("does not build indexes on connect", async () => {
-    const schema = new Schema({ isbn: { type: String, unique: true } });
+    const schema = new Schema({ isbn: String });
+    schema.index({ isbn: 1 }, { unique: true });
     const model = connection.model("LazyBook", schema);
     await model.createCollection();
 
@@ -28,7 +29,8 @@ describe("syncAllIndexes", () => {
   });
 
   it("creates the declared indexes and returns the number of synced models", async () => {
-    const schema = new Schema({ code: { type: String, unique: true } });
+    const schema = new Schema({ code: String });
+    schema.index({ code: 1 }, { unique: true });
     const model = connection.model("SyncedBook", schema);
     await model.createCollection();
 

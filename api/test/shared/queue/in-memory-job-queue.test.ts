@@ -1,4 +1,12 @@
 import { InMemoryJobQueue } from "#src/shared/queue/in-memory-job-queue";
+import type { JobHandler } from "#src/shared/queue/job-queue";
+
+function collectPayloadsInto(received: unknown[]): JobHandler {
+  return (payload) => {
+    received.push(payload);
+    return Promise.resolve();
+  };
+}
 
 describe("InMemoryJobQueue", () => {
   let queue: InMemoryJobQueue;
@@ -44,7 +52,7 @@ describe("InMemoryJobQueue", () => {
 
   it("runs jobs without a jobId in enqueue order", async () => {
     const received: unknown[] = [];
-    queue.handle("emails", "send", async (payload) => void received.push(payload));
+    queue.handle("emails", "send", collectPayloadsInto(received));
 
     await queue.enqueue("emails", "send", "first");
     await queue.enqueue("emails", "send", "second");
@@ -56,7 +64,7 @@ describe("InMemoryJobQueue", () => {
   it("runs the jobs that a handler enqueues during the drain", async () => {
     const received: unknown[] = [];
     queue.handle("emails", "outer", async () => queue.enqueue("emails", "inner", "x"));
-    queue.handle("emails", "inner", async (payload) => void received.push(payload));
+    queue.handle("emails", "inner", collectPayloadsInto(received));
 
     await queue.enqueue("emails", "outer", undefined);
 
@@ -65,9 +73,7 @@ describe("InMemoryJobQueue", () => {
   });
 
   it("rejects the drain with the first handler error", async () => {
-    queue.handle("emails", "send", async () => {
-      throw new Error("smtp down");
-    });
+    queue.handle("emails", "send", () => Promise.reject(new Error("smtp down")));
     await queue.enqueue("emails", "send", {});
 
     await expect(queue.drain()).rejects.toThrow("smtp down");

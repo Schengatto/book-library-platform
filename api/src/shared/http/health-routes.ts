@@ -1,8 +1,8 @@
 import { Router } from "express";
-import type { Connection } from "mongoose";
+import { ConnectionStates, type Connection } from "mongoose";
 
 async function isMongoReachable(connection: Connection): Promise<boolean> {
-  if (connection.readyState !== 1 || !connection.db) {
+  if (connection.readyState !== ConnectionStates.connected || !connection.db) {
     return false;
   }
   try {

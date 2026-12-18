@@ -1,8 +1,8 @@
-import { loadConfig } from "./config/env";
-import { connectMongo } from "./shared/db/connect-mongo";
-import { createLogger } from "./shared/logging/logger";
-import { registerGracefulShutdown } from "./shared/process/graceful-shutdown";
-import { BullMqJobQueue } from "./shared/queue/bullmq-job-queue";
+import { loadConfig } from "#src/config/env";
+import { connectMongo } from "#src/shared/db/connect-mongo";
+import { createLogger } from "#src/shared/logging/logger";
+import { registerGracefulShutdown } from "#src/shared/process/graceful-shutdown";
+import { BullMqJobQueue } from "#src/shared/queue/bullmq-job-queue";
 
 async function main(): Promise<void> {
   const config = loadConfig();

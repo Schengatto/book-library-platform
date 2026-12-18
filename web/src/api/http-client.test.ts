@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api-error";
 import { apiRequest } from "./http-client";
 
-function stubFetch(implementation: () => Promise<Response>) {
-  const fetchMock = vi.fn(implementation);
+function stubFetch(createResponse: () => Response) {
+  const fetchMock = vi.fn(() => Promise.resolve(createResponse()));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -23,7 +23,7 @@ describe("apiRequest", () => {
   });
 
   it("resolves with the parsed body of a 200 JSON answer", async () => {
-    const fetchMock = stubFetch(async () => Response.json({ status: "ok" }));
+    const fetchMock = stubFetch(() => Response.json({ status: "ok" }));
 
     await expect(apiRequest<{ status: string }>("/health")).resolves.toEqual({ status: "ok" });
 
@@ -33,7 +33,7 @@ describe("apiRequest", () => {
   });
 
   it("sends a JSON content type when a body is given", async () => {
-    const fetchMock = stubFetch(async () => Response.json({}));
+    const fetchMock = stubFetch(() => Response.json({}));
 
     await apiRequest("/things", { method: "POST", body: JSON.stringify({ a: 1 }) });
 
@@ -42,7 +42,7 @@ describe("apiRequest", () => {
   });
 
   it("maps an error envelope to an ApiError", async () => {
-    stubFetch(async () =>
+    stubFetch(() =>
       Response.json({ error: { code: "NO_COPY_AVAILABLE", message: "m", details: {} } }, { status: 409 }),
     );
 
@@ -55,7 +55,7 @@ describe("apiRequest", () => {
   });
 
   it("defaults details to an empty object when the envelope has none", async () => {
-    stubFetch(async () => Response.json({ error: { code: "NOT_FOUND", message: "m" } }, { status: 404 }));
+    stubFetch(() => Response.json({ error: { code: "NOT_FOUND", message: "m" } }, { status: 404 }));
 
     const error = await captureError(apiRequest("/loans"));
 
@@ -64,7 +64,7 @@ describe("apiRequest", () => {
 
   it("maps a non-JSON error answer to UNKNOWN_ERROR with the HTTP status", async () => {
     stubFetch(
-      async () =>
+      () =>
         new Response("<html>Bad Gateway</html>", { status: 502, headers: { "Content-Type": "text/html" } }),
     );
 
@@ -75,7 +75,7 @@ describe("apiRequest", () => {
   });
 
   it("maps a JSON error answer without envelope to UNKNOWN_ERROR", async () => {
-    stubFetch(async () => Response.json({ status: "unavailable" }, { status: 503 }));
+    stubFetch(() => Response.json({ status: "unavailable" }, { status: 503 }));
 
     const error = await captureError(apiRequest("/health"));
 
@@ -84,9 +84,10 @@ describe("apiRequest", () => {
   });
 
   it("maps a rejected fetch to NETWORK_ERROR with status 0", async () => {
-    stubFetch(async () => {
-      throw new TypeError("Failed to fetch");
-    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))),
+    );
 
     const error = await captureError(apiRequest("/health"));
 
@@ -95,7 +96,7 @@ describe("apiRequest", () => {
   });
 
   it("resolves undefined for a 204 answer", async () => {
-    stubFetch(async () => new Response(null, { status: 204 }));
+    stubFetch(() => new Response(null, { status: 204 }));
 
     await expect(apiRequest("/loans/1")).resolves.toBeUndefined();
   });

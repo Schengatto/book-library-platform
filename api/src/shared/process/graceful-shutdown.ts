@@ -5,20 +5,22 @@ export interface ShutdownStep {
   close: () => Promise<void>;
 }
 
-export interface SignalSource {
-  on(signal: NodeJS.Signals, listener: () => void): unknown;
+export interface ProcessEventSource {
+  on(event: NodeJS.Signals, listener: () => void): unknown;
+  on(event: "uncaughtException" | "unhandledRejection", listener: (error: unknown) => void): unknown;
 }
 
 export interface GracefulShutdownOptions {
   logger: Logger;
   steps: ShutdownStep[];
   timeoutMs?: number;
-  processEvents?: SignalSource;
+  processEvents?: ProcessEventSource;
   exit?: (code: number) => void;
 }
 
 const defaultTimeoutMs = 8000;
 const signals = ["SIGTERM", "SIGINT"] as const;
+const fatalEvents = ["uncaughtException", "unhandledRejection"] as const;
 
 async function runSteps(steps: ShutdownStep[], logger: Logger): Promise<number> {
   let exitCode = 0;
@@ -42,24 +44,32 @@ export function registerGracefulShutdown(options: GracefulShutdownOptions): (sig
     exit = (code: number) => process.exit(code),
   } = options;
   let shuttingDown = false;
+  let fatalErrorSeen = false;
 
-  const shutdown = async (signal: string): Promise<void> => {
+  const shutdown = async (reason: string): Promise<void> => {
     if (shuttingDown) {
       return;
     }
     shuttingDown = true;
-    logger.info({ signal }, "Shutting down");
+    logger.info({ reason }, "Shutting down");
     const forcedExit = setTimeout(() => {
       logger.error({ timeoutMs }, "Shutdown timed out, forcing exit");
       exit(1);
     }, timeoutMs);
     const exitCode = await runSteps(steps, logger);
     clearTimeout(forcedExit);
-    exit(exitCode);
+    exit(fatalErrorSeen ? 1 : exitCode);
   };
 
   for (const signal of signals) {
     processEvents.on(signal, () => void shutdown(signal));
+  }
+  for (const fatalEvent of fatalEvents) {
+    processEvents.on(fatalEvent, (error: unknown) => {
+      logger.fatal({ err: error, event: fatalEvent }, "Fatal error");
+      fatalErrorSeen = true;
+      void shutdown(fatalEvent);
+    });
   }
   return shutdown;
 }

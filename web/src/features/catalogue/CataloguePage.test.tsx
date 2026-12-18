@@ -21,7 +21,7 @@ describe("CataloguePage", () => {
   });
 
   it("shows the heading and the API online status when health answers ok", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ status: "ok" })));
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json({ status: "ok" }))));
 
     renderApp();
 
@@ -32,9 +32,10 @@ describe("CataloguePage", () => {
   it("shows API unavailable when the gateway answers 502 HTML", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
+      vi.fn(() =>
+        Promise.resolve(
           new Response("<html>Bad Gateway</html>", { status: 502, headers: { "Content-Type": "text/html" } }),
+        ),
       ),
     );
 

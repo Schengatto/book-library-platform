@@ -11,6 +11,7 @@ describe("loadConfig", () => {
     expect(loadConfig({ MONGO_URL: mongoUrl })).toEqual({
       nodeEnv: "development",
       port: 3000,
+      trustProxyHops: 1,
       logLevel: "info",
       mongoUrl,
       featureTimeTravel: false,
@@ -40,6 +41,11 @@ describe("loadConfig", () => {
     expect(loadConfig({ MONGO_URL: mongoUrl, FEATURE_TIME_TRAVEL: "true" }).featureTimeTravel).toBe(true);
     expect(loadConfig({ MONGO_URL: mongoUrl, FEATURE_TIME_TRAVEL: "false" }).featureTimeTravel).toBe(false);
     expect(() => loadConfig({ MONGO_URL: mongoUrl, FEATURE_TIME_TRAVEL: "yes" })).toThrow("FEATURE_TIME_TRAVEL");
+  });
+
+  it("reads the number of trusted proxy hops", () => {
+    expect(loadConfig({ MONGO_URL: mongoUrl, TRUST_PROXY_HOPS: "2" }).trustProxyHops).toBe(2);
+    expect(() => loadConfig({ MONGO_URL: mongoUrl, TRUST_PROXY_HOPS: "-1" })).toThrow("TRUST_PROXY_HOPS");
   });
 
   it("rejects an out of range port and an unknown log level", () => {

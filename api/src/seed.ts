@@ -1,7 +1,7 @@
-import { loadConfig } from "./config/env";
-import { connectMongo } from "./shared/db/connect-mongo";
-import { syncAllIndexes } from "./shared/db/sync-indexes";
-import { createLogger } from "./shared/logging/logger";
+import { loadConfig } from "#src/config/env";
+import { connectMongo } from "#src/shared/db/connect-mongo";
+import { syncAllIndexes } from "#src/shared/db/sync-indexes";
+import { createLogger } from "#src/shared/logging/logger";
 
 async function main(): Promise<void> {
   const config = loadConfig();

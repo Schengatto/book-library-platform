@@ -71,6 +71,7 @@ The configuration is passed through a .env file read by Compose, and the variabl
 - SMTP_HOST: host of the SMTP server, mailpit locally
 - SMTP_PORT: port of the SMTP server, 1025 locally
 - FEATURE_TIME_TRAVEL: mounts the dev clock routes (section 7.2), default false
+- TRUST_PROXY_HOPS: number of proxies in front of the api, passed to the trust proxy setting of Express, default 1
 
 Example:
 
@@ -84,11 +85,12 @@ APP_BASE_URL=http://localhost:8080
 SMTP_HOST=mailpit
 SMTP_PORT=1025
 FEATURE_TIME_TRAVEL=false
+TRUST_PROXY_HOPS=1
 ```
 
 The payment provider has no container, since it is simulated by the api itself through the /mock-provider routes, which call the payment callback of the api (section 11). Locally the browser talks plain HTTP to localhost, while in production TLS terminates in front of web and the session cookie gets the Secure flag (section 10).
 
-Since the api sees every request coming from nginx, nginx sets the headers X-Forwarded-For with $proxy_add_x_forwarded_for and X-Forwarded-Proto with $scheme, and the api calls app.set("trust proxy", 1) in order to read the client address and the protocol from them. Without this setting every request would carry the address of nginx, so the rate limits of section 10 would become a single counter shared by all the users, while trusting more hops than the real ones would let a client forge its own address. The value is the number of proxies in front of the api, which is 1 in the compose setup and grows by one when a TLS terminator is added in front of web in production. The SPA files are served by nginx and not by the api, so helmet does not cover them, and for this reason nginx adds its own headers to the SPA responses, as in the next example:
+Since the api sees every request coming from nginx, nginx sets the headers X-Forwarded-For with $proxy_add_x_forwarded_for and X-Forwarded-Proto with $scheme, and the api calls app.set("trust proxy", TRUST_PROXY_HOPS) in order to read the client address and the protocol from them. Without this setting every request would carry the address of nginx, so the rate limits of section 10 would become a single counter shared by all the users, while trusting more hops than the real ones would let a client forge its own address. The value is the number of proxies in front of the api, which is 1 in the compose setup and grows by one when a TLS terminator is added in front of web in production, so it is read from TRUST_PROXY_HOPS with a default of 1. The SPA files are served by nginx and not by the api, so helmet does not cover them, and for this reason nginx adds its own headers to the SPA responses, as in the next example:
 
 ```
 add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'" always;
@@ -96,7 +98,9 @@ add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "no-referrer" always;
 ```
 
-The containers start node directly in the exec form of CMD, not through npm, so the SIGTERM sent by docker compose stop reaches the process. On SIGTERM the api calls server.close(), which stops accepting new connections and waits for the requests in progress, and once it completes it calls mongoose.disconnect() and exits, while the worker closes its BullMQ workers first, so the jobs in progress end, and then the queues and the connections to Redis and MongoDB. Both processes finish well inside the default grace period of 10 seconds of Compose, and if a step hangs the process exits anyway after a timeout of 8 seconds.
+The containers start node directly in the exec form of CMD, not through npm, so the SIGTERM sent by docker compose stop reaches the process. On SIGTERM the api calls server.close(), which stops accepting new connections and waits for the requests in progress, and once it completes it calls mongoose.disconnect() and exits, while the worker closes its BullMQ workers first, so the jobs in progress end, and then the queues and the connections to Redis and MongoDB. Both processes finish well inside the default grace period of 10 seconds of Compose, and if a step hangs the process exits anyway after a timeout of 8 seconds. An uncaughtException or an unhandledRejection is logged at the fatal level and starts the same shutdown, which then exits with code 1, also when the error arrives during a shutdown already in progress, because after such an error the state of the process cannot be trusted and Compose restarts the container. The http server of the api sets headersTimeout to 10 seconds and requestTimeout to 30 seconds, so a client that sends its headers or its body very slowly cannot hold a connection open forever.
+
+Every request of the api carries a request id, which pino-http writes in each log line of the request and the api returns in the X-Request-Id header. nginx sets X-Request-Id to its own $request_id on every proxied request, so the id is generated at the edge. The api keeps an incoming id only when it matches ^[A-Za-z0-9-]{1,64}$ and otherwise generates a random UUID, so a client cannot write arbitrary text in the logs through this header.
 
 ## 2. Stack
 

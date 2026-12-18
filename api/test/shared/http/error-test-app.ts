@@ -35,9 +35,7 @@ export function createTestApp(logLines: string[] = []) {
   app.get("/crash", () => {
     throw new Error("secret db password");
   });
-  app.get("/async-crash", async () => {
-    throw new AppError("ALREADY_WAITING", 409, "Already waiting");
-  });
+  app.get("/async-crash", () => Promise.reject(new AppError("ALREADY_WAITING", 409, "Already waiting")));
   app.get("/too-large", () => {
     throw clientError(413, "entity.too.large");
   });

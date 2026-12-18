@@ -1,11 +1,13 @@
 import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+const repositoryRoot = import.meta.dirname;
 const clockGuardMessage = "Use a clock from api/src/shared/clock";
 
-export default tseslint.config(
+export default defineConfig(
   { ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", ".tmp/**", ".superpowers/**"] },
   {
     files: ["**/*.{js,mjs,cjs}"],
@@ -14,9 +16,20 @@ export default tseslint.config(
   },
   {
     files: ["**/*.{ts,tsx}"],
-    extends: [tseslint.configs.recommended],
+    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+    languageOptions: {
+      parserOptions: {
+        projectService: {
+          allowDefaultProject: ["eslint.config.ts", "api/jest.config.ts"],
+          defaultProject: "api/tsconfig.json",
+        },
+        tsconfigRootDir: repositoryRoot,
+      },
+    },
     rules: {
       "max-lines": ["error", { max: 180, skipBlankLines: true, skipComments: true }],
+      "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
     },
   },
   {
@@ -27,6 +40,15 @@ export default tseslint.config(
     files: ["web/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ["api/test/**/*.ts", "api/features/**/*.ts", "web/src/**/*.test.{ts,tsx}", "web/src/test/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+    },
   },
   {
     files: ["api/src/**/*.ts"],

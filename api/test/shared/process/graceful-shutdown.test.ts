@@ -1,14 +1,24 @@
 import { EventEmitter } from "node:events";
 import pino from "pino";
-import { registerGracefulShutdown } from "#src/shared/process/graceful-shutdown";
+import { registerGracefulShutdown, type ShutdownStep } from "#src/shared/process/graceful-shutdown";
 
 const logger = pino({ level: "silent" });
 
-function setup(steps: { name: string; close: () => Promise<void> }[], timeoutMs?: number) {
+function setup(steps: ShutdownStep[]) {
   const processEvents = new EventEmitter();
   const exit = jest.fn();
-  const shutdown = registerGracefulShutdown({ logger, steps, timeoutMs, processEvents, exit });
+  const shutdown = registerGracefulShutdown({ logger, steps, processEvents, exit });
   return { processEvents, exit, shutdown };
+}
+
+function recordingStep(name: string, closedSteps: string[]): ShutdownStep {
+  return {
+    name,
+    close: () => {
+      closedSteps.push(name);
+      return Promise.resolve();
+    },
+  };
 }
 
 describe("registerGracefulShutdown", () => {
@@ -19,8 +29,8 @@ describe("registerGracefulShutdown", () => {
   it.each(["SIGTERM", "SIGINT"])("closes the steps in order on %s and exits 0", async (signal) => {
     const order: string[] = [];
     const { processEvents, exit } = setup([
-      { name: "server", close: async () => void order.push("server") },
-      { name: "database", close: async () => void order.push("database") },
+      recordingStep("server", order),
+      recordingStep("database", order),
     ]);
 
     processEvents.emit(signal);
@@ -29,6 +39,34 @@ describe("registerGracefulShutdown", () => {
     expect(order).toEqual(["server", "database"]);
     expect(exit).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledWith(0);
+  });
+
+  it.each(["uncaughtException", "unhandledRejection"])(
+    "closes the steps and exits 1 on %s",
+    async (fatalEvent) => {
+      const closeServer = jest.fn().mockResolvedValue(undefined);
+      const { processEvents, exit } = setup([{ name: "server", close: closeServer }]);
+
+      processEvents.emit(fatalEvent, new Error("boom"));
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(closeServer).toHaveBeenCalledTimes(1);
+      expect(exit).toHaveBeenCalledWith(1);
+    },
+  );
+
+  it("exits 1 when a fatal error arrives during a signal shutdown", async () => {
+    let finishClose: () => void = () => undefined;
+    const close = () => new Promise<void>((resolve) => (finishClose = resolve));
+    const { processEvents, exit } = setup([{ name: "server", close }]);
+
+    processEvents.emit("SIGTERM");
+    processEvents.emit("uncaughtException", new Error("boom"));
+    finishClose();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledWith(1);
   });
 
   it("keeps closing after a failing step and exits 1", async () => {

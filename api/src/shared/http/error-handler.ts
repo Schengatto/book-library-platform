@@ -68,7 +68,8 @@ function sendError(response: Response, body: ErrorBody): void {
 export function errorHandler(logger: Logger): ErrorRequestHandler {
   return (error, _request, response, next) => {
     if (response.headersSent) {
-      return next(error);
+      next(error);
+      return;
     }
     const body = toErrorBody(error);
     if (body.status === 500) {
