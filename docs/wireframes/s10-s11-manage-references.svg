@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 998" width="960" height="998" role="img" aria-label="S10 Manage references and S11 Reference form wireframes">
+  <defs>
+    <filter id="sketch" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <style>
+    text { font-family: "Balsamiq Sans", "Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive; font-size: 14px; fill: #222; }
+    .h { font-size: 20px; font-weight: 700; }
+    .t { font-size: 16px; font-weight: 700; }
+    .l { font-weight: 700; }
+    .m { fill: #666; }
+    .s { font-size: 13px; }
+    .ph { fill: #999; }
+    .u { text-decoration: underline; }
+    .c { text-anchor: middle; }
+    .e { text-anchor: end; }
+    .sk { fill: #fff; stroke: #222; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .sk .g { fill: #f2f2f2; }
+    .sk .p { fill: #cfe2ff; }
+    .sk .n { fill: none; }
+    .sk .f { fill: #f4f4f4; stroke: none; }
+    .sk .x { fill: #e6e6e6; stroke-dasharray: 5 4; }
+  </style>
+
+  <g class="sk" filter="url(#sketch)">
+    <rect x="3" y="3" width="954" height="352" rx="6"/>
+    <path class="n" d="M3 46h954"/>
+    <path class="n" d="M30 18l-7 7 7 7M46 18l7 7-7 7"/>
+    <rect x="76" y="13" width="860" height="24" rx="12" class="g"/>
+    <path class="n" d="M3 100h954"/>
+    <rect x="296" y="60" width="144" height="28" rx="6" class="p"/>
+
+    <rect x="772" y="122" width="156" height="38" rx="8" class="p"/>
+    <rect x="32" y="186" width="300" height="38" rx="4" class="g"/>
+    <rect x="348" y="186" width="300" height="38" rx="4" class="g"/>
+    <rect x="664" y="186" width="112" height="38" rx="4" class="g"/>
+    <rect x="816" y="186" width="112" height="38" rx="4" class="g"/>
+
+    <rect x="32" y="244" width="896" height="82" rx="5"/>
+    <path class="f" d="M36 246h888v32H36z"/>
+    <path class="n" d="M33 278h894"/>
+    <rect x="752" y="289" width="70" height="30" rx="8"/>
+    <rect x="834" y="289" width="70" height="30" rx="8"/>
+  </g>
+  <text x="32" y="79" class="t">Royal Library</text>
+  <text x="200" y="79">Catalogue</text>
+  <text x="304" y="79" class="l">Manage references</text>
+  <text x="472" y="79">Desk</text>
+  <text x="536" y="79">History</text>
+  <text x="928" y="79" class="u e">Log out</text>
+
+  <text x="32" y="146" class="h">Manage references</text>
+  <text x="850" y="146" class="c l">+ Add reference</text>
+  <text x="32" y="178" class="l">Title</text>
+  <text x="348" y="178" class="l">Author</text>
+  <text x="664" y="178" class="l">Year</text>
+  <text x="796" y="210" class="c">-</text>
+
+  <text x="56" y="267" class="s m">Title</text>
+  <text x="300" y="267" class="s m">Author</text>
+  <text x="520" y="267" class="s m">Year</text>
+  <text x="600" y="267" class="s m">Copies</text>
+  <text x="56" y="309" class="l">Clara Callan</text>
+  <text x="300" y="309">Richard Bruce Wright</text>
+  <text x="520" y="309">2001</text>
+  <text x="600" y="309">4 copies</text>
+  <text x="787" y="309" class="c l">Edit</text>
+  <text x="869" y="309" class="c l">Delete</text>
+
+  <g transform="translate(0 382)">
+    <g class="sk" filter="url(#sketch)">
+      <rect x="3" y="3" width="954" height="610" rx="6"/>
+      <path class="n" d="M3 46h954"/>
+      <path class="n" d="M30 18l-7 7 7 7M46 18l7 7-7 7"/>
+      <rect x="76" y="13" width="860" height="24" rx="12" class="g"/>
+      <path class="n" d="M3 100h954"/>
+      <rect x="296" y="60" width="144" height="28" rx="6" class="p"/>
+
+      <rect x="240" y="120" width="480" height="464" rx="5"/>
+      <rect x="392" y="178" width="296" height="36" rx="4" class="x"/>
+      <rect x="392" y="226" width="296" height="36" rx="4" class="g"/>
+      <rect x="392" y="274" width="296" height="36" rx="4" class="g"/>
+      <rect x="392" y="322" width="100" height="36" rx="4" class="g"/>
+      <rect x="392" y="370" width="296" height="36" rx="4" class="g"/>
+      <rect x="392" y="418" width="100" height="36" rx="4" class="g"/>
+      <rect x="392" y="466" width="80" height="36" rx="4" class="g"/>
+      <rect x="392" y="524" width="88" height="38" rx="8" class="p"/>
+      <rect x="492" y="524" width="88" height="38" rx="8"/>
+    </g>
+    <text x="32" y="79" class="t">Royal Library</text>
+    <text x="200" y="79">Catalogue</text>
+    <text x="304" y="79" class="l">Manage references</text>
+    <text x="472" y="79">Desk</text>
+    <text x="536" y="79">History</text>
+    <text x="928" y="79" class="u e">Log out</text>
+
+    <text x="272" y="160" class="h">Reference</text>
+    <text x="272" y="201" class="l">ISBN</text>
+    <text x="404" y="201" class="m">0002005018</text>
+    <text x="676" y="201" class="s m e">(fixed)</text>
+    <text x="272" y="249" class="l">Title</text>
+    <text x="404" y="249">Clara Callan</text>
+    <text x="272" y="297" class="l">Author</text>
+    <text x="404" y="297">Richard Bruce Wright</text>
+    <text x="272" y="345" class="l">Year</text>
+    <text x="404" y="345">2001</text>
+    <text x="272" y="393" class="l">Publisher</text>
+    <text x="404" y="393">HarperFlamingo Canada</text>
+    <text x="272" y="441" class="l">Retail EUR</text>
+    <text x="404" y="441">20.00</text>
+    <text x="272" y="489" class="l">Copies</text>
+    <text x="404" y="489">4</text>
+    <text x="484" y="489" class="m">(2 held or on loan)</text>
+    <text x="436" y="548" class="c l">Save</text>
+    <text x="536" y="548" class="c l">Cancel</text>
+  </g>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-label="S1 Login wireframe">
+  <defs>
+    <filter id="sketch" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <style>
+    text { font-family: "Balsamiq Sans", "Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive; font-size: 14px; fill: #222; }
+    .h { font-size: 20px; font-weight: 700; }
+    .l { font-weight: 700; }
+    .ph { fill: #999; }
+    .u { text-decoration: underline; }
+    .c { text-anchor: middle; }
+    .e { text-anchor: end; }
+    .sk { fill: #fff; stroke: #222; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .sk .g { fill: #f2f2f2; }
+    .sk .p { fill: #cfe2ff; }
+    .sk .n { fill: none; }
+  </style>
+  <g class="sk" filter="url(#sketch)">
+    <rect x="3" y="3" width="954" height="464" rx="6"/>
+    <path class="n" d="M3 46h954"/>
+    <path class="n" d="M30 18l-7 7 7 7M46 18l7 7-7 7"/>
+    <rect x="76" y="13" width="860" height="24" rx="12" class="g"/>
+    <rect x="290" y="94" width="380" height="340" rx="5"/>
+    <rect x="322" y="192" width="316" height="38" rx="4" class="g"/>
+    <rect x="322" y="268" width="316" height="38" rx="4" class="g"/>
+    <rect x="322" y="326" width="316" height="40" rx="8" class="p"/>
+  </g>
+  <text x="322" y="142" class="h">Royal Library</text>
+  <text x="322" y="182" class="l">Email</text>
+  <text x="334" y="216" class="ph">you@example.com</text>
+  <text x="322" y="258" class="l">Password</text>
+  <text x="480" y="351" class="c l">Log in</text>
+  <text x="322" y="404" class="u">Forgot password?</text>
+  <text x="638" y="404" class="u e">Create account</text>
+</svg>
