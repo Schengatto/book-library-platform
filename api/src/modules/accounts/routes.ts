@@ -1,15 +1,20 @@
 import { Router } from "express";
 import { sessionClearCookie } from "#src/modules/auth/session-cookie";
 import { AppError } from "#src/shared/errors/app-error";
+import type { AuthRateLimits } from "#src/shared/http/rate-limits";
 import { requireRole } from "#src/shared/http/require-role";
 import { deleteAccountBodySchema } from "./schemas";
 import type { AccountsService } from "./service";
 
-export function accountRoutes(accountsService: AccountsService, appBaseUrl: string): Router {
+export function accountRoutes(
+  accountsService: AccountsService,
+  appBaseUrl: string,
+  { perAddress, perAccount }: AuthRateLimits,
+): Router {
   const router = Router();
   router.use(requireRole("MEMBER"));
 
-  router.delete("/", async (request, response) => {
+  router.delete("/", perAddress.accountDeletion, perAccount.accountDeletion, async (request, response) => {
     if (!request.currentUser) {
       throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
     }
