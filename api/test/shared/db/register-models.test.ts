@@ -37,6 +37,14 @@ describe("registerModels", () => {
     expect(byName.waitingCount_1).toMatchObject({ partialFilterExpression: { waitingCount: { $gt: 0 } } });
   });
 
+  it("creates the import run and import anomaly indexes", async () => {
+    const runIndexes = await indexesOf("importRuns");
+    const anomalyIndexes = await indexesOf("importAnomalies");
+
+    expect(runIndexes.map((index) => index.name)).toContain("startedAt_-1");
+    expect(anomalyIndexes.map((index) => index.name)).toContain("runId_1_kind_1");
+  });
+
   it("creates the user email index as unique and partial on string emails", async () => {
     const indexes = await indexesOf("users");
 

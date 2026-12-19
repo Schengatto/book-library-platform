@@ -1,61 +1,55 @@
-import type { AnyBulkWriteOperation, Connection } from "mongoose";
+import type { Connection } from "mongoose";
 import type { Logger } from "#src/shared/logging/logger";
-import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
-import { mapCsvRow, type CsvRow, type NewReference } from "./csv-row";
+import { createAnomalyRecorder, type AnomalyRecorder } from "./anomaly-recorder";
+import { createBatchWriter } from "./batch-writer";
+import { createEmptySummary, type ImportContext, type ImportSummary } from "./import-summary";
+import { intakeEntry } from "./intake-entry";
+import type { CsvEntry } from "./read-csv";
+import { finishRun, startRun } from "./run-recorder";
 
-export interface ImportSummary {
-  inserted: number;
-  existing: number;
-  skipped: number;
+export { BATCH_SIZE } from "./batch-writer";
+export type { ImportContext, ImportSummary } from "./import-summary";
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
-const BATCH_SIZE = 1000;
-
-function toUpsertOperation(reference: NewReference, importedAt: Date): AnyBulkWriteOperation<ReferenceRecord> {
-  return {
-    updateOne: {
-      filter: { isbn: reference.isbn },
-      update: { $setOnInsert: { ...reference, createdAt: importedAt, updatedAt: importedAt } },
-      upsert: true,
-    },
-  };
-}
-
-async function writeBatch(
+async function closeRun(
   connection: Connection,
-  operations: AnyBulkWriteOperation<ReferenceRecord>[],
+  logger: Logger,
+  context: ImportContext,
+  anomalies: AnomalyRecorder,
   summary: ImportSummary,
+  status: "COMPLETED" | "ABORTED",
 ): Promise<void> {
-  if (operations.length === 0) {
-    return;
-  }
-  const result = await connection.model(REFERENCE_MODEL).bulkWrite(operations, { ordered: true, timestamps: false });
-  summary.inserted += result.upsertedCount;
-  summary.existing += result.matchedCount;
+  await anomalies.flush();
+  summary.anomaliesByKind = anomalies.countsByKind();
+  await finishRun(connection, logger, context, status, summary);
 }
 
 export async function importReferences(
   connection: Connection,
-  rows: AsyncIterable<CsvRow>,
+  entries: AsyncIterable<CsvEntry>,
   logger: Logger,
-  importedAt: Date,
+  context: ImportContext,
 ): Promise<ImportSummary> {
-  const summary: ImportSummary = { inserted: 0, existing: 0, skipped: 0 };
-  let pending: AnyBulkWriteOperation<ReferenceRecord>[] = [];
-  for await (const row of rows) {
-    const mapped = mapCsvRow(row);
-    if (mapped.kind === "skipped") {
-      summary.skipped += 1;
-      logger.warn({ isbn: mapped.rawIsbn }, "Row skipped: invalid ISBN, empty title or empty author");
-      continue;
+  const summary = createEmptySummary();
+  const anomalies = createAnomalyRecorder(connection, logger, context.runId);
+  const writer = createBatchWriter(connection, summary, anomalies);
+  const intake = { summary, anomalies, writer, importedAt: context.startedAt, acceptedIsbns: new Set<string>() };
+  await startRun(connection, logger, context);
+  try {
+    for await (const entry of entries) {
+      await intakeEntry(entry, intake);
     }
-    pending.push(toUpsertOperation(mapped.reference, importedAt));
-    if (pending.length === BATCH_SIZE) {
-      await writeBatch(connection, pending, summary);
-      pending = [];
-    }
+    await writer.finish();
+  } catch (error) {
+    await writer.abandon();
+    anomalies.record({ kind: "IMPORT_ABORTED", rowId: null, line: 0, isbn: null, detail: describeError(error) });
+    await closeRun(connection, logger, context, anomalies, summary, "ABORTED");
+    throw error;
   }
-  await writeBatch(connection, pending, summary);
-  logger.info(summary, "References imported");
+  await closeRun(connection, logger, context, anomalies, summary, "COMPLETED");
+  logger.info({ runId: context.runId, ...summary }, "References imported");
   return summary;
 }
