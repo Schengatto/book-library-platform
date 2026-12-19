@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
+export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -22,7 +22,7 @@ export interface AppConfig {
   featureTimeTravel: boolean;
 }
 
-function withoutBlankValues(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+export function withoutBlankValues(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ""));
 }
 
