@@ -3,7 +3,9 @@ import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/re
 import type { AnomalyRecorder } from "./anomaly-recorder";
 import type { ImportSummary } from "./import-summary";
 
+// References sent in one unordered bulk write.
 export const BATCH_SIZE = 1000;
+// Bulk writes in flight at once during an import.
 const CONCURRENT_BATCHES = 4;
 
 export interface RowOrigin {

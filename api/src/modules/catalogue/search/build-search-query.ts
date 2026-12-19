@@ -9,6 +9,7 @@ interface SearchWord {
   word: string;
 }
 
+// Longest prefix the index stores (normalise.ts); a longer word adds a regex on the normalised text.
 const MAX_PREFIX_LENGTH = 10;
 const PREFIX_PATH: Record<SearchField, string> = { title: "titlePrefixes", author: "authorPrefixes" };
 const NORM_PATH: Record<SearchField, string> = { title: "titleNorm", author: "authorNorm" };

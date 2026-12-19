@@ -15,6 +15,7 @@ interface SkippedRecord {
   skipped: { line: number; detail: string };
 }
 
+// Line break that closes a record, not counted among the line breaks inside it.
 const TRAILING_LINE_BREAK_PATTERN = /\r?\n$/;
 
 function nameColumns(header: string[]): string[] {

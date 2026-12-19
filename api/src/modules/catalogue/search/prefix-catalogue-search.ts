@@ -13,7 +13,9 @@ import {
   type SearchQueryPlan,
 } from "./search-types";
 
+// MongoDB error code of a query that exceeded maxTimeMS.
 const MAX_TIME_EXPIRED_CODE = 50;
+// Projection: only the fields a search result and its cursor need.
 const RESULT_FIELDS = "isbn title author year copies committed sortKey";
 
 type FoundReference = Pick<ReferenceRecord, "isbn" | "title" | "author" | "year" | "copies" | "committed" | "sortKey"> & {

@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { AppError } from "#src/shared/errors/app-error";
 
+// Methods that change nothing, so they skip the origin and Content-Type checks.
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function declaresJson(contentType: string | undefined): boolean {

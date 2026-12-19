@@ -20,8 +20,10 @@ export type MappedRow =
   | { kind: "reference"; reference: NewReference; invalidYearRaw: string | null }
   | { kind: "skipped"; reason: RowRejectionKind; rawIsbn: string };
 
+// The CSV has no copies or price: every imported reference gets 4 copies at €20.00.
 const DEFAULT_COPIES = 4;
 const DEFAULT_RETAIL_PRICE_CENTS = 2000;
+// HTML tags left in some CSV titles and authors, stripped before storing.
 const HTML_TAG_PATTERN = /<[^>]*>/g;
 
 function cleanText(raw: string): string {

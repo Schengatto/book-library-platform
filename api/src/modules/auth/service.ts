@@ -7,6 +7,7 @@ import { createAuthRepository, type StoredUser } from "./repository";
 import { computeExpiresAt, needsRefresh } from "./session-lifetime";
 import { generateSessionToken, hashSessionToken } from "./session-token";
 
+// Verified when the email is unknown, so the login answer takes the same time either way.
 const DUMMY_PASSWORD_HASH =
   "$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
