@@ -20,6 +20,7 @@ export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
   const [draftFilters, setDraftFilters] = useState(urlFilters);
   const debouncedDraft = useDebouncedValue(draftFilters);
   const lastKnownQuery = useRef(searchParams.toString());
+  const lastHandledDraft = useRef(debouncedDraft);
   const search = useReferenceSearch(urlFilters);
 
   useEffect(() => {
@@ -32,6 +33,10 @@ export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
   }, [searchParams, urlFilters]);
 
   useEffect(() => {
+    if (lastHandledDraft.current === debouncedDraft) {
+      return;
+    }
+    lastHandledDraft.current = debouncedDraft;
     const written = writeFilters(debouncedDraft);
     if (written.toString() === lastKnownQuery.current) {
       return;

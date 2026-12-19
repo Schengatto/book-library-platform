@@ -38,11 +38,14 @@ export function SearchMessage({ children }: { children: ReactNode }) {
   );
 }
 
-const HINT_ERROR_CODES = new Set(["REFINE_SEARCH", "VALIDATION_ERROR"]);
+const INVALID_FILTERS_HINT = "Check the search filters.";
 
 export function SearchError({ error, onRetry }: { error: Error; onRetry: () => void }) {
-  if (error instanceof ApiError && HINT_ERROR_CODES.has(error.code)) {
+  if (error instanceof ApiError && error.code === "REFINE_SEARCH") {
     return <SearchMessage>{error.message}</SearchMessage>;
+  }
+  if (error instanceof ApiError && error.code === "VALIDATION_ERROR") {
+    return <SearchMessage>{INVALID_FILTERS_HINT}</SearchMessage>;
   }
   return (
     <div role="alert" className="space-y-2 text-red-700">

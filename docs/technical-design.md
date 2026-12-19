@@ -812,7 +812,7 @@ The README carries the full reference with request and response examples.
 
 ## 12. Front-end
 
-The server state lives in TanStack Query only, where a mutation invalidates exactly the keys it affects, so a hold invalidates reference, borrowings and me. For the search as you type the filters live in the URL and a 250 ms debounce feeds useInfiniteQuery, with the option placeholderData: keepPreviousData that avoids flicker. TanStack passes an AbortSignal to fetch, so an older request is cancelled and can never overwrite a newer result.
+The server state lives in TanStack Query only, where a mutation invalidates exactly the keys it affects, so a hold invalidates the reference detail, borrowings and me. For the search as you type the filters live in the URL and a 250 ms debounce feeds useInfiniteQuery, with the option placeholderData: keepPreviousData that avoids flicker. TanStack passes an AbortSignal to fetch, so an older request is cancelled and can never overwrite a newer result.
 
 The session is loaded at start by the key me and the routes are guarded by role, while a 401 anywhere clears the cache and routes to login. For the business errors the API code maps to a message next to the action, and a 409 refetches the affected queries, so the page shows the real state after a race.
 

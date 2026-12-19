@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MEMBER, errorResponse, renderApp, sessionOf, stubApi, type StubbedRequest } from "#src/test/render-app";
 import type { SearchItem, SearchPage } from "./references-api";
@@ -155,6 +155,9 @@ describe("ReferenceSearch", () => {
     const fetchMock = stubSearch(() => page([item("1", "Harry Potter")]));
     const { router } = renderApp("/?title=potter");
     expect(await screen.findByText("Harry Potter")).toBeInTheDocument();
+    const searchesBeforeClick = searchCalls(fetchMock).length;
+    const visitedSearches: string[] = [];
+    router.subscribe((state) => visitedSearches.push(state.location.search));
 
     fireEvent.click(screen.getByRole("link", { name: "Catalogue" }));
 
@@ -162,9 +165,13 @@ describe("ReferenceSearch", () => {
       expect(screen.getByLabelText("Title")).toHaveValue("");
     });
     expect(await screen.findByText(/Type a title/)).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(visitedSearches.length).toBeGreaterThan(0);
+    expect(visitedSearches.every((search) => search === "")).toBe(true);
     expect(router.state.location.search).toBe("");
-    expect(searchCalls(fetchMock).every((url) => url.search === "?title=potter")).toBe(true);
+    expect(searchCalls(fetchMock)).toHaveLength(searchesBeforeClick);
   });
 
   it("shows a hint and sends no request when the first year is after the last year", async () => {
@@ -179,7 +186,8 @@ describe("ReferenceSearch", () => {
     stubSearch(() => errorResponse(400, "VALIDATION_ERROR", "Validation failed"));
     renderApp("/?title=potter");
 
-    expect(await screen.findByText("Validation failed")).toBeInTheDocument();
+    expect(await screen.findByText("Check the search filters.")).toBeInTheDocument();
+    expect(screen.queryByText("Validation failed")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 });
