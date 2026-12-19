@@ -9,9 +9,12 @@ import { createPasswordResetService } from "#src/modules/auth/password-reset-ser
 import { createAuthService } from "#src/modules/auth/service";
 import { sessionCookie } from "#src/modules/auth/session-cookie";
 import { createCatalogueRouter } from "#src/modules/catalogue/routes";
+import { createCancelHold } from "#src/modules/circulation/application/cancel-hold";
+import { createListMemberBorrowings } from "#src/modules/circulation/application/member-borrowings";
 import { createPlaceHold } from "#src/modules/circulation/application/place-hold";
 import { createViewerStatusLookup } from "#src/modules/circulation/application/viewer-status";
 import { createHoldRoutes } from "#src/modules/circulation/http/hold-routes";
+import { createMemberBorrowingRoutes } from "#src/modules/circulation/http/member-borrowing-routes";
 import { createPrefixCatalogueSearch } from "#src/modules/catalogue/search/prefix-catalogue-search";
 import type { BusinessClock, RealClock } from "#src/shared/clock/business-clock";
 import { authenticate } from "#src/shared/http/authenticate";
@@ -67,6 +70,13 @@ export function createApp(dependencies: AppDependencies): Express {
     }),
   );
   app.use("/api/v1/references", createHoldRoutes(createPlaceHold({ connection, businessClock })));
+  app.use(
+    "/api/v1",
+    createMemberBorrowingRoutes({
+      listMemberBorrowings: createListMemberBorrowings({ connection, businessClock }),
+      cancelHold: createCancelHold({ connection, businessClock }),
+    }),
+  );
   app.use(notFoundHandler);
   app.use(errorHandler(logger));
   return app;

@@ -11,6 +11,7 @@ export class LibraryWorld extends World {
   foundTitles: string[] = [];
   referenceId = "";
   memberId = "";
+  readonly namedMemberIds = new Map<string, string>();
   memberCommitments = 0;
   memberBalanceCents = 0;
   lastError: unknown = null;

@@ -1,4 +1,6 @@
 import { loadConfig } from "#src/config/env";
+import { registerHoldExpiry } from "#src/jobs/hold-expiry";
+import { createBusinessClock, systemRealClock } from "#src/shared/clock/business-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
 import { registerModels } from "#src/shared/db/register-models";
 import { createLogger } from "#src/shared/logging/logger";
@@ -14,6 +16,8 @@ async function main(): Promise<void> {
   const connection = await connectMongo(config.mongoUrl);
   registerModels(connection);
   const queue = new BullMqJobQueue(config.redisUrl, logger);
+  const businessClock = createBusinessClock(systemRealClock, 0);
+  await registerHoldExpiry(queue, { connection, businessClock });
   await queue.startConsuming();
   logger.info("worker started");
   registerGracefulShutdown({

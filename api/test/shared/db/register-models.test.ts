@@ -88,7 +88,7 @@ describe("registerModels", () => {
     expect(byName.status_1_holdExpiresAt_1).toBeDefined();
     expect(byName.status_1_dueDate_1).toBeDefined();
     expect(byName.status_1_purchaseDay_1).toBeDefined();
-    expect(byName["memberId_1_heldAt_-1"]).toBeDefined();
+    expect(byName["memberId_1_heldAt_-1__id_-1"]).toBeDefined();
     expect(byName.referenceId_1_status_1).toBeDefined();
     expect(byName["heldAt_-1__id_-1"]).toBeDefined();
   });

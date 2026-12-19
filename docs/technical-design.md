@@ -259,7 +259,7 @@ The snapshot isbn, title and author is written when the hold is placed. The pric
 | { status: 1, holdExpiresAt: 1 } | Hold expiry job |
 | { status: 1, dueDate: 1 } | Late fees and reminders |
 | { status: 1, purchaseDay: 1 } | Purchase job |
-| { memberId: 1, heldAt: -1 } | Member history |
+| { memberId: 1, heldAt: -1, _id: -1 } | Member history |
 | { referenceId: 1, status: 1 } | Desk and librarian history |
 | { heldAt: -1, _id: -1 } | Librarian history without filters |
 
