@@ -1,8 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { App } from "#src/app/App";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { endSession } from "#src/api/auth";
+import { appRoutes } from "#src/app/App";
 import { createQueryClient } from "#src/app/query-client";
 import "./index.css";
 
@@ -11,12 +12,17 @@ if (!rootElement) {
   throw new Error("Root element not found");
 }
 
+const queryClient: QueryClient = createQueryClient({
+  onUnauthenticated: () => {
+    endSession(queryClient);
+  },
+});
+const router = createBrowserRouter(appRoutes);
+
 createRoot(rootElement).render(
   <StrictMode>
-    <BrowserRouter>
-      <QueryClientProvider client={createQueryClient()}>
-        <App />
-      </QueryClientProvider>
-    </BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>,
 );

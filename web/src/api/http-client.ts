@@ -26,7 +26,9 @@ function buildHeaders(init: RequestInit): Headers {
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
   }
-  if (init.body !== undefined && init.body !== null && !headers.has("Content-Type")) {
+  const method = (init.method ?? "GET").toUpperCase();
+  const changesState = method !== "GET" && method !== "HEAD";
+  if ((changesState || (init.body !== undefined && init.body !== null)) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   return headers;
