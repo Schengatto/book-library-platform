@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import type { CsvRow } from "#src/modules/catalogue/import/csv-row";
-import { BATCH_SIZE, importReferences } from "#src/modules/catalogue/import/import-references";
+import { REFERENCES_PER_BULK_WRITE, importReferences } from "#src/modules/catalogue/import/import-references";
 import { IMPORT_ANOMALY_MODEL } from "#src/modules/catalogue/import/import-anomaly-model";
 import { IMPORT_RUN_MODEL } from "#src/modules/catalogue/import/import-run-model";
 import type { CsvEntry } from "#src/modules/catalogue/import/read-csv";
@@ -75,11 +75,11 @@ describe("importReferences best-effort failure paths", () => {
     jest.spyOn(referenceModel, "bulkWrite").mockRejectedValueOnce(new Error("network down"));
     const context = createImportContext();
 
-    await expect(importReferences(connection, entriesOf(buildRows(CONCURRENT_BATCHES * BATCH_SIZE)), logger, context)).rejects.toThrow(
+    await expect(importReferences(connection, entriesOf(buildRows(CONCURRENT_BATCHES * REFERENCES_PER_BULK_WRITE)), logger, context)).rejects.toThrow(
       "network down",
     );
 
-    expect(await referenceModel.countDocuments()).toBe((CONCURRENT_BATCHES - 1) * BATCH_SIZE);
+    expect(await referenceModel.countDocuments()).toBe((CONCURRENT_BATCHES - 1) * REFERENCES_PER_BULK_WRITE);
     expect(await connection.model(IMPORT_ANOMALY_MODEL).find({ runId: context.runId }).lean()).toMatchObject([
       { kind: "IMPORT_ABORTED", line: 0, detail: "network down" },
     ]);

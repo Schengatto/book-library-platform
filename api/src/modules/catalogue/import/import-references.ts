@@ -7,7 +7,7 @@ import { intakeEntry } from "./intake-entry";
 import type { CsvEntry } from "./read-csv";
 import { finishRun, startRun } from "./run-recorder";
 
-export { BATCH_SIZE } from "./batch-writer";
+export { REFERENCES_PER_BULK_WRITE } from "./batch-writer";
 export type { ImportContext, ImportSummary } from "./import-summary";
 
 function describeError(error: unknown): string {

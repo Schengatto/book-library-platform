@@ -1,6 +1,6 @@
-import { indexWords } from "#src/modules/catalogue/normalise";
+import { indexWords, MAX_INDEXED_PREFIX_LENGTH } from "#src/modules/catalogue/normalise";
 import { AppError } from "#src/shared/errors/app-error";
-import { QUERY_LIMIT, type SearchCursor, type SearchFilters, type SearchQueryPlan } from "./search-types";
+import { PAGE_SIZE_WITH_LOOKAHEAD, type SearchCursor, type SearchFilters, type SearchQueryPlan } from "./search-types";
 
 type SearchField = "title" | "author";
 
@@ -9,7 +9,6 @@ interface SearchWord {
   word: string;
 }
 
-const MAX_PREFIX_LENGTH = 10;
 const PREFIX_PATH: Record<SearchField, string> = { title: "titlePrefixes", author: "authorPrefixes" };
 const NORM_PATH: Record<SearchField, string> = { title: "titleNorm", author: "authorNorm" };
 
@@ -26,8 +25,8 @@ function longestWord(words: SearchWord[]): SearchWord {
 }
 
 function conditionsOf({ field, word }: SearchWord): Record<string, unknown>[] {
-  const prefixCondition = { [PREFIX_PATH[field]]: word.slice(0, MAX_PREFIX_LENGTH) };
-  if (word.length <= MAX_PREFIX_LENGTH) {
+  const prefixCondition = { [PREFIX_PATH[field]]: word.slice(0, MAX_INDEXED_PREFIX_LENGTH) };
+  if (word.length <= MAX_INDEXED_PREFIX_LENGTH) {
     return [prefixCondition];
   }
   return [prefixCondition, { [NORM_PATH[field]]: { $regex: `(^| )${escapeRegex(word)}` } }];
@@ -76,7 +75,7 @@ export function buildSearchQuery(filters: SearchFilters, cursor: SearchCursor | 
       filter: { ...year, ...keyset },
       hint: { year: 1, sortKey: 1 },
       sort: { year: 1, sortKey: 1 },
-      limit: QUERY_LIMIT,
+      limit: PAGE_SIZE_WITH_LOOKAHEAD,
     };
   }
   const driver = longestWord(titleWords.length > 0 ? titleWords : authorWords);
@@ -85,6 +84,6 @@ export function buildSearchQuery(filters: SearchFilters, cursor: SearchCursor | 
     filter: { $and: [driver, ...otherWords].flatMap(conditionsOf), ...year, ...keyset },
     hint: { [PREFIX_PATH[driver.field]]: 1, sortKey: 1 },
     sort: { sortKey: 1 },
-    limit: QUERY_LIMIT,
+    limit: PAGE_SIZE_WITH_LOOKAHEAD,
   };
 }

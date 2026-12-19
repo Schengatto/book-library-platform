@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 
 const deriveArgon2 = promisify(argon2);
 
+// argon2id cost of the OWASP password storage guidance: 19 MiB, 2 passes, 1 lane.
 const MEMORY_KIBIBYTES = 19456;
 const PASSES = 2;
 const PARALLELISM = 1;

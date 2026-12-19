@@ -1,5 +1,5 @@
 export const PAGE_SIZE = 20;
-export const QUERY_LIMIT = PAGE_SIZE + 1;
+export const PAGE_SIZE_WITH_LOOKAHEAD = PAGE_SIZE + 1;
 export const MAX_QUERY_TIME_MS = 2000;
 
 export interface SearchFilters {

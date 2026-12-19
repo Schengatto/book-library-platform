@@ -3,8 +3,8 @@ import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/re
 import type { AnomalyRecorder } from "./anomaly-recorder";
 import type { ImportSummary } from "./import-summary";
 
-export const BATCH_SIZE = 1000;
-const CONCURRENT_BATCHES = 4;
+export const REFERENCES_PER_BULK_WRITE = 1000;
+const MAX_BULK_WRITES_IN_FLIGHT = 4;
 
 export interface RowOrigin {
   rowId: string | null;
@@ -101,10 +101,10 @@ export function createBatchWriter(connection: Connection, summary: ImportSummary
   return {
     async add(write) {
       pending.push(write);
-      if (pending.length === BATCH_SIZE) {
+      if (pending.length === REFERENCES_PER_BULK_WRITE) {
         dispatch();
       }
-      if (inFlight.length === CONCURRENT_BATCHES) {
+      if (inFlight.length === MAX_BULK_WRITES_IN_FLIGHT) {
         await settleOrThrow();
       }
     },

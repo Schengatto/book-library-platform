@@ -1,3 +1,4 @@
+// Articles and prepositions too common to narrow a search: dropped from titles and authors before indexing and querying.
 export const STOP_WORDS: ReadonlySet<string> = new Set([
   "the", "of", "and", "an", "to", "in", "on", "for", "at", "by", "with", "from",
   "de", "du", "des", "la", "le", "les", "et", "un", "une",

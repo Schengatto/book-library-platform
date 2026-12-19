@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { AppError } from "#src/shared/errors/app-error";
 
-const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const READ_ONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function declaresJson(contentType: string | undefined): boolean {
   return contentType?.split(";")[0]?.trim().toLowerCase() === "application/json";
@@ -10,7 +10,7 @@ function declaresJson(contentType: string | undefined): boolean {
 export function requireSameOrigin(appBaseUrl: string): RequestHandler {
   const allowedOrigin = new URL(appBaseUrl).origin;
   return (request, _response, next) => {
-    if (SAFE_METHODS.has(request.method)) {
+    if (READ_ONLY_METHODS.has(request.method)) {
       next();
       return;
     }
