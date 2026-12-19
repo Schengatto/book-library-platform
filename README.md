@@ -8,7 +8,7 @@ Interview case: an online platform where members of the Royal Library of Belgium
 
 ## Run
 
-`docker compose up -d --build --wait` starts the whole stack. The web app is at http://localhost:8080 and Mailpit at http://localhost:8025, both bound to 127.0.0.1. No `.env` file is needed, as the defaults work; `.env.example` lists the variables. `docker compose down` stops the stack and `docker compose down -v` also removes the data.
+`docker compose up -d --build --wait` starts the whole stack. The web app is at http://localhost:8080 and Mailpit at http://localhost:8025, both bound to 127.0.0.1. No `.env` file is needed, as the defaults work; `.env.example` lists the variables. The catalogue fills a few seconds after the start: the API is usable as soon as `prepare-db` has finished, while `seed` imports the CSV in parallel. To run them locally, run `npm run prepare-db -w api` first (indexes and librarian) and then `npm run seed -w api` (CSV import). `docker compose down` stops the stack and `docker compose down -v` also removes the data.
 
 ## Test
 

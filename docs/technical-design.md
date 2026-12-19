@@ -42,7 +42,8 @@ The services of the solution are described in the following table:
 |---|---|---|
 | mongo | mongo:9.0 (9.0.9, Ubuntu based) | Single-node replica set rs0. A replica set is required for multi-document transactions. |
 | redis | redis:8.12-alpine (8.12.2, security release) | BullMQ queues only. Started with --maxmemory-policy noeviction --appendonly yes --appendfsync everysec, data in the named volume redis-data, healthcheck redis-cli ping. Internal only. |
-| seed | api image, node dist/seed.js | Creates indexes, loads the CSV and the librarian, then exits. The api and the worker start after it completes. |
+| prepare-db | api image, node dist/prepare-database.js | Creates the indexes and upserts the librarian, then exits. It takes a few seconds, and the api and the worker start after it completes. |
+| seed | api image, node dist/seed.js | Loads the CSV into the catalogue. It starts after prepare-db, runs in parallel with the api and the worker and nothing waits for it. When the import succeeds the container stays idle, because docker compose up --wait fails on an exited container that no service depends on; when the import fails the container exits with an error and --wait reports it. |
 | api | api/Dockerfile on node:26.15-alpine3.25 | Stateless HTTP API. Several instances can run side by side. |
 | worker | api image, node dist/worker.js | BullMQ worker process for the queues emails and scheduled. It is safe to run it in several instances. |
 | web | web/Dockerfile, build on node:26.15-alpine3.25, served by nginx:1.30-alpine | nginx serving the built SPA and proxying /api to the api, so the browser sees one origin. nginx 1.30.9 fixes six CVEs. |
@@ -58,14 +59,14 @@ The whole solution is started by Docker Compose, in order to run it with a singl
 
 Only two ports are published to the host, the web service at http://localhost:8080 (nginx listens on port 80 inside the container) and the Mailpit UI at http://localhost:8025. The api on port 3000, mongo on port 27017, redis on port 6379 and the Mailpit SMTP on port 1025 stay internal to the network, so the browser can reach the platform only passing through nginx, which serves the SPA and proxies the /api requests to the api. The replica set is initiated with the member host mongo:27017, a name that resolves only inside the compose network, so from the host machine is possible to inspect the data only by publishing the port, and in this case the connection string needs directConnection=true. The database files live in the named volume mongo-data and the queue data in the named volume redis-data, so the data survives the restart of the containers. Redis runs with the noeviction policy, because BullMQ breaks if Redis evicts its keys, and with the append-only file flushed every second.
 
-The services start in a precise order, where first mongo starts and becomes healthy once the replica set rs0 is initiated, while redis starts and becomes healthy once redis-cli ping answers, and then seed starts after mongo is healthy and has to complete successfully. Once seed completes the api starts and the worker starts after seed and redis, while at the end web starts after the api is healthy, which Compose knows through the healthcheck that the api exposes on GET /api/v1/health. The api does not connect to Redis, because the API writes its emails to the MongoDB outbox and the worker moves them to the queue (section 9), and for this reason only the worker waits for redis.
+The services start in a precise order, where first mongo starts and becomes healthy once the replica set rs0 is initiated, while redis starts and becomes healthy once redis-cli ping answers, and then prepare-db starts after mongo is healthy and has to complete successfully. Once prepare-db completes the api starts, and the worker starts after prepare-db and redis, while seed starts after prepare-db too and runs in parallel without anything waiting for it, so the catalogue fills a few seconds after the start. At the end web starts after the api is healthy, which Compose knows through the healthcheck that the api exposes on GET /api/v1/health. The api does not connect to Redis, because the API writes its emails to the MongoDB outbox and the worker moves them to the queue (section 9), and for this reason only the worker waits for redis.
 
 The configuration is passed through a .env file read by Compose, and the variables are the following:
 
 - MONGO_URL: connection string of the mongo service, with the replica set rs0
 - REDIS_URL: connection string of the redis service, used by the worker
-- LIBRARIAN_EMAIL: email of the librarian created by the seed
-- LIBRARIAN_PASSWORD: password of the librarian created by the seed
+- LIBRARIAN_EMAIL: email of the librarian created by prepare-db
+- LIBRARIAN_PASSWORD: password of the librarian created by prepare-db
 - PAYMENT_WEBHOOK_SECRET: shared secret that signs the payment callback (section 10)
 - APP_BASE_URL: public address of the platform, used to build the links in the emails (section 10)
 - SMTP_HOST: host of the SMTP server, mailpit locally
@@ -110,7 +111,7 @@ We use the latest stable versions, pinned to releases without known CVEs at the 
 |---|---|---|
 | Runtime | Node.js 26 (Active LTS), TypeScript ~6.0 strict | Brief. TypeScript 7 is not used yet, because typescript-eslint and ts-jest do not support it. |
 | HTTP | Express ^5.3, with npm overrides forcing body-parser >=2.4.0 | Brief, native async error handling. The override closes GHSA-27r3-jxmh-p828. |
-| Database | MongoDB 9.0 with Mongoose ^9.13 (9.12.2 is the minimum safe version) | Team stack. autoIndex is false and the seed creates the indexes. Transactions go through connection.transaction(), which retries on transient errors and resets the document state. Reads use lean(). |
+| Database | MongoDB 9.0 with Mongoose ^9.13 (9.12.2 is the minimum safe version) | Team stack. autoIndex is false and prepare-db creates the indexes. Transactions go through connection.transaction(), which retries on transient errors and resets the document state. Reads use lean(). |
 | Validation | Zod ^4.6 | One schema per request body and query, inferred types. |
 | Dates | Temporal (native in Node 26), wrapped in shared/brussels-time.ts | Brussels calendar days across DST. It is the only file that touches Temporal, so if TypeScript 6 lacks the Temporal types at scaffold time Luxon ^3.7 replaces it in one file. |
 | Queues | BullMQ ^6.7, ioredis ^6.2, Redis 8.12 | Retries, backoff, job schedulers (section 1). BullMQ 6 removed the legacy repeatable API, so the jobs use upsertJobScheduler. |
@@ -133,7 +134,7 @@ The api follows a light version of DDD, where the full layering is used only whe
 ```
 api/
   src/
-    app.ts, server.ts, worker.ts, seed.ts      entry points
+    app.ts, server.ts, worker.ts, prepare-database.ts, seed.ts      entry points
     config/          env parsing (Zod)
     shared/          db, clocks, errors, http helpers, queue port, brussels-time
       domain/        value objects Money and BrusselsDay
@@ -176,7 +177,7 @@ The domain events are HoldPlaced, HoldCancelled, HoldExpired, LoanStarted, LoanR
 
 ## 4. Data model
 
-Money is stored as integer euro cents everywhere, instants are stored as UTC Date and Brussels calendar days as YYYY-MM-DD strings. Mongoose runs with autoIndex false, so every index below is created by the seed.
+Money is stored as integer euro cents everywhere, instants are stored as UTC Date and Brussels calendar days as YYYY-MM-DD strings. Mongoose runs with autoIndex false, so every index below is created by prepare-db.
 
 ![Data model](diagrams/data-model.png)
 
@@ -701,8 +702,7 @@ The styling uses Tailwind utility classes, with no component library. The query 
 
 ## 13. Seed
 
-The seed runs as the seed service before the api and the worker, and since it is idempotent every docker compose up runs it, creating all the indexes explicitly because Mongoose runs with autoIndex false. Then the seed streams the CSV with csv-parse, decodes the HTML entities with decodeHTML of the library entities and removes the HTML tags (row 1688 has an encoded italic tag in the title). It skips the ids that are not an ISBN, ex: B00009ANY9, which is an ASIN, with a log line per skipped row. For each row the seed uppercases a final x of the ISBN, maps year 0 to null, computes the normalised fields and writes in batches of 1,000 with bulkWrite updateOne({ isbn }, { $setOnInsert: doc }, { upsert: true }). The seed also upserts the librarian by email with $setOnInsert, with the credentials taken from the env variables LIBRARIAN_EMAIL and LIBRARIAN_PASSWORD.
-
+The start-up is split in two idempotent one-shot services that every docker compose up runs. The prepare-db service runs before the api and the worker: it creates all the indexes explicitly because Mongoose runs with autoIndex false, and it upserts the librarian by email with $setOnInsert, with the credentials taken from the env variables LIBRARIAN_EMAIL and LIBRARIAN_PASSWORD. It stays blocking and it is fast, because the search queries hint the prefix indexes, which must exist, and the login needs the librarian. The seed service starts after prepare-db and runs in parallel with the api and the worker, so the platform does not wait for the import. The seed streams the CSV with csv-parse, decodes the HTML entities with decodeHTML of the library entities and removes the HTML tags (row 1688 has an encoded italic tag in the title). It skips the ids that are not an ISBN, ex: B00009ANY9, which is an ASIN, with a log line per skipped row. For each row the seed uppercases a final x of the ISBN, maps year 0 to null, computes the normalised fields and writes in batches of 1,000 with bulkWrite updateOne({ isbn }, { $setOnInsert: doc }, { upsert: true }).
 ## 14. Testing
 
 Every rule is tested in one place only, and the levels are the following:
