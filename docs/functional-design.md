@@ -191,7 +191,7 @@ Once the librarian has found the active loan, by member email or ISBN, and recor
 
 ### 7.8 History
 
-A member sees their own holds, loans and waitlist entries, active and past, with status and dates, while a librarian sees the same for every member, filtered by member email, ISBN and status. Holds and loans keep the title, author and ISBN they had when they were placed, so the history stays readable after the reference is deleted.
+A member sees their own holds, loans and waitlist entries, active and past, with status and dates, while a librarian sees the holds and loans of every member, filtered by member email, ISBN and status, and the waitlist entries stay on the member side. Holds and loans keep the title, author and ISBN they had when they were placed, so the history stays readable after the reference is deleted.
 
 ### 7.9 Lifecycles
 

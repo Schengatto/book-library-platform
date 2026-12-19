@@ -261,12 +261,19 @@ The snapshot isbn, title and author is written when the hold is placed. The pric
 | { status: 1, purchaseDay: 1 } | Purchase job |
 | { memberId: 1, heldAt: -1 } | Member history |
 | { referenceId: 1, status: 1 } | Desk and librarian history |
+| { heldAt: -1, _id: -1 } | Librarian history without filters |
 
 ### 4.5 waitlist
 
 ```ts
-{ _id, referenceId, memberId, status: "WAITING" | "PROMOTED" | "LEFT" | "CANCELLED", joinedAt, closedAt }
+{
+  _id, referenceId, memberId,
+  isbn: string, title: string, author: string,       // snapshot, history survives a reference delete
+  status: "WAITING" | "PROMOTED" | "LEFT" | "CANCELLED", joinedAt, closedAt
+}
 ```
+
+The snapshot is written when the member joins, like in the borrowings, so the history line of a CANCELLED entry and the WaitlistCancelled email still have a title after the reference is deleted.
 
 The indexes of the collection are the following:
 
@@ -309,12 +316,15 @@ The indexes are { idempotencyKey: 1 } unique, { memberId: 1, createdAt: -1 } and
   event: string,                 // domain event, ex: "HoldPlaced"
   userId, to, template, data,
   status: "PENDING" | "QUEUED" | "SENT" | "FAILED" | "DROPPED",
-  enqueuedAt: Date | null, lastError: string | null,
+  enqueuedAt: Date | null, claimedUntil: Date | null,
+  lastError: string | null,
   createdAt, sentAt
 }
 ```
 
-The attempts and the backoff live in BullMQ, so the row keeps only the delivery state (9). The indexes are { eventKey: 1 } unique and { status: 1, enqueuedAt: 1 }.
+The attempts and the backoff live in BullMQ, so the row keeps only the delivery state (9), while claimedUntil is the lease that a worker takes before the send. The indexes are { eventKey: 1 } unique and { status: 1, enqueuedAt: 1 }.
+
+The data of PasswordResetRequested holds resetUrl, because the token is in clear only in the email. The field stays in the row until the delivery and it is erased when the row becomes SENT, DROPPED or FAILED (10).
 
 ### 4.8 settings
 
@@ -457,12 +467,13 @@ The join and the release both write the reference document, which means that a c
 
 ### 5.6 Account deletion (F5.5)
 
-The deletion runs in a transaction, where the user is updated with the following conditional update:
+The deletion runs in a transaction, where the user is updated with the following conditional update, which returns the document before the change because the ACCOUNT_CLOSURE transaction needs the balance that is forfeited:
 
 ```js
-users.updateOne(
+users.findOneAndUpdate(
   { _id, role: "MEMBER", commitments: 0, balanceCents: { $gte: 0 }, deletedAt: null },
-  { $set: { email: null, passwordHash: null, deletedAt: now, balanceCents: 0 } })
+  { $set: { email: null, passwordHash: null, deletedAt: now, balanceCents: 0 } },
+  { returnDocument: "before", session })
 ```
 
 If nothing matches we read the user once in order to return the precise error (active hold or loan, negative balance). In the same transaction the sessions are deleted, every WAITING entry becomes LEFT with waitingCount -1 on its reference and the ACCOUNT_CLOSURE transaction records the forfeited balance. A hold placed at the same moment writes the same user document, so the two conflict and one retries, which means that either the hold wins and the deletion finds commitments 1, or the deletion wins and the hold finds no member. A payment callback that arrives for a deleted member marks the payment ORPHANED, logs an error and credits nothing (4.6).
@@ -670,31 +681,42 @@ When lateFeesCents reaches retailPriceCents, on purchaseDay, the same transactio
 - the loan becomes PURCHASED, active false, closedAt set
 - the reference gets $inc: { copies: -1, committed: -1 }
 - the member gets commitments -1
-- the LoanPurchased event is written
+- the LoanPurchased event is logged at info level with the borrowingId (no email, FD 9.1)
 
 The waitlist is not served, because no copy came back, and a return on a PURCHASED loan answers 409 LOAN_PURCHASED. The screens read only the posted values, so My loans and the wallet always agree. The posted fees are at most one job interval late after midnight and the hold check reconciles by itself (5.1).
 
 ## 9. Email delivery
 
-The business transactions write the domain event into emailOutbox with a unique eventKey in the same transaction as the change, which means that the email exists if and only if the event happened. A duplicate eventKey is ignored, which makes "once per event" a database guarantee. Only the events with an email are stored (HoldPlaced, HoldExpired, DueSoon, Overdue, WaitlistCancelled, PasswordResetRequested), while the others are only logged. Then the relay, which runs every 2 seconds, reads the PENDING rows, adds each one to the queue emails and sets the row QUEUED with enqueuedAt, with the following job options:
+The business transactions write the domain event into emailOutbox with a unique eventKey in the same transaction as the change, which means that the email exists if and only if the event happened. A duplicate eventKey is ignored, which makes "once per event" a database guarantee. Only the events with an email are stored (HoldPlaced, HoldExpired, DueSoon, Overdue, WaitlistCancelled, PasswordResetRequested), while the others are only logged. Then the relay, which runs every 2 seconds, reads the PENDING rows, adds each one to the queue emails and sets the row QUEUED with enqueuedAt, with a conditional update that matches only a row still PENDING, using the following job options:
 
 ```js
 emails.add("send", { outboxId }, {
   jobId: eventKey.replaceAll(":", "."),
   attempts: 8,
-  backoff: { type: "exponential", delay: 30000 },
+  backoff: { type: "exponential", delay: 660000 },
   removeOnComplete: { age: 86400 },
   removeOnFail: { age: 604800 }
 })
 ```
 
-The jobId comes from the eventKey with the colons replaced by dots, because BullMQ refuses custom ids that contain a colon. The relay also adds again the rows QUEUED for more than 10 minutes and not SENT in order to cover a loss of the Redis data, and while the job still exists in Redis the same jobId makes the add a no-op. Once the job starts the email worker loads the row, and if the row is SENT or DROPPED the job ends, while if the recipient is deleted the row becomes DROPPED. Otherwise the email is sent over SMTP with the header Message-ID set to the following value:
+The jobId comes from the eventKey with the colons replaced by dots, because BullMQ refuses custom ids that contain a colon. The relay also adds again the rows QUEUED for more than 10 minutes and not SENT in order to cover a loss of the Redis data, and while the job still exists in Redis the same jobId makes the add a no-op. Once the job starts the email worker loads the row, and if the row is SENT or DROPPED the job ends, while if the recipient is deleted the row becomes DROPPED. Otherwise the worker claims the row with a findOneAndUpdate on { _id, status in [PENDING, QUEUED], claimedUntil null or older than now }, which sets claimedUntil to now + 60 seconds, and if nothing matches while the row is still PENDING or QUEUED it throws OutboxRowBusyError, so BullMQ retries later and the retry finds the row SENT. The 60 seconds stay above the SMTP timeouts of the transport, so a live send always ends before its lease, while a crashed worker is recovered when the lease expires. Then the email is sent over SMTP with the header Message-ID set to the following value:
 
 ```
 <{jobId}@library.local>
 ```
 
-On success the row becomes SENT with a conditional update on status QUEUED, while on failure BullMQ retries the job with an exponential backoff from 30 seconds, and on the final failure (attemptsMade equal to attempts) the row becomes FAILED and an error is logged. The workers use maxRetriesPerRequest: null on the ioredis connection and close on SIGTERM, so a job in progress ends before the container stops (section 1.1). The queue used by the relay is created with enableOfflineQueue: false, so while Redis is down an add fails at once instead of waiting, and the row stays PENDING for the next run of the relay. Every worker and queue has a listener on the error event, which logs the error, because without it a lost connection to Redis is an unhandled error event. A failed job stays in Redis for 7 days for inspection and then it is removed, while the FAILED row in the outbox keeps the record. With this solution no event is lost and no event is sent twice in normal operation, and the only duplicate is a crash after the SMTP server accepted the message and before SENT is written, which the stable Message-ID lets a provider deduplicate. Exactly-once over SMTP is not possible, and the README says so.
+On success the row becomes SENT with a conditional update on status PENDING or QUEUED, which clears the claim, because the worker can start the job before the relay writes QUEUED and a row already SENT never goes back. On failure the claim is released and BullMQ retries the job with an exponential backoff from 11 minutes, so the 8 attempts cover about 23 hours, as the functional design asks. The handler receives a second argument { attemptsMade, attempts } from the queue port, and on the final failure (attemptsMade + 1 equal to attempts) the row becomes FAILED, with the same filter on PENDING or QUEUED, and an error is logged. The final updates to SENT, DROPPED and FAILED also remove the link from the row (10). The workers use maxRetriesPerRequest: null on the ioredis connection and close on SIGTERM, so a job in progress ends before the container stops (section 1.1). The queues are created on a second connection with enableOfflineQueue: false, while the workers keep the connection with maxRetriesPerRequest: null that BullMQ requires, so while Redis is down an add fails at once instead of waiting, the relay stops its run at the first failed add and the row stays PENDING for the next run. Every worker and queue has a listener on the error event, which logs the error, because without it a lost connection to Redis is an unhandled error event. A failed job stays in Redis for 7 days for inspection and then it is removed, while the FAILED row in the outbox keeps the record. With this solution no event is lost and no event is sent twice in normal operation, and the only duplicate is a crash after the SMTP server accepted the message and before SENT is written, which the stable Message-ID lets a provider deduplicate. Exactly-once over SMTP is not possible, and the README says so.
+
+The events with an email, their keys, the templates and the data of each row are the following:
+
+| Event | eventKey | Template | Data |
+|---|---|---|---|
+| PasswordResetRequested | password-reset:{passwordResetId} | password-reset | resetUrl |
+| HoldPlaced | hold-ready:{borrowingId} | hold-ready | title, author, holdExpiresAt |
+| HoldExpired | hold-expired:{borrowingId} | hold-expired | title, author |
+| DueSoon | due-soon:{borrowingId} | due-soon | title, author, dueDate |
+| Overdue | overdue-7d:{borrowingId} | overdue | title, author, dueDate |
+| WaitlistCancelled | waitlist-cancelled:{waitlistEntryId} | waitlist-cancelled | title, author |
 
 ## 10. Security
 
@@ -706,10 +728,10 @@ The security measures are the following:
 | CSRF | Same-origin SPA. State-changing requests must carry Content-Type: application/json and a matching Origin. |
 | Passwords | argon2id with m=19456 (19 MiB), t=2, p=1, 16-byte random salt and 32-byte hash, stored as a PHC string, compared with timingSafeEqual. These are the minimum parameters of OWASP. |
 | Enumeration | Same login error for unknown email and wrong password, same reset answer for every email. For an unknown email the login still verifies the password against a fixed dummy hash, so the answer takes the same time. The sign-up still answers that an email is taken, because a generic answer needs the email verification that is out of scope, and the rate limits slow down a scan. This is an accepted risk. |
-| Reset tokens | 32 random bytes, SHA-256 stored, 1 hour, single use, older tokens deleted on a new request, all sessions deleted on reset. The link is built from APP_BASE_URL and never from the Host header of the request, which a client controls. |
-| Rate limiting | express-rate-limit on login, sign-up and reset per client address (1.1), plus a limit per account on login and reset with the lowercase email as key, so a slow attack from many addresses on one account is stopped too. The store is the default memory store, so each api instance counts on its own and N instances allow N times the limit. This is an accepted limit of the solution, since the api does not connect to Redis (1.1), and the production path is a shared store such as rate-limit-redis. |
+| Reset tokens | 32 random bytes, SHA-256 stored, 1 hour, single use, older tokens deleted on a new request, all sessions deleted on reset. The link is built from APP_BASE_URL and never from the Host header of the request, which a client controls, with the token in the fragment, so it never reaches the nginx access log or a Referer header. The link is the only copy of the token in clear and it lives in the outbox row (data.resetUrl) only until the delivery, because the worker erases it when the row becomes SENT, DROPPED or FAILED, and the link is dead anyway after 1 hour or after the first use. The production path is the link encrypted in the row, with a key in the env that the email worker uses. |
+| Rate limiting | express-rate-limit on login, sign-up and reset per client address (1.1), plus a limit per account on login and reset with the lowercase email as key, so a slow attack from many addresses on one account is stopped too. The window is 15 minutes and the values are the following: per client address login 20, sign-up 10, reset request 10 and reset confirm 20, per account login 5 and reset request 3. The per account limiter reads the email from the body after the Zod parse, and a refused request answers 429 RATE_LIMITED with the header Retry-After. The limiters use the real clock (7.1). The store is the default memory store, so each api instance counts on its own and N instances allow N times the limit. This is an accepted limit of the solution, since the api does not connect to Redis (1.1), and the production path is a shared store such as rate-limit-redis. |
 | Input | Zod on every body, params and query, unknown keys rejected, regex input escaped. |
-| Payment callback | HMAC-SHA256 with a shared secret in X-Signature, computed on the raw bytes of the body, which the route reads with express.raw before parsing them, because a JSON parsed and serialized again does not give the same bytes. The signed value is the X-Timestamp header and the body, and a timestamp older than 5 minutes is rejected. The signature is compared with timingSafeEqual after a check on the length, because timingSafeEqual throws on buffers of different length. The payments collection binds paymentId, member and amount, so a repeated id with another amount is rejected and a replay inside the window is harmless. |
+| Payment callback | HMAC-SHA256 with a shared secret in X-Signature, computed on the raw bytes of the body, which the route reads with express.raw before parsing them, because a JSON parsed and serialized again does not give the same bytes. The signed value is X-Timestamp + "." + the raw body, where X-Timestamp is the Unix time in seconds and X-Signature is the lowercase hex of the HMAC, and a timestamp more than 5 minutes older or newer than the real clock is rejected. A missing or wrong signature or a timestamp out of the window answers 401 UNAUTHENTICATED. The signature is compared with timingSafeEqual after a check on the length, because timingSafeEqual throws on buffers of different length. The payments collection binds paymentId, member and amount, so a repeated id with another amount is rejected and a replay inside the window is harmless. |
 | Authorisation | requireRole middleware that accepts MEMBER or LIBRARIAN. Members only ever read their own data. |
 | Headers | helmet on the api responses. The SPA responses get their headers from nginx (1.1): Content-Security-Policy with frame-ancestors 'none', X-Content-Type-Options nosniff and Referrer-Policy no-referrer. |
 | Logs | pino redacts req.headers.cookie, res.headers["set-cookie"], req.body.password and req.body.token, so no session, password or reset token reaches the logs. |
@@ -751,7 +773,7 @@ The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 41
 | POST | /borrowings/:id/pickup | librarian | Confirm pickup |
 | POST | /borrowings/:id/return | librarian | Record return |
 | GET | /borrowings | librarian | Everyone's history, filters email, isbn, status, cursor |
-| GET | /me/wallet | member | Balance and transactions (cursor) |
+| GET | /me/wallet | member | Balance and lines, late fees grouped per loan; lateFeesOf=:borrowingId for the daily rows |
 | POST | /me/wallet/top-ups | member | Create a payment, returns paymentId |
 | POST | /payments/callback | provider (HMAC) | Payment succeeded, idempotent on paymentId |
 | POST | /mock-provider/pay/:paymentId | member | Simulates the provider: calls the callback twice |
@@ -760,9 +782,10 @@ The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 41
 
 Section 5 names the errors of each step (LIMIT_REACHED, BALANCE_TOO_LOW, NO_COPY_AVAILABLE, ALREADY_HAS_REFERENCE, ALREADY_WAITING), while the rules of section 5 and 8 add the following:
 
-- HOLD_EXPIRED: cancel of a hold past its expiry (5.2)
+- HOLD_EXPIRED: cancel or pickup of a hold past its expiry (5.2, 5.3)
 - LOAN_PURCHASED: return of a loan already purchased by late fees (8.2)
 - COPY_AVAILABLE: join of a waitlist while a copy is free (5.5)
+- PAYMENT_MISMATCH: payment callback with a known paymentId and another amount (4.6)
 
 The catalogue and the login core add the following codes, each one with its status:
 
@@ -773,6 +796,17 @@ The catalogue and the login core add the following codes, each one with its stat
 - UNAUTHENTICATED (401): no valid session
 - INVALID_CREDENTIALS (401): wrong email or password
 - FORBIDDEN (403): wrong role, or Origin not matching on a state-changing request
+
+The accounts add the following codes:
+
+- EMAIL_TAKEN (409): sign-up with an email already used, with details { field: "email" }
+- RESET_LINK_INVALID (409): reset confirm with a token unknown, expired or already used
+- WRONG_PASSWORD (403): account deletion with a wrong password, which is not INVALID_CREDENTIALS because the web routes to login on every 401 (12)
+- HAS_COMMITMENTS (409): account deletion with active holds or loans, with details { commitments }
+- NEGATIVE_BALANCE (409): account deletion with a negative balance, with details { amountToTopUpCents }
+- RATE_LIMITED (429): too many requests on an auth route, with the header Retry-After (10)
+
+When both HAS_COMMITMENTS and NEGATIVE_BALANCE apply, the answer is HAS_COMMITMENTS, since the books are returned first and the late fees of the return change the debt.
 
 The README carries the full reference with request and response examples.
 
@@ -793,7 +827,10 @@ The styling uses Tailwind utility classes, with no component library. The query 
 ["borrowings"]
 ["wallet"]
 ["desk", query]
+["history", filters]
 ```
+
+The librarian history uses the key history, which pickup and return invalidate.
 
 ## 13. Seed
 
@@ -812,9 +849,10 @@ Every rule is tested in one place only, and the levels are the following:
 | Unit | Brussels days, prefix keys, normalisation, stop-words, CSV mapping, eligibility | Jest |
 | Property-based | Money only: accruedLateFee never exceeds the retail price, is monotonic and counts whole days across DST, the balance equals the sum of the transactions after random sequences of operations | fast-check |
 | BDD | 15-25 scenarios from the functional design rules | Cucumber, tsx, mongodb-memory-server |
-| Concurrency | 20 concurrent holds on 1 copy give exactly 1 hold, limit of 3 under concurrency, join vs release, reconcile from the job vs hold, two email workers on the same row | Jest, mongodb-memory-server |
+| Concurrency | 20 concurrent holds on 1 copy give exactly 1 hold, limit of 3 under concurrency, join vs release, reconcile from the job vs hold, two email workers on the same row with a slow mailer give one send and one OutboxRowBusyError, two reminder runs at the same time give one row per loan | Jest, mongodb-memory-server |
 | HTTP | Auth flows, logout invalidation, role checks, validation errors | Supertest |
-| Queue | In-memory adapter of the queue port in every test, one integration test with a real Redis | Jest |
+| Queue | In-memory adapter of the queue port in every test, with the JobContext { attemptsMade, attempts }, one integration test with a real Redis | Jest |
+| Email | Worker with a RecordingMailer: send with the Message-ID, final states, claim and release, FAILED on the last attempt with one error log, drop of a deleted recipient, relay order and re-add after 10 minutes, templates with Brussels time | Jest, mongodb-memory-server |
 | Front-end | Search debounce and stale responses, hold button states, error mapping | Vitest, React Testing Library |
 
 The BDD scenarios cover holds and limits, expiry vs pickup and vs cancel, waitlist skip, promotion and sweep, late fees, purchase, idempotent top-up and account deletion, and they run against the application layer, not HTTP. A MongoMemoryReplSet starts in BeforeAll, the database is cleaned in Before and the World holds a fake BusinessClock, and the scenarios replace the rule-level integration tests. Example:
