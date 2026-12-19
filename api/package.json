@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--conditions=development tsx watch src/server.ts",
+    "generate:catalogue": "cross-env NODE_OPTIONS=--conditions=development tsx scripts/generate-catalogue.ts",
     "seed": "cross-env NODE_OPTIONS=--conditions=development SEED_CSV_PATH=../resources/books_sample.csv tsx src/seed.ts",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
     "test:bdd": "cross-env \"NODE_OPTIONS=--import=tsx --conditions=development\" cucumber-js",

@@ -471,16 +471,38 @@ The most selective typed word, the longest one, is the equality on the multikey 
 hint { titlePrefixes: 1, sortKey: 1 }, sort { sortKey: 1 }, limit 21
 ```
 
-MongoDB walks titlePrefixes = "harr" in sortKey order, checks the other conditions on each document and stops after 21 matches, where the 21st row tells if there is a next page, so the cost is the matches it reads and not the size of the collection. Words longer than 10 characters use their 10-character prefix in the index plus an anchored check on titleNorm for the full word. The bounds on the longest word are an assumption that is not verified yet, so before the implementation of the search screen the script api/scripts/generate-catalogue.ts loads 1M synthetic references and prints the following:
+MongoDB walks titlePrefixes = "harr" in sortKey order, checks the other conditions on each document and stops after 21 matches, where the 21st row tells if there is a next page, so the cost is the matches it reads and not the size of the collection. Words longer than 10 characters use their 10-character prefix in the index plus an anchored check on titleNorm for the full word. The script api/scripts/generate-catalogue.ts loaded 1M synthetic references on MongoDB 9.0.9, with titles of 2 to 6 words and authors of 2 or 3 words drawn from Zipf vocabularies of 50,000 and 20,000 words, and ran explain("executionStats") of the typical queries through buildSearchQuery. The load took 63 s and the build of the indexes after the load took 156 s. The measured plans are the following:
 
-- explain("executionStats") for typical queries, to show that the index bounds use the longest word and that totalDocsExamined stays close to the page size
-- stats().indexSizes at 1M references, projected to 100M
+| Query | Index bounds on | totalKeysExamined | totalDocsExamined | nReturned | ms |
+|---|---|---|---|---|---|
+| one rare word | the word | 12 | 12 | 12 | 3 |
+| one common word | the word | 21 | 21 | 21 | 1 |
+| title with author | the title word | 112 | 112 | 4 | 1 |
+| title with year | the title word | 47 | 47 | 21 | 1 |
+| author only | the author word | 19 | 19 | 19 | 2 |
+| year only | year | 21 | 21 | 21 | 1 |
+| second page of a title word | the title word | 21 | 21 | 21 | 1 |
+| two common title words | the shorter word | 745 | 745 | 21 | 16 |
 
-The measured numbers replace the current estimate (about 60 keys per reference before removing the stop-words, so billions of index entries at 100M, sized in the hundreds of GB and sharded on a hashed _id). Year-only searches use { year: 1, sortKey: 1 } and are ordered by year, then title (F6.3), with year + sortKey as their cursor.
+The index bounds follow the longest word for a single word and for words on different fields, while the assumption of this section does not hold for several words on the same field: with two title words the planner put the bounds on the shorter word, in both orders of the conditions, so for a common word and a less common one it read 745 documents instead of the 21 of the common word alone. The title with author query read 112 documents, above the 105 of five pages, because its longest word matched 112 references and 4 of them had the author. Every other query read at most 47 documents, and none examined more than 745.
+
+The index sizes at 1M references, with the indexes built after the load, are the following, and the projection to 100M is the same number of bytes per reference times 100M:
+
+| Index | At 1M | Per reference | At 100M |
+|---|---|---|---|
+| { titlePrefixes: 1, sortKey: 1 } | 1.42 GiB | 1525 bytes | 142 GiB |
+| { authorPrefixes: 1, sortKey: 1 } | 0.92 GiB | 987 bytes | 92 GiB |
+| { year: 1, sortKey: 1 } | 52 MiB | 54 bytes | 5 GiB |
+| isbn and _id | 24 MiB | 26 bytes | 2.4 GiB |
+| Total | 2.41 GiB | 2592 bytes | 241 GiB |
+
+The same load with the indexes in place before the inserts, which is how a growing collection builds them, gave 5858 bytes of index per reference (334 GiB for the title index, 198 GiB for the author index, 546 GiB in total at 100M) and took 1051 s to load with sequential batches, so 241 GiB is the floor and 546 GiB the estimate to plan for. The data of the 1M references is 1.03 GiB, 0.43 GiB on disk after compression, and 100M of them are sharded on a hashed _id. Year-only searches use { year: 1, sortKey: 1 } and are ordered by year, then title (F6.3), with year + sortKey as their cursor.
 
 ### 6.4 Limits and the production path
 
 The worst case is several common words that rarely appear together, where the scan reads a lot of documents before finding 21 matches. A per-query maxTimeMS (2 s) bounds it and the API answers with the "refine your search" error.
+
+The load script ran the adversarial query, a long common word plus a rare word, on the 1M references. The planner put the bounds on the rare word and not on the longer common one, so it read 13 documents in 1 ms and returned 1, which is the best case of the two and not the worst. The worst plan the script measured is the one of two common words, where the bounds on the shorter word made the scan read 745 documents in 16 ms to find 21 matches. No measured query came near the limit of 2 s, and the limit stays the only bound of the worst case, because the plan of a query with several words on the same field depends on the planner and not on the order of the words.
 
 The production path is MongoDB Search on the Community Edition (GA since 30th June 2026), where the process mongot syncs the collection through change streams and gives Lucene autocomplete with edgeGram, foldDiacritics, ranking and searchAfter pagination, as a second adapter of CatalogueSearch with the same API. The trade-off is that MongoDB Search is eventually consistent, and for this reason the book page keeps reading the availability from MongoDB, never from the search index. Elasticsearch or OpenSearch make sense only if the organisation already runs one of them, while a compose profile with mongodb-atlas-local, to show the production adapter locally, is a stretch goal and is not in scope.
 
