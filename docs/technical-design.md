@@ -42,7 +42,8 @@ The services of the solution are described in the following table:
 |---|---|---|
 | mongo | mongo:9.0 (9.0.9, Ubuntu based) | Single-node replica set rs0. A replica set is required for multi-document transactions. |
 | redis | redis:8.12-alpine (8.12.2, security release) | BullMQ queues only. Started with --maxmemory-policy noeviction --appendonly yes --appendfsync everysec, data in the named volume redis-data, healthcheck redis-cli ping. Internal only. |
-| seed | api image, node dist/seed.js | Creates indexes, loads the CSV and the librarian, then exits. The api and the worker start after it completes. |
+| prepare-db | api image, node dist/prepare-database.js | Creates the indexes and upserts the librarian, then exits. It takes a few seconds, and the api and the worker start after it completes. |
+| seed | api image, node dist/seed.js | Loads the CSV into the catalogue. It starts after prepare-db, runs in parallel with the api and the worker and nothing waits for it. When the import succeeds the container stays idle, because docker compose up --wait fails on an exited container that no service depends on; when the import fails the container exits with an error and --wait reports it when it fails before the stack is healthy; otherwise docker compose ps -a shows seed exited and its logs carry the error. |
 | api | api/Dockerfile on node:26.15-alpine3.25 | Stateless HTTP API. Several instances can run side by side. |
 | worker | api image, node dist/worker.js | BullMQ worker process for the queues emails and scheduled. It is safe to run it in several instances. |
 | web | web/Dockerfile, build on node:26.15-alpine3.25, served by nginx:1.30-alpine | nginx serving the built SPA and proxying /api to the api, so the browser sees one origin. nginx 1.30.9 fixes six CVEs. |
@@ -58,14 +59,14 @@ The whole solution is started by Docker Compose, in order to run it with a singl
 
 Only two ports are published to the host, the web service at http://localhost:8080 (nginx listens on port 80 inside the container) and the Mailpit UI at http://localhost:8025. The api on port 3000, mongo on port 27017, redis on port 6379 and the Mailpit SMTP on port 1025 stay internal to the network, so the browser can reach the platform only passing through nginx, which serves the SPA and proxies the /api requests to the api. The replica set is initiated with the member host mongo:27017, a name that resolves only inside the compose network, so from the host machine is possible to inspect the data only by publishing the port, and in this case the connection string needs directConnection=true. The database files live in the named volume mongo-data and the queue data in the named volume redis-data, so the data survives the restart of the containers. Redis runs with the noeviction policy, because BullMQ breaks if Redis evicts its keys, and with the append-only file flushed every second.
 
-The services start in a precise order, where first mongo starts and becomes healthy once the replica set rs0 is initiated, while redis starts and becomes healthy once redis-cli ping answers, and then seed starts after mongo is healthy and has to complete successfully. Once seed completes the api starts and the worker starts after seed and redis, while at the end web starts after the api is healthy, which Compose knows through the healthcheck that the api exposes on GET /api/v1/health. The api does not connect to Redis, because the API writes its emails to the MongoDB outbox and the worker moves them to the queue (section 9), and for this reason only the worker waits for redis.
+The services start in a precise order, where first mongo starts and becomes healthy once the replica set rs0 is initiated, while redis starts and becomes healthy once redis-cli ping answers, and then prepare-db starts after mongo is healthy and has to complete successfully. Once prepare-db completes the api starts, and the worker starts after prepare-db and redis, while seed starts after prepare-db too and runs in parallel without anything waiting for it, so the catalogue fills a few seconds after the start. At the end web starts after the api is healthy, which Compose knows through the healthcheck that the api exposes on GET /api/v1/health. The api does not connect to Redis, because the API writes its emails to the MongoDB outbox and the worker moves them to the queue (section 9), and for this reason only the worker waits for redis.
 
 The configuration is passed through a .env file read by Compose, and the variables are the following:
 
 - MONGO_URL: connection string of the mongo service, with the replica set rs0
 - REDIS_URL: connection string of the redis service, used by the worker
-- LIBRARIAN_EMAIL: email of the librarian created by the seed
-- LIBRARIAN_PASSWORD: password of the librarian created by the seed
+- LIBRARIAN_EMAIL: email of the librarian created by prepare-db
+- LIBRARIAN_PASSWORD: password of the librarian created by prepare-db
 - PAYMENT_WEBHOOK_SECRET: shared secret that signs the payment callback (section 10)
 - APP_BASE_URL: public address of the platform, used to build the links in the emails (section 10)
 - SMTP_HOST: host of the SMTP server, mailpit locally
@@ -110,7 +111,7 @@ We use the latest stable versions, pinned to releases without known CVEs at the 
 |---|---|---|
 | Runtime | Node.js 26 (Active LTS), TypeScript ~6.0 strict | Brief. TypeScript 7 is not used yet, because typescript-eslint and ts-jest do not support it. |
 | HTTP | Express ^5.3, with npm overrides forcing body-parser >=2.4.0 | Brief, native async error handling. The override closes GHSA-27r3-jxmh-p828. |
-| Database | MongoDB 9.0 with Mongoose ^9.13 (9.12.2 is the minimum safe version) | Team stack. autoIndex is false and the seed creates the indexes. Transactions go through connection.transaction(), which retries on transient errors and resets the document state. Reads use lean(). |
+| Database | MongoDB 9.0 with Mongoose ^9.13 (9.12.2 is the minimum safe version) | Team stack. autoIndex is false and prepare-db creates the indexes. Transactions go through connection.transaction(), which retries on transient errors and resets the document state. Reads use lean(). |
 | Validation | Zod ^4.6 | One schema per request body and query, inferred types. |
 | Dates | Temporal (native in Node 26), wrapped in shared/brussels-time.ts | Brussels calendar days across DST. It is the only file that touches Temporal, so if TypeScript 6 lacks the Temporal types at scaffold time Luxon ^3.7 replaces it in one file. |
 | Queues | BullMQ ^6.7, ioredis ^6.2, Redis 8.12 | Retries, backoff, job schedulers (section 1). BullMQ 6 removed the legacy repeatable API, so the jobs use upsertJobScheduler. |
@@ -133,7 +134,7 @@ The api follows a light version of DDD, where the full layering is used only whe
 ```
 api/
   src/
-    app.ts, server.ts, worker.ts, seed.ts      entry points
+    app.ts, server.ts, worker.ts, prepare-database.ts, seed.ts      entry points
     config/          env parsing (Zod)
     shared/          db, clocks, errors, http helpers, queue port, brussels-time
       domain/        value objects Money and BrusselsDay
@@ -176,7 +177,7 @@ The domain events are HoldPlaced, HoldCancelled, HoldExpired, LoanStarted, LoanR
 
 ## 4. Data model
 
-Money is stored as integer euro cents everywhere, instants are stored as UTC Date and Brussels calendar days as YYYY-MM-DD strings. Mongoose runs with autoIndex false, so every index below is created by the seed.
+Money is stored as integer euro cents everywhere, instants are stored as UTC Date and Brussels calendar days as YYYY-MM-DD strings. Mongoose runs with autoIndex false, so every index below is created by prepare-db.
 
 ![Data model](diagrams/data-model.png)
 
@@ -323,6 +324,49 @@ The attempts and the backoff live in BullMQ, so the row keeps only the delivery 
 
 The collection holds one document with the time travel offset (7.2). The document exists only when the feature is enabled.
 
+### 4.9 importRuns
+
+```ts
+{
+  _id: ObjectId,                 // runId, generated by the seed
+  source: "seed",
+  startedAt: Date,               // the same value written as createdAt on the references of the run
+  finishedAt: Date | null,
+  status: "RUNNING" | "COMPLETED" | "ABORTED",
+  recordsRead: number,           // parsed records + skipped (malformed) records
+  inserted: number, existing: number, skipped: number,
+  anomaliesByKind: { [kind: string]: number }
+}
+```
+
+The seed inserts the document with status RUNNING before the first row and updates it at the end of every path, success or error, so a document that stays RUNNING belongs to a crashed run. Both writes are best effort: a failure is logged with the level error and it never stops the import and never hides the original error. The index is { startedAt: -1 }, since the operator reads the latest run first. Every run adds its own document and nothing updates or deletes the old ones. The collection is read by the person who runs the platform from mongosh and it has no API and no screen.
+
+### 4.10 importAnomalies
+
+```ts
+{
+  _id: ObjectId,
+  runId: ObjectId,               // importRuns._id
+  kind: string,                  // see the next list
+  rowId: string | null,          // the first unnamed column of the file, null if the record was not parsed
+  line: number,                  // line of the file where the record starts, 0 for IMPORT_ABORTED
+  isbn: string | null,           // the raw id column, null if the record was not parsed
+  detail: string | null,
+  createdAt: Date
+}
+```
+
+The collection is insert only and its index is { runId: 1, kind: 1 }, so the anomalies of a run grouped by kind come from the index. The kinds are the following:
+
+- INVALID_ISBN, EMPTY_TITLE, EMPTY_AUTHOR: the row is skipped, and the first failing check in this order wins
+- DUPLICATE_IN_FILE: the row is skipped because its normalised isbn was already accepted in the run, ex: 002542730X and 002542730x, and the detail holds the normalised isbn
+- MALFORMED_ROW: the parser could not read the record, so it is skipped and the detail holds the parser message and the span of lines
+- WRITE_FAILED: the database refused the write of that row, the detail holds the error code and message, and the other rows go on
+- INVALID_YEAR: the row is loaded with year null because the year is not a positive whole number, and the detail holds the raw value. An empty year or 0 is the unknown year of the functional design and it is not an anomaly
+- IMPORT_ABORTED: the run ended with an error, ex: the file is not readable or the database is not reachable, and the detail holds the message
+
+A reference that already exists from a previous run is not an anomaly, it is counted in existing.
+
 ## 5. Consistency and concurrency
 
 ### 5.1 Placing a hold (F7.2)
@@ -431,13 +475,21 @@ At 100M documents any query that scans documents is too slow, like an unanchored
 
 ### 6.2 Prefix keys
 
-At write time each title and author is normalised (NFKD, accents removed, lowercase, punctuation to spaces) and split into words. The stop-words are removed (the, of, and, a, an, de, la, le, les, der, die, het and a few more per language). For every remaining word every prefix from 2 to 10 characters is stored in titlePrefixes or authorPrefixes, like in the next example:
+At write time each title and author is normalised (NFKD, accents removed, lowercase, punctuation to spaces) and split into words. The stop-words are removed and the list is fixed, so that the seed, the search and the tests behave the same way. The list is the following:
+
+- English: the, of, and, an, to, in, on, for, at, by, with, from
+- French: de, du, des, la, le, les, et, un, une
+- German: der, die, das, den, dem, und, ein, eine
+- Dutch: het, een, en, van
+- Italian and Spanish: il, lo, gli, el, los, las, di, del
+
+The words of one letter are already ignored by the rule of 2 characters, so they are not in the list. For every remaining word every prefix from 2 to 10 characters is stored in titlePrefixes or authorPrefixes, like in the next example:
 
 ```
 "The Harry Potter" -> ["ha","har","harr","harry","po","pot","pott","potte","potter"]
 ```
 
-The query removes the same stop-words, except the last word while it is still being typed, because "the" can be the start of "theory". Removing them makes the index smaller and the worst case better, because the most common words are also the least selective, and if no word remains the API answers with the error REFINE_SEARCH, unless a year range is given. A typed prefix becomes an equality match on a multikey index and equality keeps the index order of the next field, which is used by the following indexes:
+The query removes the same stop-words from every word, the last typed one included, as the functional design says (6.3), so a search made only of stop-words is an empty filter. The cost is that "theory" starts to filter at "theo" and not at "the", while the gain is that the results never disappear while the member is typing "lord of the". Removing them makes the index smaller and the worst case better, because the most common words are also the least selective, and if no word remains the API answers with the error REFINE_SEARCH, unless a year range is given. A typed prefix becomes an equality match on a multikey index and equality keeps the index order of the next field, which is used by the following indexes:
 
 | Index | Serves |
 |---|---|
@@ -449,12 +501,12 @@ The sortKey is copied into every prefix entry of the index, so it is kept short,
 
 ### 6.3 Query plan
 
-The most selective typed word, the longest one, is the equality on the multikey index, while the other words become filters checked on each document. The query uses hint on the matching index in order to keep the planner from picking another plan, and the query for title = "harr pot" and author = "rowl" is the following:
+One typed word is the equality that bounds the multikey index, while the other words become filters checked on each document. The planner picks the bounding word among the typed words and it does not always pick the longest one, as the measured plans below show. The query uses hint on the matching index in order to keep the planner from picking another plan, and the query for title = "harr pot" and author = "rowl" is the following:
 
 ```js
 {
   $and: [
-    { titlePrefixes: "harr" },               // longest word: drives the index bounds
+    { titlePrefixes: "harr" },               // word that drives the index bounds
     { titlePrefixes: "pot" },                // filter
     { authorPrefixes: "rowl" }               // filter
   ],
@@ -463,18 +515,92 @@ The most selective typed word, the longest one, is the equality on the multikey 
 hint { titlePrefixes: 1, sortKey: 1 }, sort { sortKey: 1 }, limit 21
 ```
 
-MongoDB walks titlePrefixes = "harr" in sortKey order, checks the other conditions on each document and stops after 21 matches, where the 21st row tells if there is a next page, so the cost is the matches it reads and not the size of the collection. Words longer than 10 characters use their 10-character prefix in the index plus an anchored check on titleNorm for the full word. The bounds on the longest word are an assumption that is not verified yet, so before the implementation of the search screen the script api/scripts/generate-catalogue.ts loads 1M synthetic references and prints the following:
+MongoDB walks titlePrefixes = "harr" in sortKey order, checks the other conditions on each document and stops after 21 matches, where the 21st row tells if there is a next page, so the cost is the matches it reads and not the size of the collection. Words longer than 10 characters use their 10-character prefix in the index plus an anchored check on titleNorm for the full word. A local load script, not part of the repository, loaded 1M synthetic references on MongoDB 9.0.9, with titles of 2 to 6 words and authors of 2 or 3 words drawn from Zipf vocabularies of 50,000 and 20,000 words, and ran explain("executionStats") of the typical queries through buildSearchQuery. The load took 63 s and the build of the indexes after the load took 156 s. The measured plans are the following:
 
-- explain("executionStats") for typical queries, to show that the index bounds use the longest word and that totalDocsExamined stays close to the page size
-- stats().indexSizes at 1M references, projected to 100M
+| Query | Index bounds on | totalKeysExamined | totalDocsExamined | nReturned | ms |
+|---|---|---|---|---|---|
+| one rare word | the word | 12 | 12 | 12 | 3 |
+| one common word | the word | 21 | 21 | 21 | 1 |
+| title with author | the title word | 112 | 112 | 4 | 1 |
+| title with year | the title word | 47 | 47 | 21 | 1 |
+| author only | the author word | 19 | 19 | 19 | 2 |
+| year only | year | 21 | 21 | 21 | 1 |
+| second page of a title word | the title word | 21 | 21 | 21 | 1 |
+| two common title words | the shorter word of the two | 745 | 745 | 21 | 16 |
 
-The measured numbers replace the current estimate (about 60 keys per reference before removing the stop-words, so billions of index entries at 100M, sized in the hundreds of GB and sharded on a hashed _id). Year-only searches use { year: 1, sortKey: 1 } and are ordered by year, then title (F6.3), with year + sortKey as their cursor.
+The index bounds follow the word the planner chooses, which is the only word of a single word query and not always the longest one when there are several words on the same field: with the two words "mofinug fito" the planner put the bounds on fito, in both orders of the conditions, and it read 745 documents to return 21 in 16 ms, while with "sobujanehu komal" it put the bounds on komal and read 13 documents. We accept this behaviour of the planner, because every measured query stays far below the limit of 2000 ms of maxTimeMS. The title with author query read 112 documents, above the 105 of five pages, because its longest word matched 112 references and 4 of them had the author. Every other query read at most 47 documents, and none examined more than 745.
+
+The index sizes at 1M references, with the indexes built after the load, are the following, and the projection to 100M is the same number of bytes per reference times 100M:
+
+| Index | At 1M | Per reference | At 100M |
+|---|---|---|---|
+| { titlePrefixes: 1, sortKey: 1 } | 1.42 GiB | 1525 bytes | 142 GiB |
+| { authorPrefixes: 1, sortKey: 1 } | 0.92 GiB | 987 bytes | 92 GiB |
+| { year: 1, sortKey: 1 } | 52 MiB | 54 bytes | 5 GiB |
+| isbn and _id | 24 MiB | 26 bytes | 2.4 GiB |
+| Total | 2.41 GiB | 2592 bytes | 241 GiB |
+
+The same load with the indexes in place before the inserts, which is how a growing collection builds them, gave 5858 bytes of index per reference (334 GiB for the title index, 198 GiB for the author index, 546 GiB in total at 100M) and took 1051 s to load with sequential batches, so 241 GiB is the floor and 546 GiB the estimate to plan for. The data of the 1M references is 1.03 GiB, 0.43 GiB on disk after compression, and 100M of them are sharded on a hashed _id. Year-only searches use { year: 1, sortKey: 1 } and are ordered by year, then title (F6.3), with year + sortKey as their cursor.
 
 ### 6.4 Limits and the production path
 
 The worst case is several common words that rarely appear together, where the scan reads a lot of documents before finding 21 matches. A per-query maxTimeMS (2 s) bounds it and the API answers with the "refine your search" error.
 
+The load script ran the query with a long common word plus a rare word on the 1M references, and it read 13 documents in 1 ms and returned 1, which turned out to be a best case and not the worst one. The worst plan the script measured is the one of two common words on the same field, where the bounds on one of them made the scan read 745 documents in 16 ms to find 21 matches. No measured query came near the limit of 2 s, and the limit stays the only bound of the worst case, because the plan of a query with several words on the same field depends on the planner and not on the order of the words.
+
 The production path is MongoDB Search on the Community Edition (GA since 30th June 2026), where the process mongot syncs the collection through change streams and gives Lucene autocomplete with edgeGram, foldDiacritics, ranking and searchAfter pagination, as a second adapter of CatalogueSearch with the same API. The trade-off is that MongoDB Search is eventually consistent, and for this reason the book page keeps reading the availability from MongoDB, never from the search index. Elasticsearch or OpenSearch make sense only if the organisation already runs one of them, while a compose profile with mongodb-atlas-local, to show the production adapter locally, is a stretch goal and is not in scope.
+
+### 6.5 Bulk ingestion
+
+Loading the references is the slowest operation of the platform, and at 100M references it decides how long a new environment stays empty. Memory is the scarce resource of the target hosts, so the ingestion should get faster through bulk writes and parallelism and not through bigger memory settings, and for this reason the parameter maxIndexBuildMemoryUsageBytes and every other mongod memory setting stay at their defaults.
+
+The comparison was measured with a local load script, not part of the repository, on a fresh mongod 9.0.9 for each repetition, on a host with 24 logical CPUs and 63 GiB of RAM. The measurements are capped at 5 minutes, so the samples are small and the ratios between the variants are the result, not the absolute times. The load path used 20,000 synthetic references and 1 repetition, with 2,000 references for the insertOne baseline extrapolated to 20,000. The seed path used the 9,999 valid rows of the real CSV file, 3 repetitions and the median, with the collection empty on the first run and full on the second one. The peak is the resident memory of mongod sampled every 250 ms, which includes the WiredTiger cache, so it compares the variants with each other and it is not a production figure.
+
+The load path variants are the following:
+
+| Variant | Time s | docs/s | Peak MB |
+|---|---|---|---|
+| insertOne per document (extrapolated) | 33.8 | 592 | 159 |
+| insertMany ordered, sequential batches | 4.8 | 4198 | 343 |
+| Model.insertMany with validation, sequential batches | 6.2 | 3221 | 341 |
+| insertMany unordered, 4 concurrent batches | 2.7 | 7298 | 359 |
+| insertMany unordered, 2 concurrent batches (sweep run) | 3.3 | 6133 | 353 |
+| the same, indexes built after the load with syncAllIndexes | 3.3 | 6060 | 257 |
+| the same, indexes built after the load with one createIndexes call | 3.7 | 5398 | 246 |
+
+The rule was to take the fastest variant whose peak stays within 1.5x of the slowest bulk variant, and every bulk variant is inside that limit, so the choice for the load path is insertMany unordered with concurrent batches. A sweep of the concurrency over 1, 2, 4 and 8 batches gave 5.2, 3.3, 3.8 and 4.0 s with a peak between 334 and 353 MB, so two concurrent batches are enough and more of them only cost CPU and memory. The sweep and the choice are described here and they are not applied to a script of the repository, because the load of synthetic data is a local tool.
+
+The index size column of the same measure is not reliable for the variants with the indexes in place, since the size was read before the data reached the disk, so this chapter refers to the figures measured on 1M references in the chapter 6.3: 2592 bytes of index per reference when the indexes are built after the load and 5858 bytes when they are kept during the load, which is 2.26 times more. Building the indexes after the load is the main saving of disk and of write time for a first load, but it is possible only on an empty collection that nobody queries yet, since the search queries hint the prefix indexes.
+
+The seed path variants are the following:
+
+| Variant | Run 1 s | Run 1 docs/s | Run 2 s | Peak MB | Contract kept |
+|---|---|---|---|---|---|
+| bulkWrite upsert, ordered, sequential batches (before) | 7.8 | 1286 | 2.7 | 213 | yes |
+| the same, unordered | 4.7 | 2146 | 2.0 | 215 | yes |
+| the same, unordered, 4 concurrent batches | 1.8 | 5562 | 0.9 | 217 | yes |
+| insertMany on the unique isbn, 4 concurrent batches | 0.7 | 13395 | 0.4 | 221 | yes |
+
+The rule for the seed was to adopt a variant that keeps the contract of the import (the inserted, existing and skipped counters), runs at least 2 times faster on the first run and keeps the peak within 1.5x of the current one. The unordered variant alone is 1.67 times faster and does not pass, while the unordered variant with 4 concurrent batches is 4.32 times faster with a peak 1.02 times the current one, so it is the one applied in import-references.ts. The insertMany variant is faster again and it passes the rule too, but it counts the existing references from the duplicate key errors of the unique index, so it stays the measured next step and not the applied one.
+
+Inside one run the same isbn never reaches two batches, because the seed keeps the accepted isbns of the file in a set and records a second row with the same isbn as DUPLICATE_IN_FILE (chapter 13). The race remains between two runs that write at the same time, ex: two seed containers, and it does not need a retry in the code, because since MongoDB 4.2 an upsert that loses a duplicate key race on a unique index with an equality filter is retried by the server. This retry relies on the unique isbn index, which the prepare-db service creates before the seed runs (the race test creates it with syncAllIndexes). The test import-references-race.test.ts starts two runs over the same 4,000 rows at the same time and checks that the collection holds one document for each isbn, that the inserted counters of the two runs sum to 4,000 and so do the existing ones, and that no write failure is recorded.
+
+The real seed file gave 0.17 s and 123 MB for the prepare-database step, 5.30 s (1886 rows/s) and 214 MB for the CSV seed on an empty collection, and 2.63 s (3795 rows/s) and 215 MB for the second run. These three figures were measured with the sequential import of before the change, so the applied variant should take about a quarter of the time on the first run, as in the table above.
+
+The advantages of the choice are the following:
+
+- 4.3 times faster seed on the first run, with the same peak memory
+- no change of the contract, since the upsert with $setOnInsert stays idempotent
+- no external binary, with the same TypeScript normalisation and prefix keys of the application
+
+The drawbacks are the following:
+
+- unordered writes do not stop at the first error, so the seed waits for every batch in flight with Promise.allSettled and only then records the failed rows or rethrows the error of a failed batch
+- concurrency costs CPU and a little memory, with a gain that stops after 2 or 4 batches
+- the indexes after the load are possible only on an empty collection, so the live seed keeps them in place
+- a reduced write concern, ex: w 1 without journal, loses the last writes on a crash, which is acceptable only for throwaway load data and never for the seed
+
+The alternatives rejected are insertOne per document (12 times slower on the load path), Model.insertMany, which pays the validation and the casting of Mongoose for the same bulk write, mongoimport and mongorestore, which skip the normalisation and the prefix keys of the application, and a bigger maxIndexBuildMemoryUsageBytes, which trades speed for a memory that the target hosts do not have.
 
 ## 7. Time
 
@@ -638,6 +764,16 @@ Section 5 names the errors of each step (LIMIT_REACHED, BALANCE_TOO_LOW, NO_COPY
 - LOAN_PURCHASED: return of a loan already purchased by late fees (8.2)
 - COPY_AVAILABLE: join of a waitlist while a copy is free (5.5)
 
+The catalogue and the login core add the following codes, each one with its status:
+
+- REFINE_SEARCH (422): no usable word and no year range, or the query hit maxTimeMS (6.4)
+- ISBN_TAKEN (409): add of a reference with an ISBN already present, with details { field: "isbn" }
+- COPIES_BELOW_COMMITTED (409): copies lowered below the active holds and loans, with details { field: "copies", committed }
+- REFERENCE_IN_USE (409): delete of a reference with committed greater than 0
+- UNAUTHENTICATED (401): no valid session
+- INVALID_CREDENTIALS (401): wrong email or password
+- FORBIDDEN (403): wrong role, or Origin not matching on a state-changing request
+
 The README carries the full reference with request and response examples.
 
 ## 12. Front-end
@@ -661,7 +797,11 @@ The styling uses Tailwind utility classes, with no component library. The query 
 
 ## 13. Seed
 
-The seed runs as the seed service before the api and the worker, and since it is idempotent every docker compose up runs it, creating all the indexes explicitly because Mongoose runs with autoIndex false. Then the seed streams the CSV with csv-parse, decodes the HTML entities with decodeHTML of the library entities and removes the HTML tags (row 1688 has an encoded italic tag in the title). It skips the ids that are not an ISBN, ex: B00009ANY9, which is an ASIN, with a log line per skipped row. For each row the seed uppercases a final x of the ISBN, maps year 0 to null, computes the normalised fields and writes in batches of 1,000 with bulkWrite updateOne({ isbn }, { $setOnInsert: doc }, { upsert: true }). The seed also upserts the librarian by email with $setOnInsert, with the credentials taken from the env variables LIBRARIAN_EMAIL and LIBRARIAN_PASSWORD.
+The start-up is split in two idempotent services. The prepare-db service is a one-shot that exits, so every docker compose up runs it again. The seed service stays running and idle after a successful import, and compose leaves an unchanged running container alone, so the seed runs again only after a failed run, a docker compose down, a recreate or rebuild of the container, or docker compose restart seed. The prepare-db service runs before the api and the worker: it creates all the indexes explicitly because Mongoose runs with autoIndex false, and it upserts the librarian by email with $setOnInsert, with the credentials taken from the env variables LIBRARIAN_EMAIL and LIBRARIAN_PASSWORD. It stays blocking and it is fast, because the search queries hint the prefix indexes, which must exist, and the login needs the librarian. The seed service starts after prepare-db and runs in parallel with the api and the worker, so the platform does not wait for the import. The seed streams the CSV with csv-parse, decodes the HTML entities with decodeHTML of the library entities and removes the HTML tags (row 1688 has an encoded italic tag in the title). For each row the seed uppercases a final x of the ISBN, maps year 0 or an empty year to null, computes the normalised fields and writes in batches of 1,000 with bulkWrite updateOne({ isbn }, { $setOnInsert: doc }, { upsert: true }), unordered and four batches at a time, as described in the chapter 6.5.
+
+An anomaly never blocks the import. The reader gives the lines where each record starts, counted from the raw text of the record that csv-parse returns, and with skip_records_with_error a malformed record becomes an entry of the stream instead of an error, so the seed goes on with the next record. A malformed quote can swallow the following records until the end of the file, and in this case the gap between recordsRead and the number of rows of the file shows it. Every anomaly (the kinds are in the section 4.10) is written with one log line of level warn, with the fields runId, kind, rowId, line, isbn and detail, and it is added to a buffer that is inserted with insertMany unordered after each batch and at the end. An id that is not an ISBN, ex: B00009ANY9, which is an ASIN, is recorded as INVALID_ISBN, and an isbn enters the set of the accepted ones only after the row passes the validation, so a row with an empty title does not turn the next valid row with the same isbn into a duplicate.
+
+The order of the steps is the same on every path: the seed inserts the run as RUNNING, reads and writes, waits for every batch in flight with Promise.allSettled, flushes the buffer of the anomalies and updates the run (COMPLETED, or ABORTED with the anomaly IMPORT_ABORTED when the reader or a batch without per-row errors, ex: a network timeout, fails). After the update the error is rethrown, so the process exits with code 1 as before, and the caller closes the connection. A failing anomaly write is logged with the level error and it never stops the import, which means that the anomaliesByKind counters of the run can be higher than the documents found in importAnomalies. When the database is not reachable at all, the log line of the error is the only record of the run.
 
 ## 14. Testing
 
@@ -699,8 +839,8 @@ The work is split in vertical slices, each one usable end to end with its screen
 | Epic | Slice |
 |---|---|
 | E1 | Scaffolding, CI and AI setup: workspaces, Docker Compose (replica set, Redis, Mailpit), API and web skeletons, local agent setup |
-| E2 | Catalogue, seed and search with its screen |
-| E3 | Accounts and auth screens |
+| E2 | Catalogue, seed and search with its screen, plus the login core: login, logout, me, roles and the screen S1 |
+| E3 | Sign-up, password reset, account deletion and rate limits, with the screens S2, S3, S4 and S9 |
 | E4 | Holds, loans and desk, with their screens |
 | E5 | Wallet, top-up and late fees, with their screens |
 | E6 | Waitlist |
