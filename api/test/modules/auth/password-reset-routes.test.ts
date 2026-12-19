@@ -11,6 +11,7 @@ import { registerModels } from "#src/shared/db/register-models";
 import { syncAllIndexes } from "#src/shared/db/sync-indexes";
 import { createLogger } from "#src/shared/logging/logger";
 import { TEST_APP_BASE_URL, TEST_PASSWORD, createUserWithPassword } from "../../support/login-as";
+import { uniformRateLimits } from "../../support/rate-limits";
 
 const NEW_PASSWORD = "a brand new password";
 const START = new Date("2027-03-01T10:00:00Z");
@@ -33,6 +34,7 @@ describe("password reset routes", () => {
       businessClock,
       realClock,
       appBaseUrl: TEST_APP_BASE_URL,
+      rateLimits: uniformRateLimits(100),
     });
   }, 120_000);
 
