@@ -712,7 +712,7 @@ The events with an email, their keys, the templates and the data of each row are
 | Event | eventKey | Template | Data |
 |---|---|---|---|
 | PasswordResetRequested | password-reset:{passwordResetId} | password-reset | resetUrl |
-| HoldPlaced | hold-ready:{borrowingId} | hold-ready | title, author, holdExpiresAt |
+| HoldPlaced | hold-ready:{borrowingId} | hold-ready | title, author, holdExpiresAt (ISO string) |
 | HoldExpired | hold-expired:{borrowingId} | hold-expired | title, author |
 | DueSoon | due-soon:{borrowingId} | due-soon | title, author, dueDate |
 | Overdue | overdue-7d:{borrowingId} | overdue | title, author, dueDate |

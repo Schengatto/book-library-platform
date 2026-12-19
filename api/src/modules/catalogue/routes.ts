@@ -2,21 +2,33 @@ import { Router, type Request } from "express";
 import type { Connection } from "mongoose";
 import { brusselsYear } from "#src/shared/brussels-time";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
+import { AppError } from "#src/shared/errors/app-error";
 import { requireRole } from "#src/shared/http/require-role";
 import { createCatalogueRepository } from "./repository";
 import { buildCreateReferenceSchema, buildEditReferenceSchema, searchQuerySchema } from "./schemas";
 import { createCatalogueService } from "./service";
 import type { CatalogueSearch } from "./search/search-types";
+import type { ViewerStatusLookup } from "./viewer-status";
 
 export interface CatalogueRouterDependencies {
   connection: Connection;
   businessClock: BusinessClock;
   catalogueSearch: CatalogueSearch;
+  viewerStatusLookup: ViewerStatusLookup;
 }
 
-export function createCatalogueRouter({ connection, businessClock, catalogueSearch }: CatalogueRouterDependencies): Router {
+export function createCatalogueRouter({
+  connection,
+  businessClock,
+  catalogueSearch,
+  viewerStatusLookup,
+}: CatalogueRouterDependencies): Router {
   const router = Router();
-  const service = createCatalogueService(createCatalogueRepository(connection), catalogueSearch);
+  const service = createCatalogueService({
+    repository: createCatalogueRepository(connection),
+    catalogueSearch,
+    viewerStatusLookup,
+  });
   const currentYear = () => brusselsYear(businessClock.now());
 
   router.use(requireRole("MEMBER", "LIBRARIAN"));
@@ -27,7 +39,10 @@ export function createCatalogueRouter({ connection, businessClock, catalogueSear
   });
 
   router.get("/:id", async (request, response) => {
-    response.json(await service.getReference(request.params.id));
+    if (!request.currentUser) {
+      throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
+    }
+    response.json(await service.getReference(request.params.id, request.currentUser));
   });
 
   router.post("/", requireRole("LIBRARIAN"), async (request, response) => {
