@@ -7,16 +7,19 @@ function Navigation({ isLibrarian }: { isLibrarian: boolean }) {
   const navigate = useNavigate();
 
   async function logOut(): Promise<void> {
-    await logout();
-    void navigate("/login", { replace: true });
-    endSession(queryClient);
+    try {
+      await logout();
+    } finally {
+      void navigate("/login", { replace: true });
+      endSession(queryClient);
+    }
   }
 
   return (
     <nav className="flex items-center gap-4">
       <Link to="/">Catalogue</Link>
       {isLibrarian && <Link to="/manage/references">Manage references</Link>}
-      <button type="button" className="underline" onClick={() => void logOut()}>
+      <button type="button" className="underline" onClick={() => void logOut().catch(() => undefined)}>
         Log out
       </button>
     </nav>

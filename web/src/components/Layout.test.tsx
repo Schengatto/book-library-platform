@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LIBRARIAN, MEMBER, renderApp, sessionOf, stubApi } from "#src/test/render-app";
+import { LIBRARIAN, MEMBER, errorResponse, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 
 describe("Layout navigation", () => {
   afterEach(() => {
@@ -46,5 +46,20 @@ describe("Layout navigation", () => {
     });
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true);
     expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
+  });
+
+  it("clears the session and lands on the login when the logout request fails", async () => {
+    stubApi({
+      ...sessionOf(MEMBER),
+      "POST /auth/logout": () => errorResponse(500, "INTERNAL_ERROR", "Something went wrong"),
+    });
+    const { router } = renderApp("/");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/login");
+    });
+    expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
   });
 });

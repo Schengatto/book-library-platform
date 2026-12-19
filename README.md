@@ -10,6 +10,8 @@ Interview case: an online platform where members of the Royal Library of Belgium
 
 `docker compose up -d --build --wait` starts the whole stack. The web app is at http://localhost:8080 and Mailpit at http://localhost:8025, both bound to 127.0.0.1. No `.env` file is needed, as the defaults work; `.env.example` lists the variables. The catalogue fills a few seconds after the start: the API is usable as soon as `prepare-db` has finished, while `seed` imports the CSV in parallel and then stays idle. If the import fails before the stack is healthy, `up --wait` reports it; if it fails later, `docker compose ps -a` shows `seed` as exited and `docker compose logs seed` carries the error. To import the CSV again, run `docker compose restart seed`. To run them locally, run `npm run prepare-db -w api` first (indexes and librarian) and then `npm run seed -w api` (CSV import). `docker compose down` stops the stack and `docker compose down -v` also removes the data.
 
+For local development with `npm run dev -w web`, the browser sends the origin `http://localhost:5173`, while the api accepts only `APP_BASE_URL`, which defaults to `http://localhost:8080`. Start the api with `APP_BASE_URL=http://localhost:5173`, or login and writes answer 403.
+
 ## Import anomalies
 
 The seed never stops on a bad row. Every anomaly is logged with the level warn and recorded in the collection importAnomalies, and every run has one document in importRuns, so the person who runs the platform sees where the anomalies are and of which kind and decides what to do. There is no API and no screen for them, they are read with mongosh. Example:
