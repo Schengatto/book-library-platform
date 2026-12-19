@@ -4,8 +4,6 @@ import { REFERENCE_MODEL } from "#src/modules/catalogue/reference-model";
 import { createPrefixCatalogueSearch } from "#src/modules/catalogue/search/prefix-catalogue-search";
 import type { SearchFilters } from "#src/modules/catalogue/search/search-types";
 import { deriveSearchFields } from "#src/modules/catalogue/search-fields";
-import { registerModels } from "#src/shared/db/register-models";
-import { syncAllIndexes } from "#src/shared/db/sync-indexes";
 import type { LibraryWorld } from "../support/world";
 
 async function addReference(world: LibraryWorld, title: string, author: string, year: number | null): Promise<void> {
@@ -19,8 +17,7 @@ async function searchCatalogue(world: LibraryWorld, filters: SearchFilters): Pro
 }
 
 Given("an empty catalogue", async function (this: LibraryWorld) {
-  registerModels(this.connection);
-  await syncAllIndexes(this.connection);
+  assert.equal(await this.connection.model(REFERENCE_MODEL).countDocuments(), 0);
 });
 
 Given(

@@ -5,7 +5,12 @@ import { USER_MODEL, userSchema } from "#src/modules/auth/user-model";
 import { IMPORT_ANOMALY_MODEL, importAnomalySchema } from "#src/modules/catalogue/import/import-anomaly-model";
 import { IMPORT_RUN_MODEL, importRunSchema } from "#src/modules/catalogue/import/import-run-model";
 import { REFERENCE_MODEL, referenceSchema } from "#src/modules/catalogue/reference-model";
+import { BORROWING_MODEL, borrowingSchema } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { OUTBOX_MODEL, outboxSchema } from "#src/modules/notifications/outbox-model";
+import {
+  WALLET_TRANSACTION_MODEL,
+  walletTransactionSchema,
+} from "#src/modules/wallet/infrastructure/wallet-transaction-model";
 
 const MODEL_SCHEMAS: readonly (readonly [string, Schema])[] = [
   [USER_MODEL, userSchema],
@@ -15,6 +20,8 @@ const MODEL_SCHEMAS: readonly (readonly [string, Schema])[] = [
   [REFERENCE_MODEL, referenceSchema],
   [IMPORT_RUN_MODEL, importRunSchema],
   [IMPORT_ANOMALY_MODEL, importAnomalySchema],
+  [BORROWING_MODEL, borrowingSchema],
+  [WALLET_TRANSACTION_MODEL, walletTransactionSchema],
 ];
 
 export function registerModels(connection: Connection): void {

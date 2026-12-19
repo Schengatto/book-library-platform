@@ -79,4 +79,25 @@ describe("registerModels", () => {
     expect(byName.eventKey_1).toMatchObject({ unique: true });
     expect(byName.status_1_enqueuedAt_1).toBeDefined();
   });
+
+  it("creates the borrowing indexes with the partial unique active index", async () => {
+    const indexes = await indexesOf("borrowings");
+    const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
+
+    expect(byName.memberId_1_referenceId_1).toMatchObject({ unique: true, partialFilterExpression: { active: true } });
+    expect(byName.status_1_holdExpiresAt_1).toBeDefined();
+    expect(byName.status_1_dueDate_1).toBeDefined();
+    expect(byName.status_1_purchaseDay_1).toBeDefined();
+    expect(byName["memberId_1_heldAt_-1"]).toBeDefined();
+    expect(byName.referenceId_1_status_1).toBeDefined();
+    expect(byName["heldAt_-1__id_-1"]).toBeDefined();
+  });
+
+  it("creates the wallet transaction indexes", async () => {
+    const indexes = await indexesOf("walletTransactions");
+    const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
+
+    expect(byName.idempotencyKey_1).toMatchObject({ unique: true });
+    expect(byName["memberId_1_createdAt_-1"]).toBeDefined();
+  });
 });

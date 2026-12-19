@@ -7,8 +7,7 @@ import { createAuthService } from "#src/modules/auth/service";
 import { SESSION_MODEL } from "#src/modules/auth/session-model";
 import { USER_MODEL, type UserRecord } from "#src/modules/auth/user-model";
 import { AppError } from "#src/shared/errors/app-error";
-import { registerModels } from "#src/shared/db/register-models";
-import { syncAllIndexes } from "#src/shared/db/sync-indexes";
+import { fundMember } from "../../test/support/fund-member";
 import { eurosToCents } from "../support/euros";
 import type { LibraryWorld } from "../support/world";
 
@@ -26,8 +25,7 @@ function countSessions(world: LibraryWorld): Promise<number> {
 }
 
 Given("an empty library", async function (this: LibraryWorld) {
-  registerModels(this.connection);
-  await syncAllIndexes(this.connection);
+  assert.equal(await this.connection.model(USER_MODEL).countDocuments(), 0);
 });
 
 Given(
@@ -38,11 +36,12 @@ Given(
       email: MEMBER_EMAIL,
       passwordHash: await hashPassword(MEMBER_PASSWORD),
       commitments,
-      balanceCents: eurosToCents(euros),
+      balanceCents: 0,
     });
     this.memberId = member.id as string;
     this.memberCommitments = commitments;
-    this.memberBalanceCents = member.balanceCents;
+    this.memberBalanceCents = eurosToCents(euros);
+    await fundMember(this.connection, this.memberId, this.memberBalanceCents, this.clock.now());
     const expiresAt = new Date(this.clock.now().getTime() + 3_600_000);
     await this.connection.model(SESSION_MODEL).create({
       tokenHash: "a".repeat(64),
