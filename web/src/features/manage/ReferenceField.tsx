@@ -1,3 +1,5 @@
+import { input } from "#src/components/ui-classes";
+
 interface ReferenceFieldProps {
   name: string;
   label: string;
@@ -12,7 +14,7 @@ export function ReferenceField({ name, label, value, error, hint, readOnly = fal
   const errorId = `${name}-error`;
   return (
     <div className="space-y-1">
-      <label htmlFor={name} className="block">
+      <label htmlFor={name} className="block font-semibold text-ink">
         {label}
       </label>
       <div className="flex items-center gap-2">
@@ -26,7 +28,7 @@ export function ReferenceField({ name, label, value, error, hint, readOnly = fal
           onChange={(event) => {
             onChange(event.target.value);
           }}
-          className="w-full rounded border border-gray-300 px-3 py-2 read-only:bg-gray-100"
+          className={input}
         />
         {hint !== undefined && <span className="whitespace-nowrap text-sm text-gray-600">{hint}</span>}
       </div>

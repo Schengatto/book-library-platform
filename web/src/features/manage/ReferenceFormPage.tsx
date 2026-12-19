@@ -39,7 +39,7 @@ function LoadedEditForm({ id }: { id: string }) {
     queryFn: ({ signal }) => fetchReference(id, signal),
   });
   if (reference.isPending) {
-    return <p className="text-gray-500">Loading</p>;
+    return <p className="text-gray-600">Loading</p>;
   }
   if (reference.isError) {
     return reference.error.code === "NOT_FOUND" ? (

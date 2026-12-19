@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError } from "#src/api/api-error";
+import { card, textButton } from "#src/components/ui-classes";
 import type { SearchItem } from "./references-api";
 
 interface ResultRowProps {
@@ -15,15 +16,15 @@ export function availabilityText(item: SearchItem): string {
 
 export function ResultRow({ item, resultsPath, actions }: ResultRowProps) {
   return (
-    <li className="flex items-center justify-between gap-4 border-b border-gray-200 py-3">
+    <li className={`flex items-center justify-between gap-4 ${card}`}>
       <div>
-        <Link to={`/references/${item.id}`} state={{ resultsPath }} className="font-semibold text-blue-700 underline">
+        <Link to={`/references/${item.id}`} state={{ resultsPath }} className={textButton}>
           {item.title}
         </Link>
         <p className="text-sm text-gray-600">{item.year === null ? item.author : `${item.author} - ${String(item.year)}`}</p>
       </div>
       <div className="flex items-center gap-4">
-        <span className="text-sm">{availabilityText(item)}</span>
+        <span className="text-sm font-semibold text-ink">{availabilityText(item)}</span>
         {actions}
       </div>
     </li>
@@ -50,7 +51,7 @@ export function SearchError({ error, onRetry }: { error: Error; onRetry: () => v
   return (
     <div role="alert" className="space-y-2 text-red-700">
       <p>{error.message}</p>
-      <button type="button" className="underline" onClick={onRetry}>
+      <button type="button" className="font-semibold underline" onClick={onRetry}>
         Retry
       </button>
     </div>

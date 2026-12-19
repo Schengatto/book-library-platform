@@ -16,7 +16,7 @@ export function RequireRole({ roles }: RequireRoleProps) {
     return (
       <div role="alert" className="space-y-2 text-red-700">
         <p>Your session could not be checked.</p>
-        <button type="button" className="underline" onClick={() => void me.refetch()}>
+        <button type="button" className="font-semibold underline" onClick={() => void me.refetch()}>
           Retry
         </button>
       </div>
