@@ -9,5 +9,5 @@
     "noEmit": true,
     "customConditions": ["development"]
   },
-  "include": ["src", "test", "features", "scripts"]
+  "include": ["src", "test", "features"]
 }
