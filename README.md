@@ -10,6 +10,27 @@ Interview case: an online platform where members of the Royal Library of Belgium
 
 `docker compose up -d --build --wait` starts the whole stack. The web app is at http://localhost:8080 and Mailpit at http://localhost:8025, both bound to 127.0.0.1. No `.env` file is needed, as the defaults work; `.env.example` lists the variables. The catalogue fills a few seconds after the start: the API is usable as soon as `prepare-db` has finished, while `seed` imports the CSV in parallel and then stays idle. If the import fails before the stack is healthy, `up --wait` reports it; if it fails later, `docker compose ps -a` shows `seed` as exited and `docker compose logs seed` carries the error. To import the CSV again, run `docker compose restart seed`. To run them locally, run `npm run prepare-db -w api` first (indexes and librarian) and then `npm run seed -w api` (CSV import). `docker compose down` stops the stack and `docker compose down -v` also removes the data.
 
+## Import anomalies
+
+The seed never stops on a bad row. Every anomaly is logged with the level warn and recorded in the collection importAnomalies, and every run has one document in importRuns, so the person who runs the platform sees where the anomalies are and of which kind and decides what to do. There is no API and no screen for them, they are read with mongosh. Example:
+
+```
+$ docker compose exec mongo mongosh library
+> const run = db.importRuns.find().sort({ startedAt: -1 }).limit(1).next()
+> run
+> db.importAnomalies.aggregate([{ $match: { runId: run._id } }, { $group: { _id: "$kind", rows: { $sum: 1 } } }])
+> db.importAnomalies.find({ runId: run._id, kind: "INVALID_ISBN" }).limit(20)
+```
+
+The run shows status, recordsRead, inserted, existing, skipped and anomaliesByKind, and every anomaly shows the line where the record starts in the CSV file, the row id (the first unnamed column of the file), the raw isbn and a detail. The kinds are described in the technical design, section 4.10. A few checks help to trust the run:
+
+- recordsRead should be close to the number of rows of the file, a large gap means that a malformed record swallowed the rows after it
+- fewer documents in importAnomalies than the counters of anomaliesByKind mean that an anomaly write failed, and the log of the seed has the error
+- a run that is still RUNNING after a minute is a crashed run
+- on a database that is not reachable the error line in the log is the only record of the run
+
+Every run adds its own run and its own anomalies, so a second seed on the same file records the same anomalies again under a new runId.
+
 ## Test
 
 From the repository root: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:guards`, `npm run test:bdd` and `npm run build`. The BullMQ integration test runs only when `REDIS_URL` is set, for example after `docker run -d -p 6379:6379 redis:8.12.2-alpine` with `REDIS_URL=redis://localhost:6379`.
@@ -40,7 +61,7 @@ The brief leaves several rules open. The table lists each choice made to close t
 | 16 | Search | Word prefix match on title and author, case- and accent-insensitive, at least 2 characters per word, all words must match. | Fits search-as-you-type and can be served by an index at 100M references. | [6.3](docs/functional-design.md#63-search) |
 | 17 | Search | Common words (the, of, and, a, de, la, le, der, het) are ignored in title and author, in the catalogue and in the typed text. A search made only of them counts as an empty filter. | These words appear in a large part of the titles and would match millions of references without narrowing the result. | [6.3](docs/functional-design.md#63-search) |
 | 18 | Search | Ordered by title (by year for year-only searches), no total count. "Load more" continues right after the last result shown, not from a page number. | Counting millions of matches is slow and not useful. Continuing from the last result never repeats or skips a result when the catalogue changes between two clicks. | [6.3](docs/functional-design.md#63-search), [10.3](docs/functional-design.md#103-s5-catalogue-search) |
-| 19 | Seed data | Year 0 means unknown. HTML entities are decoded and the HTML tags that appear after decoding are removed. The row B00009ANY9 (an Amazon ASIN, not an ISBN) is skipped and logged. A final lowercase x is uppercased. Same title and author with different ISBNs stay separate editions. | Found in books_sample.csv: 185 rows with year 0, 522 rows with HTML entities (521 with &amp;amp; and 1 with &amp;lt;i&gt;), 1 ASIN, 3 ISBNs ending with x, 378 repeated title and author pairs. | [6.4](docs/functional-design.md#64-seed) |
+| 19 | Seed data | Year 0 means unknown. HTML entities are decoded and the HTML tags that appear after decoding are removed. The row B00009ANY9 (an Amazon ASIN, not an ISBN) is skipped, logged and recorded as an anomaly, like every other row the seed cannot load. A final lowercase x is uppercased, and the second row of the same ISBN is recorded as a duplicate in the file. Same title and author with different ISBNs stay separate editions. | Found in books_sample.csv: 185 rows with year 0, 522 rows with HTML entities (521 with &amp;amp; and 1 with &amp;lt;i&gt;), 1 ASIN, 3 ISBNs ending with x, 378 repeated title and author pairs. | [6.4](docs/functional-design.md#64-seed) |
 | 20 | Seed | An existing reference is never overwritten. | Librarian edits survive a restart. | [6.4](docs/functional-design.md#64-seed) |
 | 21 | Hold | Placing a hold needs a balance of at least €3.00, and any late day not charged yet is charged before the check. | The brief says a hold cannot make the balance negative, and the check must use the real balance. | [7.2](docs/functional-design.md#72-placing-a-hold-member-online) |
 | 22 | Hold ready email | Sent when the hold is created. | An online hold reserves a copy at once, so it is ready immediately. | [7.2](docs/functional-design.md#72-placing-a-hold-member-online) |
