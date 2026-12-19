@@ -1,15 +1,21 @@
-import { loadConfig } from "#src/config/env";
+import { Types } from "mongoose";
+import { loadSeedConfig } from "#src/config/seed-env";
+import { importReferences } from "#src/modules/catalogue/import/import-references";
+import { readCsvEntries } from "#src/modules/catalogue/import/read-csv";
+import { systemRealClock } from "#src/shared/clock/business-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
-import { syncAllIndexes } from "#src/shared/db/sync-indexes";
+import { registerModels } from "#src/shared/db/register-models";
 import { createLogger } from "#src/shared/logging/logger";
 
 async function main(): Promise<void> {
-  const config = loadConfig();
+  const config = loadSeedConfig();
   const logger = createLogger(config.logLevel);
+  const startedAt = systemRealClock.now();
   const connection = await connectMongo(config.mongoUrl);
+  registerModels(connection);
   try {
-    const syncedModels = await syncAllIndexes(connection);
-    logger.info({ syncedModels }, "Indexes synced");
+    const context = { runId: new Types.ObjectId(), startedAt, clock: systemRealClock };
+    await importReferences(connection, readCsvEntries(config.seedCsvPath), logger, context);
   } finally {
     await connection.close();
   }

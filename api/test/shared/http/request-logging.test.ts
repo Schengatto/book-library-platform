@@ -3,6 +3,7 @@ import { Writable } from "node:stream";
 import pino from "pino";
 import request from "supertest";
 import { createApp } from "#src/app";
+import { systemRealClock } from "#src/shared/clock/business-clock";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 
 function createAppWithLogSink() {
@@ -17,6 +18,8 @@ function createAppWithLogSink() {
     connection: createConnection(),
     logger: pino({ level: "info" }, sink),
     businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
+    realClock: systemRealClock,
+    appBaseUrl: "http://localhost:8080",
   });
   return { app, requestLogLines };
 }

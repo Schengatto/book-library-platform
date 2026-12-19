@@ -2,6 +2,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
 import { createApp } from "#src/app";
+import { systemRealClock } from "#src/shared/clock/business-clock";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
 import { createLogger } from "#src/shared/logging/logger";
@@ -25,6 +26,8 @@ describe("GET /api/v1/health", () => {
       connection,
       logger: createLogger("silent"),
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
+      realClock: systemRealClock,
+      appBaseUrl: "http://localhost:8080",
     });
 
     const response = await request(app).get("/api/v1/health");
@@ -38,6 +41,8 @@ describe("GET /api/v1/health", () => {
       connection,
       logger: createLogger("silent"),
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
+      realClock: systemRealClock,
+      appBaseUrl: "http://localhost:8080",
     });
 
     const response = await request(app).get("/api/v1/health");
@@ -51,6 +56,8 @@ describe("GET /api/v1/health", () => {
       connection: closedConnection,
       logger: createLogger("silent"),
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
+      realClock: systemRealClock,
+      appBaseUrl: "http://localhost:8080",
     });
     await closedConnection.close();
 
