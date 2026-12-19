@@ -2,10 +2,13 @@ import type { Connection } from "mongoose";
 import type { RealClock } from "#src/shared/clock/business-clock";
 import { AppError } from "#src/shared/errors/app-error";
 import type { CurrentUser } from "#src/shared/http/current-user";
-import { verifyPassword } from "./password-hasher";
-import { createAuthRepository, type StoredUser } from "./repository";
+import { isDuplicateKeyError } from "#src/shared/db/duplicate-key";
+import { hashPassword, verifyPassword } from "./password-hasher";
+import { createAuthRepository } from "./repository";
 import { computeExpiresAt, needsRefresh } from "./session-lifetime";
-import { generateSessionToken, hashSessionToken } from "./session-token";
+import { hashSessionToken } from "./session-token";
+import { startSession } from "./start-session";
+import { toCurrentUser } from "./to-current-user";
 
 // Verified when the email is unknown, so the login answer takes the same time either way.
 const DUMMY_PASSWORD_HASH =
@@ -13,18 +16,9 @@ const DUMMY_PASSWORD_HASH =
 
 export interface AuthService {
   login: (email: string, password: string) => Promise<{ token: string; user: CurrentUser }>;
+  signUp: (email: string, password: string) => Promise<{ token: string; user: CurrentUser }>;
   logout: (token: string) => Promise<void>;
   resolveSession: (token: string) => Promise<CurrentUser | null>;
-}
-
-function toCurrentUser(user: StoredUser): CurrentUser {
-  return {
-    id: user._id.toString(),
-    email: user.email ?? "",
-    role: user.role,
-    balanceCents: user.balanceCents,
-    commitments: user.commitments,
-  };
 }
 
 export function createAuthService(dependencies: { connection: Connection; realClock: RealClock }): AuthService {
@@ -38,16 +32,24 @@ export function createAuthService(dependencies: { connection: Connection; realCl
     if (!user?.passwordHash || !passwordMatches) {
       throw new AppError("INVALID_CREDENTIALS", 401, "Invalid email or password");
     }
-    const token = generateSessionToken();
-    const now = realClock.now();
-    await repository.insertSession({
-      tokenHash: hashSessionToken(token),
-      userId: user._id,
-      expiresAt: computeExpiresAt(now, now),
-      lastSeenAt: now,
-      createdAt: now,
-    });
-    return { token, user: toCurrentUser(user) };
+    return startSession(repository, realClock, user);
+  }
+
+  async function insertMemberOrRejectTaken(email: string, passwordHash: string) {
+    try {
+      return await repository.insertMember({ email, passwordHash, createdAt: realClock.now() });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        throw new AppError("EMAIL_TAKEN", 409, "Email already registered", { field: "email" });
+      }
+      throw error;
+    }
+  }
+
+  async function signUp(email: string, password: string) {
+    const passwordHash = await hashPassword(password);
+    const member = await insertMemberOrRejectTaken(email.trim().toLowerCase(), passwordHash);
+    return startSession(repository, realClock, member);
   }
 
   async function logout(token: string): Promise<void> {
@@ -70,5 +72,5 @@ export function createAuthService(dependencies: { connection: Connection; realCl
     return toCurrentUser(user);
   }
 
-  return { login, logout, resolveSession };
+  return { login, signUp, logout, resolveSession };
 }

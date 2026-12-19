@@ -3,7 +3,7 @@ import type { CreateReferenceInput, EditReferenceInput, SearchQuery } from "./sc
 import type { CatalogueRepository } from "./repository";
 import { toReferenceView, type ReferenceView, type StoredReference } from "./reference-view";
 import { deriveSearchFields } from "./search-fields";
-import { isDuplicateKeyError } from "./duplicate-key";
+import { isDuplicateKeyError } from "#src/shared/db/duplicate-key";
 import { decodeCursor } from "./search/cursor";
 import type { CatalogueSearch, SearchPage } from "./search/search-types";
 
