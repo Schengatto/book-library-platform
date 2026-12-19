@@ -64,6 +64,6 @@ borrowingSchema.index({ memberId: 1, referenceId: 1 }, { unique: true, partialFi
 borrowingSchema.index({ status: 1, holdExpiresAt: 1 });
 borrowingSchema.index({ status: 1, dueDate: 1 });
 borrowingSchema.index({ status: 1, purchaseDay: 1 });
-borrowingSchema.index({ memberId: 1, heldAt: -1 });
+borrowingSchema.index({ memberId: 1, heldAt: -1, _id: -1 });
 borrowingSchema.index({ referenceId: 1, status: 1 });
 borrowingSchema.index({ heldAt: -1, _id: -1 });
