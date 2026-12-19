@@ -10,12 +10,14 @@ const envSchema = z.object({
   REDIS_URL: z.string().min(1).optional(),
   FEATURE_TIME_TRAVEL: z.enum(["true", "false"]).default("false"),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
+  APP_BASE_URL: z.url().default("http://localhost:8080"),
 });
 
 export interface AppConfig {
   nodeEnv: "development" | "test" | "production";
   port: number;
   trustProxyHops: number;
+  appBaseUrl: string;
   logLevel: string;
   mongoUrl: string;
   redisUrl?: string;
@@ -37,6 +39,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     nodeEnv: values.NODE_ENV,
     port: values.PORT,
     trustProxyHops: values.TRUST_PROXY_HOPS,
+    appBaseUrl: values.APP_BASE_URL,
     logLevel: values.LOG_LEVEL,
     mongoUrl: values.MONGO_URL,
     ...(values.REDIS_URL === undefined ? {} : { redisUrl: values.REDIS_URL }),

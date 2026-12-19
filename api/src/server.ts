@@ -27,7 +27,14 @@ async function main(): Promise<void> {
   const connection = await connectMongo(config.mongoUrl);
   registerModels(connection);
   const businessClock = createBusinessClock(systemRealClock, 0);
-  const app = createApp({ connection, logger, businessClock, trustProxyHops: config.trustProxyHops });
+  const app = createApp({
+    connection,
+    logger,
+    businessClock,
+    realClock: systemRealClock,
+    appBaseUrl: config.appBaseUrl,
+    trustProxyHops: config.trustProxyHops,
+  });
   const server = await listen(app, config.port).catch(async (error: unknown) => {
     await connection.close();
     throw error;

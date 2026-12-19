@@ -12,6 +12,7 @@ describe("loadConfig", () => {
       nodeEnv: "development",
       port: 3000,
       trustProxyHops: 1,
+      appBaseUrl: "http://localhost:8080",
       logLevel: "info",
       mongoUrl,
       featureTimeTravel: false,
@@ -28,6 +29,10 @@ describe("loadConfig", () => {
     });
 
     expect(config).toMatchObject({ port: 8081, logLevel: "debug", nodeEnv: "production", redisUrl: "redis://redis:6379" });
+  });
+
+  it("rejects an APP_BASE_URL that is not a url", () => {
+    expect(() => loadConfig({ MONGO_URL: mongoUrl, APP_BASE_URL: "not a url" })).toThrow("Invalid configuration: APP_BASE_URL");
   });
 
   it("treats a blank variable as missing", () => {
