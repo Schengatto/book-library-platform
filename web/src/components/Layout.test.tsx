@@ -7,20 +7,22 @@ describe("Layout navigation", () => {
     vi.unstubAllGlobals();
   });
 
-  it("offers Catalogue and Log out to a member", async () => {
+  it("offers Catalogue, Account and Log out to a member", async () => {
     stubApi(sessionOf(MEMBER));
     renderApp("/nowhere");
 
     expect(await screen.findByRole("link", { name: "Catalogue" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Manage references" })).not.toBeInTheDocument();
   });
 
-  it("also offers Manage references to a librarian", async () => {
+  it("offers Manage references instead of Account to a librarian", async () => {
     stubApi(sessionOf(LIBRARIAN));
     renderApp("/nowhere");
 
     expect(await screen.findByRole("link", { name: "Manage references" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Account" })).not.toBeInTheDocument();
   });
 
   it("shows no navigation to a visitor", async () => {

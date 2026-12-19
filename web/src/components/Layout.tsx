@@ -1,32 +1,26 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, useNavigate } from "react-router";
-import { endSession, logout, useMe } from "#src/api/auth";
+import { Link, Outlet } from "react-router";
+import { useMe } from "#src/api/auth";
 import { secondaryButton, textButton } from "#src/components/ui-classes";
+import { useLogOut } from "./session-hooks";
 
 function Navigation({ isLibrarian }: { isLibrarian: boolean }) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
-  async function logOut(): Promise<void> {
-    try {
-      await logout();
-    } finally {
-      void navigate("/login", { replace: true });
-      endSession(queryClient);
-    }
-  }
+  const logOut = useLogOut();
 
   return (
     <nav className="flex items-center gap-6">
       <Link to="/" className={textButton}>
         Catalogue
       </Link>
-      {isLibrarian && (
+      {isLibrarian ? (
         <Link to="/manage/references" className={textButton}>
           Manage references
         </Link>
+      ) : (
+        <Link to="/account" className={textButton}>
+          Account
+        </Link>
       )}
-      <button type="button" className={secondaryButton} onClick={() => void logOut().catch(() => undefined)}>
+      <button type="button" className={secondaryButton} onClick={logOut}>
         Log out
       </button>
     </nav>

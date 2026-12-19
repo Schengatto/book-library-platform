@@ -44,6 +44,23 @@ export function login(credentials: Credentials): Promise<CurrentUser> {
   return apiRequest<CurrentUser>("/auth/login", { method: "POST", body: JSON.stringify(credentials) });
 }
 
+export function signUp(credentials: Credentials): Promise<CurrentUser> {
+  return apiRequest<CurrentUser>("/auth/signup", { method: "POST", body: JSON.stringify(credentials) });
+}
+
+export async function requestPasswordReset(email: string): Promise<undefined> {
+  await apiRequest<unknown>("/auth/password-reset/request", { method: "POST", body: JSON.stringify({ email }) });
+}
+
+export interface PasswordResetConfirmation {
+  token: string;
+  password: string;
+}
+
+export async function confirmPasswordReset(confirmation: PasswordResetConfirmation): Promise<undefined> {
+  await apiRequest<undefined>("/auth/password-reset/confirm", { method: "POST", body: JSON.stringify(confirmation) });
+}
+
 export async function logout(): Promise<void> {
   await apiRequest<undefined>("/auth/logout", { method: "POST" });
 }
@@ -55,5 +72,6 @@ export async function startSession(queryClient: QueryClient, user: CurrentUser):
 
 export function endSession(queryClient: QueryClient): void {
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ME_QUERY_KEY[0] });
+  queryClient.getMutationCache().clear();
   queryClient.setQueryData(ME_QUERY_KEY, null);
 }
