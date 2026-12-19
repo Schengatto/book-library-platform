@@ -3,6 +3,7 @@ import { useState, type SubmitEvent } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { ApiError } from "#src/api/api-error";
 import { login, startSession, useMe } from "#src/api/auth";
+import { input, pageHeading, primaryButton, roomyCard } from "#src/components/ui-classes";
 import { safeReturnPath } from "./return-path";
 
 export function LoginPage() {
@@ -31,8 +32,8 @@ export function LoginPage() {
   }
 
   return (
-    <section className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Log in</h1>
+    <section className={`mx-auto max-w-sm space-y-4 ${roomyCard}`}>
+      <h1 className={pageHeading}>Log in</h1>
       <form className="space-y-4" onSubmit={(event) => void submit(event)}>
         <label className="block space-y-1">
           <span>Email</span>
@@ -44,7 +45,7 @@ export function LoginPage() {
             }}
             autoComplete="email"
             required
-            className="w-full rounded border border-gray-300 px-3 py-2"
+            className={input}
           />
         </label>
         <label className="block space-y-1">
@@ -57,7 +58,7 @@ export function LoginPage() {
             }}
             autoComplete="current-password"
             required
-            className="w-full rounded border border-gray-300 px-3 py-2"
+            className={input}
           />
         </label>
         {errorMessage !== null && (
@@ -65,11 +66,7 @@ export function LoginPage() {
             {errorMessage}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50"
-        >
+        <button type="submit" disabled={submitting} className={primaryButton}>
           Log in
         </button>
       </form>

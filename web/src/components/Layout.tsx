@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate } from "react-router";
 import { endSession, logout, useMe } from "#src/api/auth";
+import { secondaryButton, textButton } from "#src/components/ui-classes";
 
 function Navigation({ isLibrarian }: { isLibrarian: boolean }) {
   const queryClient = useQueryClient();
@@ -16,10 +17,16 @@ function Navigation({ isLibrarian }: { isLibrarian: boolean }) {
   }
 
   return (
-    <nav className="flex items-center gap-4">
-      <Link to="/">Catalogue</Link>
-      {isLibrarian && <Link to="/manage/references">Manage references</Link>}
-      <button type="button" className="underline" onClick={() => void logOut().catch(() => undefined)}>
+    <nav className="flex items-center gap-6">
+      <Link to="/" className={textButton}>
+        Catalogue
+      </Link>
+      {isLibrarian && (
+        <Link to="/manage/references" className={textButton}>
+          Manage references
+        </Link>
+      )}
+      <button type="button" className={secondaryButton} onClick={() => void logOut().catch(() => undefined)}>
         Log out
       </button>
     </nav>
@@ -29,12 +36,12 @@ function Navigation({ isLibrarian }: { isLibrarian: boolean }) {
 export function Layout() {
   const me = useMe();
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-      <header className="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-4">
-        <span className="text-lg font-semibold">Book Library</span>
+    <div className="min-h-screen bg-white text-gray-900">
+      <header className="flex items-center justify-between border-b border-brand-100 bg-white px-6 py-3">
+        <span className="text-xl font-extrabold tracking-tight text-ink">Book Library</span>
         {me.data && <Navigation isLibrarian={me.data.role === "LIBRARIAN"} />}
       </header>
-      <main className="mx-auto max-w-4xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-6 py-8">
         <Outlet />
       </main>
     </div>

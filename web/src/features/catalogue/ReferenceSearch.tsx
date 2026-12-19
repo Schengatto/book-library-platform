@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
+import { secondaryButton } from "#src/components/ui-classes";
 import { flattenUniqueById } from "./flatten-unique";
 import type { SearchItem } from "./references-api";
 import { ResultRow, SearchError, SearchMessage } from "./SearchResults";
@@ -65,7 +66,7 @@ export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
       )}
       {isSearching && search.isSuccess && items.length === 0 && <SearchMessage>No results</SearchMessage>}
       {items.length > 0 && (
-        <ul className={search.isPlaceholderData ? "opacity-50" : undefined}>
+        <ul className={search.isPlaceholderData ? "space-y-3 opacity-50" : "space-y-3"}>
           {items.map((item) => (
             <ResultRow key={item.id} item={item} resultsPath={resultsPath} actions={renderRowActions?.(item)} />
           ))}
@@ -75,7 +76,7 @@ export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
         <button
           type="button"
           disabled={search.isFetchingNextPage}
-          className="rounded border border-gray-300 px-4 py-2 disabled:opacity-50"
+          className={secondaryButton}
           onClick={() => {
             void search.fetchNextPage();
           }}

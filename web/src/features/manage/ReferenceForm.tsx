@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "#src/api/api-error";
+import { pageHeading, primaryButton, textButton } from "#src/components/ui-classes";
 import { ReferenceField } from "./ReferenceField";
 import { fieldErrorsFrom } from "./reference-form-errors";
 import { readReferenceBody, type FieldErrors, type FieldName, type ReferenceFormValues } from "./reference-form-values";
@@ -60,7 +61,7 @@ export function ReferenceForm({ heading, initialValues, isbnLocked, committed, s
 
   return (
     <section className="max-w-xl space-y-4">
-      <h1 className="text-2xl font-bold">{heading}</h1>
+      <h1 className={pageHeading}>{heading}</h1>
       <form className="space-y-4" onSubmit={(event) => void save(event)}>
         {FIELDS.map(({ name, label }) => (
           <ReferenceField
@@ -81,11 +82,11 @@ export function ReferenceForm({ heading, initialValues, isbnLocked, committed, s
             {formError}
           </p>
         )}
-        <div className="flex gap-4">
-          <button type="submit" disabled={submitting} className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50">
+        <div className="flex items-center gap-4">
+          <button type="submit" disabled={submitting} className={primaryButton}>
             Save
           </button>
-          <Link to={MANAGE_PATH} className="px-4 py-2 underline">
+          <Link to={MANAGE_PATH} className={textButton}>
             Cancel
           </Link>
         </div>

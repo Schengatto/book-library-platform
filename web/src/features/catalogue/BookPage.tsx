@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router";
 import type { ApiError } from "#src/api/api-error";
 import { NotFoundPage } from "#src/app/NotFoundPage";
+import { pageHeading, pill, textButton } from "#src/components/ui-classes";
 import { BookActions } from "./BookActions";
 import { fetchReference, referencesKeys, type ReferenceDetail } from "./references-api";
 
@@ -35,7 +36,7 @@ export function BookPage() {
     return (
       <div role="alert" className="space-y-2 text-red-700">
         <p>{book.error.message}</p>
-        <button type="button" className="underline" onClick={() => void book.refetch()}>
+        <button type="button" className="font-semibold underline" onClick={() => void book.refetch()}>
           Retry
         </button>
       </div>
@@ -45,12 +46,12 @@ export function BookPage() {
   const reference = book.data;
   return (
     <section className="space-y-4">
-      <Link to={readResultsPath(location.state)} className="text-blue-700 underline">
+      <Link to={readResultsPath(location.state)} className={textButton}>
         Back to results
       </Link>
-      <h1 className="text-2xl font-bold">{reference.title}</h1>
+      <h1 className={pageHeading}>{reference.title}</h1>
       <p className="text-gray-600">{describeBook(reference)}</p>
-      <p>
+      <p className={pill}>
         Availability: {reference.freeCopies} of {reference.copies} copies free
       </p>
       <BookActions reference={reference} />

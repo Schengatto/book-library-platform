@@ -1,3 +1,4 @@
+import { input } from "#src/components/ui-classes";
 import type { SearchFilters } from "./search-filters";
 
 interface SearchFormProps {
@@ -23,7 +24,7 @@ export function SearchForm({ filters, onChange }: SearchFormProps) {
     >
       {FIELDS.map(({ name, label, numeric }) => (
         <label key={name} className="block space-y-1">
-          <span>{label}</span>
+          <span className="font-semibold text-ink">{label}</span>
           <input
             type="text"
             value={filters[name]}
@@ -32,7 +33,7 @@ export function SearchForm({ filters, onChange }: SearchFormProps) {
             onChange={(event) => {
               onChange({ ...filters, [name]: event.target.value });
             }}
-            className="w-full rounded border border-gray-300 px-3 py-2"
+            className={input}
           />
         </label>
       ))}
