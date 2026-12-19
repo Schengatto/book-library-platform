@@ -37,7 +37,7 @@ describe("auth routes", () => {
     ({ email } = await createUserWithPassword(connection, "MEMBER"));
   });
 
-  const login = (body: object) => request(app).post("/api/v1/auth/login").set("Origin", TEST_APP_BASE_URL).send(body);
+  const login = (body: object) => request(app).post("/api/v1/auth/login").set("Origin", TEST_APP_BASE_URL).set("Content-Type", "application/json").send(body);
 
   it("logs in and sets an HttpOnly, SameSite=Lax cookie on the whole site", async () => {
     const response = await login({ email, password: TEST_PASSWORD });
@@ -104,7 +104,10 @@ describe("auth routes", () => {
     const loggedIn = await login({ email, password: TEST_PASSWORD });
     const cookie = String(loggedIn.headers["set-cookie"]).split(";")[0] ?? "";
 
-    const loggedOut = await request(app).post("/api/v1/auth/logout").set("Origin", TEST_APP_BASE_URL).set("Cookie", cookie);
+    const loggedOut = await request(app).post("/api/v1/auth/logout")
+      .set("Origin", TEST_APP_BASE_URL)
+      .set("Content-Type", "application/json")
+      .set("Cookie", cookie);
     const afterwards = await request(app).get("/api/v1/auth/me").set("Cookie", cookie);
 
     expect(loggedOut.status).toBe(204);
@@ -121,10 +124,14 @@ describe("auth routes", () => {
   });
 
   it("rejects a POST without Origin or with another origin", async () => {
-    const withoutOrigin = await request(app).post("/api/v1/auth/login").send({ email, password: TEST_PASSWORD });
+    const withoutOrigin = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Content-Type", "application/json")
+      .send({ email, password: TEST_PASSWORD });
     const otherOrigin = await request(app)
       .post("/api/v1/auth/login")
       .set("Origin", "https://evil.example")
+      .set("Content-Type", "application/json")
       .send({ email, password: TEST_PASSWORD });
 
     for (const response of [withoutOrigin, otherOrigin]) {

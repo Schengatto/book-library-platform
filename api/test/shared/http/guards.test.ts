@@ -25,6 +25,8 @@ function createGuardedApp(resolveSession: (token: string) => Promise<CurrentUser
 }
 
 const usersByToken: Record<string, CurrentUser> = { librarian, member };
+const allowedOrigin = "http://localhost:8080";
+const postFrom = (app: express.Express, path: string) => request(app).post(path).set("Origin", allowedOrigin);
 const resolveByToken = (token: string) => Promise.resolve(usersByToken[token] ?? null);
 
 describe("requireRole", () => {
@@ -55,9 +57,10 @@ describe("authenticate", () => {
   it("attaches the user of a valid cookie and never answers by itself", async () => {
     const app = createGuardedApp(resolveByToken);
 
-    const known = await request(app).post("/change").set("Origin", "http://localhost:8080").set("Cookie", "sid=member");
-    const unknown = await request(app).post("/change").set("Origin", "http://localhost:8080").set("Cookie", "sid=other");
-    const withoutCookie = await request(app).post("/change").set("Origin", "http://localhost:8080");
+    const postChange = () => postFrom(app, "/change").set("Content-Type", "application/json");
+    const known = await postChange().set("Cookie", "sid=member");
+    const unknown = await postChange().set("Cookie", "sid=other");
+    const withoutCookie = await postChange();
 
     expect(known.body).toEqual({ user: "2" });
     expect(unknown.body).toEqual({ user: null });
@@ -81,10 +84,38 @@ describe("requireSameOrigin", () => {
     expect((await request(app).get("/staff").set("Cookie", "sid=librarian")).status).toBe(200);
   });
 
-  it("lets a POST with the matching origin through", async () => {
-    const response = await request(app).post("/change").set("Origin", "http://localhost:8080");
+  it("lets a GET without Content-Type through", async () => {
+    const response = await request(app).get("/staff").set("Cookie", "sid=librarian");
 
     expect(response.status).toBe(200);
+  });
+
+  it("lets a POST with the matching origin and application/json through, with or without a charset", async () => {
+    for (const contentType of ["application/json", "application/json; charset=utf-8"]) {
+      const response = await postFrom(app, "/change").set("Content-Type", contentType);
+
+      expect(response.status).toBe(200);
+    }
+  });
+
+  it("answers 415 for a POST with the matching origin and text/plain", async () => {
+    const response = await postFrom(app, "/change").set("Content-Type", "text/plain").send("hello");
+
+    expect(response.status).toBe(415);
+    expect(response.body.error.code).toBe("UNSUPPORTED_MEDIA_TYPE");
+  });
+
+  it("answers 415 for a POST with the matching origin and no Content-Type", async () => {
+    const response = await postFrom(app, "/change");
+
+    expect(response.status).toBe(415);
+    expect(response.body.error.code).toBe("UNSUPPORTED_MEDIA_TYPE");
+  });
+
+  it("checks the origin before the content type", async () => {
+    const response = await request(app).post("/change").set("Origin", "https://evil.example").set("Content-Type", "text/plain");
+
+    expect(response.status).toBe(403);
   });
 
   it("rejects a POST without Origin, with another origin, host or scheme", async () => {

@@ -3,13 +3,23 @@ import { AppError } from "#src/shared/errors/app-error";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+function declaresJson(contentType: string | undefined): boolean {
+  return contentType?.split(";")[0]?.trim().toLowerCase() === "application/json";
+}
+
 export function requireSameOrigin(appBaseUrl: string): RequestHandler {
   const allowedOrigin = new URL(appBaseUrl).origin;
   return (request, _response, next) => {
-    if (SAFE_METHODS.has(request.method) || request.headers.origin === allowedOrigin) {
+    if (SAFE_METHODS.has(request.method)) {
       next();
       return;
     }
-    throw new AppError("FORBIDDEN", 403, "Origin not allowed");
+    if (request.headers.origin !== allowedOrigin) {
+      throw new AppError("FORBIDDEN", 403, "Origin not allowed");
+    }
+    if (!declaresJson(request.headers["content-type"])) {
+      throw new AppError("UNSUPPORTED_MEDIA_TYPE", 415, "Content-Type must be application/json");
+    }
+    next();
   };
 }

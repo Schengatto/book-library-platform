@@ -26,6 +26,7 @@ export async function loginAs(app: Express, connection: Connection, role: Role):
   const response = await request(app)
     .post("/api/v1/auth/login")
     .set("Origin", TEST_APP_BASE_URL)
+    .set("Content-Type", "application/json")
     .send({ email, password: TEST_PASSWORD });
   const setCookie = response.headers["set-cookie"] as string[] | undefined;
   const cookiePair = setCookie?.[0]?.split(";")[0];

@@ -26,9 +26,25 @@ describe("loadConfig", () => {
       PORT: "8081",
       LOG_LEVEL: "debug",
       NODE_ENV: "production",
+      APP_BASE_URL: "https://library.example",
     });
 
     expect(config).toMatchObject({ port: 8081, logLevel: "debug", nodeEnv: "production", redisUrl: "redis://redis:6379" });
+  });
+
+  it("requires APP_BASE_URL in production", () => {
+    expect(() => loadConfig({ MONGO_URL: mongoUrl, NODE_ENV: "production" })).toThrow("Invalid configuration: APP_BASE_URL");
+  });
+
+  it("accepts an http APP_BASE_URL in production", () => {
+    const config = loadConfig({ MONGO_URL: mongoUrl, NODE_ENV: "production", APP_BASE_URL: "http://localhost:8080" });
+
+    expect(config.appBaseUrl).toBe("http://localhost:8080");
+  });
+
+  it("defaults APP_BASE_URL outside production", () => {
+    expect(loadConfig({ MONGO_URL: mongoUrl, NODE_ENV: "development" }).appBaseUrl).toBe("http://localhost:8080");
+    expect(loadConfig({ MONGO_URL: mongoUrl, NODE_ENV: "test" }).appBaseUrl).toBe("http://localhost:8080");
   });
 
   it("rejects an APP_BASE_URL that is not a url", () => {
