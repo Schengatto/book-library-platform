@@ -818,12 +818,12 @@ The session is loaded at start by the key me and the routes are guarded by role,
 
 The late fees are shown as they build up, since My loans shows the fees already posted (same numbers as the wallet) and refetches every minute while open. The Join waitlist button says that a hold will be placed automatically, with the €3 charge, when a copy comes back, while in the wallet the late fees are grouped per loan with the number of days, so 100 rows of €0.20 stay readable. At the desk a return on a purchased loan shows the purchased message instead of a generic error.
 
-The styling uses Tailwind utility classes, with no component library. The query keys are the following:
+The styling uses Tailwind utility classes, with no component library. The query keys are the following, where the shared prefix ["references"] is what a mutation or a 409 invalidates, so the searches and the details refetch together:
 
 ```
 ["me"]
-["references", filters]
-["reference", id]
+["references", "search", filters]
+["references", "detail", id]
 ["borrowings"]
 ["wallet"]
 ["desk", query]

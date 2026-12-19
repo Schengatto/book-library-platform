@@ -36,6 +36,15 @@ export function hasActiveFilters(filters: SearchFilters): boolean {
   return FILTER_NAMES.some((name) => normaliseFilters(filters)[name] !== "");
 }
 
+export function isYearRangeReversed(filters: SearchFilters): boolean {
+  const { yearFrom, yearTo } = normaliseFilters(filters);
+  return yearFrom !== "" && yearTo !== "" && Number(yearFrom) > Number(yearTo);
+}
+
+export function isSearchable(filters: SearchFilters): boolean {
+  return hasActiveFilters(filters) && !isYearRangeReversed(filters);
+}
+
 export function writeFilters(filters: SearchFilters): URLSearchParams {
   const normalised = normaliseFilters(filters);
   const params = new URLSearchParams();

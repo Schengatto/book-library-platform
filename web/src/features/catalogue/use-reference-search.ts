@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, type InfiniteData } from "@tanstack/react-query";
 import type { ApiError } from "#src/api/api-error";
 import { referencesKeys, searchReferences, type SearchPage } from "./references-api";
-import { hasActiveFilters, type SearchFilters } from "./search-filters";
+import { isSearchable, type SearchFilters } from "./search-filters";
 
 type SearchKey = ReturnType<typeof referencesKeys.search>;
 
@@ -12,6 +12,6 @@ export function useReferenceSearch(filters: SearchFilters) {
     initialPageParam: null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     placeholderData: keepPreviousData,
-    enabled: hasActiveFilters(filters),
+    enabled: isSearchable(filters),
   });
 }

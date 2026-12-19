@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { flattenUniqueById } from "./flatten-unique";
 import type { SearchItem } from "./references-api";
 import { ResultRow, SearchError, SearchMessage } from "./SearchResults";
 import { SearchForm } from "./SearchForm";
-import { hasActiveFilters, readFilters, writeFilters } from "./search-filters";
+import { hasActiveFilters, isSearchable, isYearRangeReversed, readFilters, writeFilters } from "./search-filters";
 import { useDebouncedValue } from "./use-debounced-value";
 import { useReferenceSearch } from "./use-reference-search";
 
@@ -14,25 +14,41 @@ interface ReferenceSearchProps {
 
 export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const resultsSearch = useLocation().search;
-  const [draftFilters, setDraftFilters] = useState(() => readFilters(searchParams));
-  const filters = useDebouncedValue(draftFilters);
-  const search = useReferenceSearch(filters);
+  const { pathname, search: locationSearch } = useLocation();
+  const resultsPath = `${pathname}${locationSearch}`;
+  const urlFilters = useMemo(() => readFilters(searchParams), [searchParams]);
+  const [draftFilters, setDraftFilters] = useState(urlFilters);
+  const debouncedDraft = useDebouncedValue(draftFilters);
+  const lastKnownQuery = useRef(searchParams.toString());
+  const search = useReferenceSearch(urlFilters);
 
   useEffect(() => {
-    const written = writeFilters(filters);
-    if (written.toString() !== searchParams.toString()) {
-      setSearchParams(written, { replace: true });
+    const currentQuery = searchParams.toString();
+    if (currentQuery === lastKnownQuery.current) {
+      return;
     }
-  }, [filters, searchParams, setSearchParams]);
+    lastKnownQuery.current = currentQuery;
+    setDraftFilters(urlFilters);
+  }, [searchParams, urlFilters]);
 
-  const isSearching = hasActiveFilters(filters);
+  useEffect(() => {
+    const written = writeFilters(debouncedDraft);
+    if (written.toString() === lastKnownQuery.current) {
+      return;
+    }
+    lastKnownQuery.current = written.toString();
+    setSearchParams(written, { replace: true });
+  }, [debouncedDraft, setSearchParams]);
+
+  const isSearching = isSearchable(urlFilters);
+  const isRangeReversed = isYearRangeReversed(urlFilters);
   const items = isSearching ? flattenUniqueById(search.data?.pages ?? []) : [];
 
   return (
     <div className="space-y-4">
       <SearchForm filters={draftFilters} onChange={setDraftFilters} />
-      {!isSearching && <SearchMessage>Type a title, an author or a year to search the catalogue.</SearchMessage>}
+      {!hasActiveFilters(urlFilters) && <SearchMessage>Type a title, an author or a year to search the catalogue.</SearchMessage>}
+      {isRangeReversed && <SearchMessage>The first year must not be after the last year.</SearchMessage>}
       {isSearching && search.isPending && <SearchMessage>Searching</SearchMessage>}
       {search.isError && (
         <SearchError
@@ -46,7 +62,7 @@ export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
       {items.length > 0 && (
         <ul className={search.isPlaceholderData ? "opacity-50" : undefined}>
           {items.map((item) => (
-            <ResultRow key={item.id} item={item} resultsSearch={resultsSearch} actions={renderRowActions?.(item)} />
+            <ResultRow key={item.id} item={item} resultsPath={resultsPath} actions={renderRowActions?.(item)} />
           ))}
         </ul>
       )}

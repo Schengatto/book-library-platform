@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_FILTERS, hasActiveFilters, readFilters, writeFilters } from "./search-filters";
+import { EMPTY_FILTERS, hasActiveFilters, isSearchable, isYearRangeReversed, readFilters, writeFilters } from "./search-filters";
 
 describe("search filters", () => {
   it("round-trips through the URL", () => {
@@ -31,5 +31,15 @@ describe("search filters", () => {
     expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, title: "   " })).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, yearTo: "2001" })).toBe(true);
+  });
+
+  it("flags a first year after the last year and does not search it", () => {
+    const reversed = { ...EMPTY_FILTERS, yearFrom: "2005", yearTo: "1990" };
+
+    expect(isYearRangeReversed(reversed)).toBe(true);
+    expect(isSearchable(reversed)).toBe(false);
+    expect(isYearRangeReversed({ ...EMPTY_FILTERS, yearFrom: "1990", yearTo: "1990" })).toBe(false);
+    expect(isYearRangeReversed({ ...EMPTY_FILTERS, yearFrom: "2005" })).toBe(false);
+    expect(isSearchable({ ...EMPTY_FILTERS, title: "potter" })).toBe(true);
   });
 });

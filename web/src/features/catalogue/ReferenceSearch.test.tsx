@@ -150,4 +150,36 @@ describe("ReferenceSearch", () => {
     expect(screen.getByText("Potter answer")).toBeInTheDocument();
     expect(screen.queryByText("Pot answer")).not.toBeInTheDocument();
   });
+
+  it("clears the field and keeps the URL empty when the catalogue link is clicked on a search", async () => {
+    const fetchMock = stubSearch(() => page([item("1", "Harry Potter")]));
+    const { router } = renderApp("/?title=potter");
+    expect(await screen.findByText("Harry Potter")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: "Catalogue" }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Title")).toHaveValue("");
+    });
+    expect(await screen.findByText(/Type a title/)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(router.state.location.search).toBe("");
+    expect(searchCalls(fetchMock).every((url) => url.search === "?title=potter")).toBe(true);
+  });
+
+  it("shows a hint and sends no request when the first year is after the last year", async () => {
+    const fetchMock = stubSearch(() => page([item("1", "Harry Potter")]));
+    renderApp("/?yearFrom=2005&yearTo=1990");
+
+    expect(await screen.findByText("The first year must not be after the last year.")).toBeInTheDocument();
+    expect(searchCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it("shows VALIDATION_ERROR as a hint without Retry", async () => {
+    stubSearch(() => errorResponse(400, "VALIDATION_ERROR", "Validation failed"));
+    renderApp("/?title=potter");
+
+    expect(await screen.findByText("Validation failed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
 });

@@ -5,7 +5,7 @@ import type { SearchItem } from "./references-api";
 
 interface ResultRowProps {
   item: SearchItem;
-  resultsSearch: string;
+  resultsPath: string;
   actions: ReactNode;
 }
 
@@ -13,11 +13,11 @@ export function availabilityText(item: SearchItem): string {
   return item.freeCopies > 0 ? `${String(item.freeCopies)} of ${String(item.copies)} free` : "none free";
 }
 
-export function ResultRow({ item, resultsSearch, actions }: ResultRowProps) {
+export function ResultRow({ item, resultsPath, actions }: ResultRowProps) {
   return (
     <li className="flex items-center justify-between gap-4 border-b border-gray-200 py-3">
       <div>
-        <Link to={`/references/${item.id}`} state={{ resultsSearch }} className="font-semibold text-blue-700 underline">
+        <Link to={`/references/${item.id}`} state={{ resultsPath }} className="font-semibold text-blue-700 underline">
           {item.title}
         </Link>
         <p className="text-sm text-gray-600">{item.year === null ? item.author : `${item.author} - ${String(item.year)}`}</p>
@@ -38,8 +38,10 @@ export function SearchMessage({ children }: { children: ReactNode }) {
   );
 }
 
+const HINT_ERROR_CODES = new Set(["REFINE_SEARCH", "VALIDATION_ERROR"]);
+
 export function SearchError({ error, onRetry }: { error: Error; onRetry: () => void }) {
-  if (error instanceof ApiError && error.code === "REFINE_SEARCH") {
+  if (error instanceof ApiError && HINT_ERROR_CODES.has(error.code)) {
     return <SearchMessage>{error.message}</SearchMessage>;
   }
   return (

@@ -5,11 +5,11 @@ import { NotFoundPage } from "#src/app/NotFoundPage";
 import { BookActions } from "./BookActions";
 import { fetchReference, referencesKeys, type ReferenceDetail } from "./references-api";
 
-function readResultsSearch(state: unknown): string {
-  if (typeof state === "object" && state !== null && "resultsSearch" in state && typeof state.resultsSearch === "string") {
-    return state.resultsSearch;
+function readResultsPath(state: unknown): string {
+  if (typeof state === "object" && state !== null && "resultsPath" in state && typeof state.resultsPath === "string") {
+    return state.resultsPath;
   }
-  return "";
+  return "/";
 }
 
 function describeBook(reference: ReferenceDetail): string {
@@ -45,7 +45,7 @@ export function BookPage() {
   const reference = book.data;
   return (
     <section className="space-y-4">
-      <Link to={`/${readResultsSearch(location.state)}`} className="text-blue-700 underline">
+      <Link to={readResultsPath(location.state)} className="text-blue-700 underline">
         Back to results
       </Link>
       <h1 className="text-2xl font-bold">{reference.title}</h1>
