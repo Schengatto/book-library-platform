@@ -507,6 +507,57 @@ The load script ran the query with a long common word plus a rare word on the 1M
 
 The production path is MongoDB Search on the Community Edition (GA since 30th June 2026), where the process mongot syncs the collection through change streams and gives Lucene autocomplete with edgeGram, foldDiacritics, ranking and searchAfter pagination, as a second adapter of CatalogueSearch with the same API. The trade-off is that MongoDB Search is eventually consistent, and for this reason the book page keeps reading the availability from MongoDB, never from the search index. Elasticsearch or OpenSearch make sense only if the organisation already runs one of them, while a compose profile with mongodb-atlas-local, to show the production adapter locally, is a stretch goal and is not in scope.
 
+### 6.5 Bulk ingestion
+
+Loading the references is the slowest operation of the platform, and at 100M references it decides how long a new environment stays empty. Memory is the scarce resource of the target hosts, so the ingestion should get faster through bulk writes and parallelism and not through bigger memory settings, and for this reason the parameter maxIndexBuildMemoryUsageBytes and every other mongod memory setting stay at their defaults.
+
+The comparison was measured with a local load script, not part of the repository, on a fresh mongod 9.0.9 for each repetition, on a host with 24 logical CPUs and 63 GiB of RAM. The measurements are capped at 5 minutes, so the samples are small and the ratios between the variants are the result, not the absolute times. The load path used 20,000 synthetic references and 1 repetition, with 2,000 references for the insertOne baseline extrapolated to 20,000. The seed path used the 9,999 valid rows of the real CSV file, 3 repetitions and the median, with the collection empty on the first run and full on the second one. The peak is the resident memory of mongod sampled every 250 ms, which includes the WiredTiger cache, so it compares the variants with each other and it is not a production figure.
+
+The load path variants are the following:
+
+| Variant | Time s | docs/s | Peak MB |
+|---|---|---|---|
+| insertOne per document (extrapolated) | 33.8 | 592 | 159 |
+| insertMany ordered, sequential batches | 4.8 | 4198 | 343 |
+| Model.insertMany with validation, sequential batches | 6.2 | 3221 | 341 |
+| insertMany unordered, 4 concurrent batches | 2.7 | 7298 | 359 |
+| the same, indexes built after the load with syncAllIndexes | 3.3 | 6060 | 257 |
+| the same, indexes built after the load with one createIndexes call | 3.7 | 5398 | 246 |
+
+The rule was to take the fastest variant whose peak stays within 1.5x of the slowest bulk variant, and every bulk variant is inside that limit, so the choice for the load path is insertMany unordered with concurrent batches. A sweep of the concurrency over 1, 2, 4 and 8 batches gave 5.2, 3.3, 3.8 and 4.0 s with a peak between 334 and 353 MB, so two concurrent batches are enough and more of them only cost CPU and memory. The sweep and the choice are described here and they are not applied to a script of the repository, because the load of synthetic data is a local tool.
+
+The index size column of the same measure is not reliable for the variants with the indexes in place, since the size was read before the data reached the disk, so this chapter refers to the figures measured on 1M references in the chapter 6.3: 2592 bytes of index per reference when the indexes are built after the load and 5858 bytes when they are kept during the load, which is 2.26 times more. Building the indexes after the load is the main saving of disk and of write time for a first load, but it is possible only on an empty collection that nobody queries yet, since the search queries hint the prefix indexes.
+
+The seed path variants are the following:
+
+| Variant | Run 1 s | Run 1 docs/s | Run 2 s | Peak MB | Contract kept |
+|---|---|---|---|---|---|
+| bulkWrite upsert, ordered, sequential batches (before) | 7.8 | 1286 | 2.7 | 213 | yes |
+| the same, unordered | 4.7 | 2146 | 2.0 | 215 | yes |
+| the same, unordered, 4 concurrent batches | 1.8 | 5562 | 0.9 | 217 | yes |
+| insertMany on the unique isbn, 4 concurrent batches | 0.7 | 13395 | 0.4 | 221 | yes |
+
+The rule for the seed was to adopt a variant that keeps the contract of the import (the inserted, existing and skipped counters), runs at least 2 times faster on the first run and keeps the peak within 1.5x of the current one. The unordered variant alone is 1.67 times faster and does not pass, while the unordered variant with 4 concurrent batches is 4.32 times faster with a peak 1.02 times the current one, so it is the one applied in import-references.ts. The insertMany variant is faster again and it passes the rule too, but it counts the existing references from the duplicate key errors of the unique index, so it stays the measured next step and not the applied one.
+
+The same-isbn race between two concurrent batches does not need a retry in the code, because since MongoDB 4.2 an upsert that loses a duplicate key race on a unique index with an equality filter is retried by the server. The test import-references-race.test.ts puts the same isbn first in each of 8 concurrent batches and checks that the collection holds one document for each distinct isbn, with the inserted and existing counters matching.
+
+The real seed file gave 0.17 s and 123 MB for the prepare-database step, 5.30 s (1886 rows/s) and 214 MB for the CSV seed on an empty collection, and 2.63 s (3795 rows/s) and 215 MB for the second run. These three figures were measured with the sequential import of before the change, so the applied variant should take about a quarter of the time on the first run, as in the table above.
+
+The advantages of the choice are the following:
+
+- 4.3 times faster seed on the first run, with the same peak memory
+- no change of the contract, since the upsert with $setOnInsert stays idempotent
+- no external binary, with the same TypeScript normalisation and prefix keys of the application
+
+The drawbacks are the following:
+
+- unordered writes do not stop at the first error, so a failed batch is reported after the others have been written
+- concurrency costs CPU and a little memory, with a gain that stops after 2 or 4 batches
+- the indexes after the load are possible only on an empty collection, so the live seed keeps them in place
+- a reduced write concern, ex: w 1 without journal, loses the last writes on a crash, which is acceptable only for throwaway load data and never for the seed
+
+The alternatives rejected are insertOne per document (12 times slower on the load path), Model.insertMany, which pays the validation and the casting of Mongoose for the same bulk write, mongoimport and mongorestore, which skip the normalisation and the prefix keys of the application, and a bigger maxIndexBuildMemoryUsageBytes, which trades speed for a memory that the target hosts do not have.
+
 ## 7. Time
 
 ### 7.1 Two clocks
@@ -702,7 +753,7 @@ The styling uses Tailwind utility classes, with no component library. The query 
 
 ## 13. Seed
 
-The start-up is split in two idempotent services. The prepare-db service is a one-shot that exits, so every docker compose up runs it again. The seed service stays running and idle after a successful import, and compose leaves an unchanged running container alone, so the seed runs again only after a failed run, a docker compose down, a recreate or rebuild of the container, or docker compose restart seed. The prepare-db service runs before the api and the worker: it creates all the indexes explicitly because Mongoose runs with autoIndex false, and it upserts the librarian by email with $setOnInsert, with the credentials taken from the env variables LIBRARIAN_EMAIL and LIBRARIAN_PASSWORD. It stays blocking and it is fast, because the search queries hint the prefix indexes, which must exist, and the login needs the librarian. The seed service starts after prepare-db and runs in parallel with the api and the worker, so the platform does not wait for the import. The seed streams the CSV with csv-parse, decodes the HTML entities with decodeHTML of the library entities and removes the HTML tags (row 1688 has an encoded italic tag in the title). It skips the ids that are not an ISBN, ex: B00009ANY9, which is an ASIN, with a log line per skipped row. For each row the seed uppercases a final x of the ISBN, maps year 0 to null, computes the normalised fields and writes in batches of 1,000 with bulkWrite updateOne({ isbn }, { $setOnInsert: doc }, { upsert: true }).
+The start-up is split in two idempotent services. The prepare-db service is a one-shot that exits, so every docker compose up runs it again. The seed service stays running and idle after a successful import, and compose leaves an unchanged running container alone, so the seed runs again only after a failed run, a docker compose down, a recreate or rebuild of the container, or docker compose restart seed. The prepare-db service runs before the api and the worker: it creates all the indexes explicitly because Mongoose runs with autoIndex false, and it upserts the librarian by email with $setOnInsert, with the credentials taken from the env variables LIBRARIAN_EMAIL and LIBRARIAN_PASSWORD. It stays blocking and it is fast, because the search queries hint the prefix indexes, which must exist, and the login needs the librarian. The seed service starts after prepare-db and runs in parallel with the api and the worker, so the platform does not wait for the import. The seed streams the CSV with csv-parse, decodes the HTML entities with decodeHTML of the library entities and removes the HTML tags (row 1688 has an encoded italic tag in the title). It skips the ids that are not an ISBN, ex: B00009ANY9, which is an ASIN, with a log line per skipped row. For each row the seed uppercases a final x of the ISBN, maps year 0 to null, computes the normalised fields and writes in batches of 1,000 with bulkWrite updateOne({ isbn }, { $setOnInsert: doc }, { upsert: true }), unordered and four batches at a time, as described in the chapter 6.5.
 
 ## 14. Testing
 
