@@ -3,10 +3,10 @@ import { SESSION_MODEL, sessionSchema } from "#src/modules/auth/session-model";
 import { USER_MODEL, userSchema } from "#src/modules/auth/user-model";
 import { REFERENCE_MODEL, referenceSchema } from "#src/modules/catalogue/reference-model";
 
-const MODEL_SCHEMAS: ReadonlyArray<readonly [string, Schema]> = [
-  [USER_MODEL, userSchema as unknown as Schema],
-  [SESSION_MODEL, sessionSchema as unknown as Schema],
-  [REFERENCE_MODEL, referenceSchema as unknown as Schema],
+const MODEL_SCHEMAS: readonly (readonly [string, Schema])[] = [
+  [USER_MODEL, userSchema],
+  [SESSION_MODEL, sessionSchema],
+  [REFERENCE_MODEL, referenceSchema],
 ];
 
 export function registerModels(connection: Connection): void {

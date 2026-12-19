@@ -30,11 +30,11 @@ describe("registerModels", () => {
     const indexes = await indexesOf("references");
     const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
 
-    expect(byName["isbn_1"]).toMatchObject({ unique: true });
-    expect(byName["titlePrefixes_1_sortKey_1"]).toBeDefined();
-    expect(byName["authorPrefixes_1_sortKey_1"]).toBeDefined();
-    expect(byName["year_1_sortKey_1"]).toBeDefined();
-    expect(byName["waitingCount_1"]).toMatchObject({ partialFilterExpression: { waitingCount: { $gt: 0 } } });
+    expect(byName.isbn_1).toMatchObject({ unique: true });
+    expect(byName.titlePrefixes_1_sortKey_1).toBeDefined();
+    expect(byName.authorPrefixes_1_sortKey_1).toBeDefined();
+    expect(byName.year_1_sortKey_1).toBeDefined();
+    expect(byName.waitingCount_1).toMatchObject({ partialFilterExpression: { waitingCount: { $gt: 0 } } });
   });
 
   it("creates the user email index as unique and partial on string emails", async () => {
@@ -50,8 +50,8 @@ describe("registerModels", () => {
     const indexes = await indexesOf("sessions");
     const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
 
-    expect(byName["tokenHash_1"]).toMatchObject({ unique: true });
-    expect(byName["expiresAt_1"]).toMatchObject({ expireAfterSeconds: 0 });
-    expect(byName["userId_1"]).toBeDefined();
+    expect(byName.tokenHash_1).toMatchObject({ unique: true });
+    expect(byName.expiresAt_1).toMatchObject({ expireAfterSeconds: 0 });
+    expect(byName.userId_1).toBeDefined();
   });
 });
