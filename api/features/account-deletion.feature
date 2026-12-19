@@ -31,6 +31,7 @@ Feature: Account deletion
     Then the deletion is refused with "HAS_COMMITMENTS" and commitments 1
     And the member is unchanged
 
+  @ledger-closure-pending
   Scenario: A positive balance is forfeited
     Given a member with 0 commitments and a balance of "2.50" euros
     When the member deletes the account with the right password

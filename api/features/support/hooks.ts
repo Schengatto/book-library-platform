@@ -1,4 +1,7 @@
-import { AfterAll, Before, BeforeAll } from "@cucumber/cucumber";
+import { After, AfterAll, Before, BeforeAll } from "@cucumber/cucumber";
+import { registerModels } from "#src/shared/db/register-models";
+import { syncAllIndexes } from "#src/shared/db/sync-indexes";
+import { expectLedgerConsistent } from "../../test/support/ledger-check";
 import { getTestConnection, startTestDatabase, stopTestDatabase } from "./test-database";
 
 BeforeAll(async () => {
@@ -6,7 +9,14 @@ BeforeAll(async () => {
 });
 
 Before(async () => {
-  await getTestConnection().dropDatabase();
+  const connection = getTestConnection();
+  await connection.dropDatabase();
+  registerModels(connection);
+  await syncAllIndexes(connection);
+});
+
+After({ tags: "not @ledger-closure-pending" }, async () => {
+  await expectLedgerConsistent(getTestConnection());
 });
 
 AfterAll(async () => {
