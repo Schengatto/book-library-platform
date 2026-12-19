@@ -26,6 +26,10 @@ function findStartLine(endLine: number, raw: string): number {
   return endLine - lineBreaksInside;
 }
 
+function isBlankRecord(raw: string | undefined): boolean {
+  return (raw ?? "").trim() === "";
+}
+
 function toEntry(item: ParsedRecord | SkippedRecord): CsvEntry {
   if ("skipped" in item) {
     return { kind: "malformed", ...item.skipped };
@@ -41,6 +45,9 @@ export async function* readCsvEntries(path: string): AsyncGenerator<CsvEntry> {
     raw: true,
     skip_records_with_error: true,
     on_skip: (error, raw) => {
+      if (isBlankRecord(raw)) {
+        return undefined;
+      }
       const endLine = typeof error?.lines === "number" ? error.lines : 0;
       const startLine = findStartLine(endLine, raw ?? "");
       const message = error?.message ?? "Unreadable record";

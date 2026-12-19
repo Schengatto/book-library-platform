@@ -34,8 +34,13 @@ function addCounts(summary: ImportSummary, counts: WriteCounts): void {
 }
 
 function recordWriteFailures(error: mongo.MongoBulkWriteError, writes: PendingWrite[], summary: ImportSummary, anomalies: AnomalyRecorder): void {
-  for (const writeError of [error.writeErrors].flat()) {
-    const { rowId, line, isbn } = writes[writeError.index]?.origin ?? { rowId: null, line: 0, isbn: "" };
+  const failuresByIndex = new Map([error.writeErrors].flat().map((writeError) => [writeError.index, writeError]));
+  for (const [index, { origin }] of writes.entries()) {
+    const writeError = failuresByIndex.get(index);
+    if (!writeError) {
+      continue;
+    }
+    const { rowId, line, isbn } = origin;
     summary.skipped += 1;
     anomalies.record({ kind: "WRITE_FAILED", rowId, line, isbn, detail: `${String(writeError.code)}: ${writeError.errmsg ?? ""}` });
   }

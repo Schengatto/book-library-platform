@@ -38,17 +38,21 @@ describe("readCsvEntries", () => {
 
     expect(entries.map((entry) => entry.kind === "row" && [entry.row.row_id, entry.row.id, entry.line])).toEqual([
       ["0", "A1", 2],
-      false,
       ["1", "B1", 5],
     ]);
   });
 
-  it("reports a blank line as a malformed record at its own line", async () => {
-    const path = await writeCsv("blank.csv", ",id,title,author,publication_year,publisher\n0,A1,T,Au,2000,P\n\n");
+  it("skips blank lines and keeps the real line of the next invalid record", async () => {
+    const path = await writeCsv(
+      "blank.csv",
+      ",id,title,author,publication_year,publisher\n0,A1,T,Au,2000,P\n\n\n1,B1,T\n\n",
+    );
 
     const entries = await readAll(path);
 
-    expect(entries[1]).toMatchObject({ kind: "malformed", line: 3 });
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({ kind: "row", line: 2 });
+    expect(entries[1]).toMatchObject({ kind: "malformed", line: 5 });
   });
 
   it("reports a record with the wrong column count as malformed with its line and goes on", async () => {
