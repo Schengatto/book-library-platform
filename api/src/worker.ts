@@ -1,5 +1,6 @@
 import { loadConfig } from "#src/config/env";
 import { connectMongo } from "#src/shared/db/connect-mongo";
+import { registerModels } from "#src/shared/db/register-models";
 import { createLogger } from "#src/shared/logging/logger";
 import { registerGracefulShutdown } from "#src/shared/process/graceful-shutdown";
 import { BullMqJobQueue } from "#src/shared/queue/bullmq-job-queue";
@@ -11,6 +12,7 @@ async function main(): Promise<void> {
     throw new Error("Invalid configuration: REDIS_URL is required by the worker");
   }
   const connection = await connectMongo(config.mongoUrl);
+  registerModels(connection);
   const queue = new BullMqJobQueue(config.redisUrl, logger);
   await queue.startConsuming();
   logger.info("worker started");
