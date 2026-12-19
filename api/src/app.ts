@@ -50,7 +50,10 @@ export function createApp(dependencies: AppDependencies): Express {
   app.use("/api/v1", authenticate(authService.resolveSession, sessionCookie(appBaseUrl).name), requireSameOrigin(appBaseUrl));
   const authRateLimits = createAuthRateLimits(rateLimits, realClock);
   app.use("/api/v1/auth", authRoutes(authService, passwordResetService, appBaseUrl, authRateLimits));
-  app.use("/api/v1/account", accountRoutes(createAccountsService({ connection, businessClock }), appBaseUrl));
+  app.use(
+    "/api/v1/account",
+    accountRoutes(createAccountsService({ connection, businessClock }), appBaseUrl, authRateLimits),
+  );
   app.use(
     "/api/v1/references",
     createCatalogueRouter({ connection, businessClock, catalogueSearch: createPrefixCatalogueSearch(connection) }),
