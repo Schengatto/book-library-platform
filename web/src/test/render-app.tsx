@@ -1,7 +1,8 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router";
-import { vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { createMemoryRouter, type RouteObject } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { expect, vi } from "vitest";
 import { endSession, type CurrentUser } from "#src/api/auth";
 import { appRoutes } from "#src/app/App";
 import { createQueryClient } from "#src/app/query-client";
@@ -63,4 +64,12 @@ export function renderApp(initialPath: string, routes: RouteObject[] = appRoutes
     </QueryClientProvider>,
   );
   return { ...result, router, queryClient };
+}
+
+export async function expectPlainLogin(router: ReturnType<typeof renderApp>["router"]): Promise<void> {
+  expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
+  await waitFor(() => {
+    expect(router.state.navigation.state).toBe("idle");
+  });
+  expect(`${router.state.location.pathname}${router.state.location.search}`).toBe("/login");
 }
