@@ -1,6 +1,10 @@
 import type { RouteObject } from "react-router";
 import { Layout } from "#src/components/Layout";
+import { AccountPage } from "#src/features/account/AccountPage";
+import { ForgotPasswordPage } from "#src/features/auth/ForgotPasswordPage";
 import { LoginPage } from "#src/features/auth/LoginPage";
+import { ResetPasswordPage } from "#src/features/auth/ResetPasswordPage";
+import { SignUpPage } from "#src/features/auth/SignUpPage";
 import { BookPage } from "#src/features/catalogue/BookPage";
 import { CataloguePage } from "#src/features/catalogue/CataloguePage";
 import { ManageReferencesPage } from "#src/features/manage/ManageReferencesPage";
@@ -13,12 +17,19 @@ export const appRoutes: RouteObject[] = [
     element: <Layout />,
     children: [
       { path: "login", element: <LoginPage /> },
+      { path: "signup", element: <SignUpPage /> },
+      { path: "forgot-password", element: <ForgotPasswordPage /> },
+      { path: "reset-password", element: <ResetPasswordPage /> },
       {
         element: <RequireRole roles={["MEMBER", "LIBRARIAN"]} />,
         children: [
           { index: true, element: <CataloguePage /> },
           { path: "references/:id", element: <BookPage /> },
         ],
+      },
+      {
+        element: <RequireRole roles={["MEMBER"]} />,
+        children: [{ path: "account", element: <AccountPage /> }],
       },
       {
         element: <RequireRole roles={["LIBRARIAN"]} />,

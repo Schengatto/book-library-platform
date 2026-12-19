@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type SubmitEvent } from "react";
-import { Navigate, useSearchParams } from "react-router";
-import { ApiError } from "#src/api/api-error";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { login, startSession, useMe } from "#src/api/auth";
-import { input, pageHeading, primaryButton, roomyCard } from "#src/components/ui-classes";
+import { formErrorMessage } from "#src/components/form-error-message";
+import { input, pageHeading, primaryButton, roomyCard, textButton } from "#src/components/ui-classes";
 import { safeReturnPath } from "./return-path";
 
 export function LoginPage() {
@@ -26,7 +26,7 @@ export function LoginPage() {
     try {
       await startSession(queryClient, await login({ email, password }));
     } catch (error) {
-      setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong");
+      setErrorMessage(formErrorMessage(error));
       setSubmitting(false);
     }
   }
@@ -70,6 +70,14 @@ export function LoginPage() {
           Log in
         </button>
       </form>
+      <div className="flex justify-between text-sm">
+        <Link to="/signup" className={textButton}>
+          Create an account
+        </Link>
+        <Link to="/forgot-password" className={textButton}>
+          Forgot password?
+        </Link>
+      </div>
     </section>
   );
 }

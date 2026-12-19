@@ -86,6 +86,7 @@ The brief leaves several rules open. The table lists each choice made to close t
 | 39 | Emails | Up to 8 attempts with growing delays, then marked failed. | "Retry sends that fail" needs a limit. | [9.2](docs/functional-design.md#92-delivery-rules) |
 | 40 | Emails | An email not yet sent when the member deletes the account is dropped. | The address is erased with the account. | [9.2](docs/functional-design.md#92-delivery-rules) |
 | 41 | Time travel | A development-only switch moves the business clock, so a reviewer can see hold expiry, reminders, late fees and purchase. It is disabled by default and sessions, reset links and expiring records keep the real time. | Waiting 48 hours or 100 days is not possible during a review. | [Technical design 7](docs/technical-design.md#7-time) |
+| 42 | Forgot password | When the request is rate limited, the screen says "Too many attempts, retry later" instead of the usual neutral message. | The limits count requests per network address and per typed email, whether the account exists or not, so the message reveals nothing about the account, and the member knows that no email is on its way. | [10.2](docs/functional-design.md#102-s1-login-s2-sign-up-s3-forgot-password-s4-reset-password) |
 
 ## Design decisions
 

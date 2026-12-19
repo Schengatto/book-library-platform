@@ -58,6 +58,14 @@ describe("LoginPage", () => {
     });
   });
 
+  it("links to the sign-up and the forgot password screens", async () => {
+    stubApi(sessionOf(null));
+    renderApp("/login");
+
+    expect(await screen.findByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+  });
+
   it("redirects away from the login page when a session already exists", async () => {
     stubApi({ ...sessionOf(MEMBER), "GET /health": () => Response.json({ status: "ok" }) });
     const { router } = renderApp("/login");
