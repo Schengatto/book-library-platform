@@ -1,19 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { App } from "#src/app/App";
-
-function renderApp() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/"]}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
+import { MEMBER, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 
 describe("CataloguePage", () => {
   afterEach(() => {
@@ -21,25 +8,22 @@ describe("CataloguePage", () => {
   });
 
   it("shows the heading and the API online status when health answers ok", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json({ status: "ok" }))));
+    stubApi({ ...sessionOf(MEMBER), "GET /health": () => Response.json({ status: "ok" }) });
 
-    renderApp();
+    renderApp("/");
 
-    expect(screen.getByRole("heading", { name: "Catalogue" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Catalogue" })).toBeInTheDocument();
     expect(await screen.findByText("API online")).toBeInTheDocument();
   });
 
   it("shows API unavailable when the gateway answers 502 HTML", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() =>
-        Promise.resolve(
-          new Response("<html>Bad Gateway</html>", { status: 502, headers: { "Content-Type": "text/html" } }),
-        ),
-      ),
-    );
+    stubApi({
+      ...sessionOf(MEMBER),
+      "GET /health": () =>
+        new Response("<html>Bad Gateway</html>", { status: 502, headers: { "Content-Type": "text/html" } }),
+    });
 
-    renderApp();
+    renderApp("/");
 
     expect(await screen.findByText("API unavailable")).toBeInTheDocument();
   });

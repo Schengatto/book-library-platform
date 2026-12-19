@@ -41,6 +41,24 @@ describe("apiRequest", () => {
     expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
   });
 
+  it("sends a JSON content type on a state-changing request without a body", async () => {
+    const fetchMock = stubFetch(() => new Response(null, { status: 204 }));
+
+    await apiRequest("/things/1", { method: "DELETE" });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+  });
+
+  it("does not send a content type on a GET without a body", async () => {
+    const fetchMock = stubFetch(() => Response.json({}));
+
+    await apiRequest("/things");
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new Headers(init.headers).has("Content-Type")).toBe(false);
+  });
+
   it("maps an error envelope to an ApiError", async () => {
     stubFetch(() =>
       Response.json({ error: { code: "NO_COPY_AVAILABLE", message: "m", details: {} } }, { status: 409 }),
