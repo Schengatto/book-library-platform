@@ -812,18 +812,18 @@ The README carries the full reference with request and response examples.
 
 ## 12. Front-end
 
-The server state lives in TanStack Query only, where a mutation invalidates exactly the keys it affects, so a hold invalidates reference, borrowings and me. For the search as you type the filters live in the URL and a 250 ms debounce feeds useInfiniteQuery, with the option placeholderData: keepPreviousData that avoids flicker. TanStack passes an AbortSignal to fetch, so an older request is cancelled and can never overwrite a newer result.
+The server state lives in TanStack Query only, where a mutation invalidates exactly the keys it affects, so a hold invalidates the reference detail, borrowings and me. For the search as you type the filters live in the URL and a 250 ms debounce feeds useInfiniteQuery, with the option placeholderData: keepPreviousData that avoids flicker. TanStack passes an AbortSignal to fetch, so an older request is cancelled and can never overwrite a newer result.
 
 The session is loaded at start by the key me and the routes are guarded by role, while a 401 anywhere clears the cache and routes to login. For the business errors the API code maps to a message next to the action, and a 409 refetches the affected queries, so the page shows the real state after a race.
 
 The late fees are shown as they build up, since My loans shows the fees already posted (same numbers as the wallet) and refetches every minute while open. The Join waitlist button says that a hold will be placed automatically, with the €3 charge, when a copy comes back, while in the wallet the late fees are grouped per loan with the number of days, so 100 rows of €0.20 stay readable. At the desk a return on a purchased loan shows the purchased message instead of a generic error.
 
-The styling uses Tailwind utility classes, with no component library. The query keys are the following:
+The styling uses Tailwind utility classes, with no component library. The query keys are the following, where the shared prefix ["references"] is what a mutation or a 409 invalidates, so the searches and the details refetch together:
 
 ```
 ["me"]
-["references", filters]
-["reference", id]
+["references", "search", filters]
+["references", "detail", id]
 ["borrowings"]
 ["wallet"]
 ["desk", query]
