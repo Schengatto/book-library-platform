@@ -9,6 +9,8 @@ export class LibraryWorld extends World {
   readonly clock = new FakeClock(new Date("2027-01-01T00:00:00Z"));
   readonly connection: Connection = getTestConnection();
   foundTitles: string[] = [];
+  referenceId = "";
+  lastError: unknown = null;
 }
 
 setDefaultTimeout(startupTimeoutMs);
