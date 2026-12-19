@@ -62,4 +62,21 @@ describe("registerModels", () => {
     expect(byName.expiresAt_1).toMatchObject({ expireAfterSeconds: 0 });
     expect(byName.userId_1).toBeDefined();
   });
+
+  it("creates the password reset indexes with a TTL on expiresAt", async () => {
+    const indexes = await indexesOf("passwordResets");
+    const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
+
+    expect(byName.tokenHash_1).toMatchObject({ unique: true });
+    expect(byName.expiresAt_1).toMatchObject({ expireAfterSeconds: 0 });
+    expect(byName.userId_1).toMatchObject({ unique: true });
+  });
+
+  it("creates the email outbox indexes", async () => {
+    const indexes = await indexesOf("emailOutbox");
+    const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
+
+    expect(byName.eventKey_1).toMatchObject({ unique: true });
+    expect(byName.status_1_enqueuedAt_1).toBeDefined();
+  });
 });

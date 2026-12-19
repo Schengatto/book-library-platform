@@ -1,11 +1,21 @@
 import { parse } from "cookie";
 import { Router } from "express";
 import { AppError } from "#src/shared/errors/app-error";
-import { loginBodySchema, signUpBodySchema } from "./schemas";
+import type { PasswordResetService } from "./password-reset-service";
+import {
+  loginBodySchema,
+  passwordResetConfirmBodySchema,
+  passwordResetRequestBodySchema,
+  signUpBodySchema,
+} from "./schemas";
 import type { AuthService } from "./service";
 import { sessionClearCookie, sessionCookie, sessionSetCookie } from "./session-cookie";
 
-export function authRoutes(authService: AuthService, appBaseUrl: string): Router {
+export function authRoutes(
+  authService: AuthService,
+  passwordResetService: PasswordResetService,
+  appBaseUrl: string,
+): Router {
   const router = Router();
   const { name: cookieName } = sessionCookie(appBaseUrl);
 
@@ -29,6 +39,18 @@ export function authRoutes(authService: AuthService, appBaseUrl: string): Router
       await authService.logout(token);
     }
     response.setHeader("Set-Cookie", sessionClearCookie(appBaseUrl));
+    response.status(204).end();
+  });
+
+  router.post("/password-reset/request", async (request, response) => {
+    const { email } = passwordResetRequestBodySchema.parse(request.body);
+    await passwordResetService.requestPasswordReset(email);
+    response.status(202).json({});
+  });
+
+  router.post("/password-reset/confirm", async (request, response) => {
+    const { token, password } = passwordResetConfirmBodySchema.parse(request.body);
+    await passwordResetService.confirmPasswordReset(token, password);
     response.status(204).end();
   });
 

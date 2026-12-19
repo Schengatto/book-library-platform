@@ -3,6 +3,7 @@ import helmet from "helmet";
 import type { Connection } from "mongoose";
 import { pinoHttp } from "pino-http";
 import { authRoutes } from "#src/modules/auth/routes";
+import { createPasswordResetService } from "#src/modules/auth/password-reset-service";
 import { createAuthService } from "#src/modules/auth/service";
 import { sessionCookie } from "#src/modules/auth/session-cookie";
 import { createCatalogueRouter } from "#src/modules/catalogue/routes";
@@ -28,6 +29,7 @@ export interface AppDependencies {
 export function createApp(dependencies: AppDependencies): Express {
   const { connection, logger, businessClock, realClock, appBaseUrl, trustProxyHops = 1 } = dependencies;
   const authService = createAuthService({ connection, realClock });
+  const passwordResetService = createPasswordResetService({ connection, realClock, appBaseUrl, logger });
   const app = express();
   app.set("trust proxy", trustProxyHops);
   app.use(helmet());
@@ -41,7 +43,7 @@ export function createApp(dependencies: AppDependencies): Express {
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1", healthRoutes(connection));
   app.use("/api/v1", authenticate(authService.resolveSession, sessionCookie(appBaseUrl).name), requireSameOrigin(appBaseUrl));
-  app.use("/api/v1/auth", authRoutes(authService, appBaseUrl));
+  app.use("/api/v1/auth", authRoutes(authService, passwordResetService, appBaseUrl));
   app.use(
     "/api/v1/references",
     createCatalogueRouter({ connection, businessClock, catalogueSearch: createPrefixCatalogueSearch(connection) }),
