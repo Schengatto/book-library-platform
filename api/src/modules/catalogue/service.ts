@@ -6,12 +6,21 @@ import { deriveSearchFields } from "./search-fields";
 import { isDuplicateKeyError } from "#src/shared/db/duplicate-key";
 import { decodeCursor } from "./search/cursor";
 import type { CatalogueSearch, SearchPage } from "./search/search-types";
+import type { ViewerStatus, ViewerStatusLookup } from "./viewer-status";
+import type { CurrentUser } from "#src/shared/http/current-user";
+import { isObjectIdString } from "#src/shared/db/object-id";
 
-const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i;
+export interface CatalogueServiceOptions {
+  repository: CatalogueRepository;
+  catalogueSearch: CatalogueSearch;
+  viewerStatusLookup: ViewerStatusLookup;
+}
+
+export type ReferenceDetail = ReferenceView & ViewerStatus;
 
 export interface CatalogueService {
   searchReferences(query: SearchQuery): Promise<SearchPage>;
-  getReference(id: string): Promise<ReferenceView>;
+  getReference(id: string, viewer: CurrentUser): Promise<ReferenceDetail>;
   addReference(input: CreateReferenceInput): Promise<ReferenceView>;
   editReference(id: string, changes: EditReferenceInput): Promise<ReferenceView>;
   deleteReference(id: string): Promise<void>;
@@ -21,9 +30,13 @@ function notFound(): AppError {
   return new AppError("NOT_FOUND", 404, "Reference not found");
 }
 
-export function createCatalogueService(repository: CatalogueRepository, catalogueSearch: CatalogueSearch): CatalogueService {
+export function createCatalogueService({
+  repository,
+  catalogueSearch,
+  viewerStatusLookup,
+}: CatalogueServiceOptions): CatalogueService {
   const findStored = async (id: string): Promise<StoredReference | null> =>
-    OBJECT_ID_PATTERN.test(id) ? repository.findById(id) : null;
+    isObjectIdString(id) ? repository.findById(id) : null;
 
   const requireStored = async (id: string): Promise<StoredReference> => {
     const stored = await findStored(id);
@@ -68,8 +81,9 @@ export function createCatalogueService(repository: CatalogueRepository, catalogu
     searchReferences({ cursor, ...filters }) {
       return catalogueSearch.search(filters, cursor === undefined ? null : decodeCursor(cursor));
     },
-    async getReference(id) {
-      return toReferenceView(await requireStored(id));
+    async getReference(id, viewer) {
+      const stored = await requireStored(id);
+      return { ...toReferenceView(stored), ...(await viewerStatusLookup.findViewerStatus(viewer, id)) };
     },
     async addReference(input) {
       const reference = {
@@ -90,7 +104,7 @@ export function createCatalogueService(repository: CatalogueRepository, catalogu
       }
     },
     async editReference(id, changes) {
-      if (!OBJECT_ID_PATTERN.test(id)) {
+      if (!isObjectIdString(id)) {
         throw notFound();
       }
       const searchFields = await searchFieldsOfChanges(id, changes);
@@ -100,7 +114,7 @@ export function createCatalogueService(repository: CatalogueRepository, catalogu
       return toReferenceView(await requireStored(id));
     },
     async deleteReference(id) {
-      if (!OBJECT_ID_PATTERN.test(id)) {
+      if (!isObjectIdString(id)) {
         throw notFound();
       }
       if (!(await repository.deleteUnusedById(id))) {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
@@ -9,7 +10,8 @@ import { connectMongo } from "#src/shared/db/connect-mongo";
 import { registerModels } from "#src/shared/db/register-models";
 import { syncAllIndexes } from "#src/shared/db/sync-indexes";
 import { createLogger } from "#src/shared/logging/logger";
-import { TEST_APP_BASE_URL, loginAs } from "../../support/login-as";
+import { createMemberFixture, createReferenceFixture } from "../../support/circulation-fixtures";
+import { TEST_APP_BASE_URL, loginAs, loginWithEmail } from "../../support/login-as";
 
 const POTTER = { isbn: "0439139600", title: "Harry Potter", author: "J.K. Rowling", year: 2000 };
 
@@ -106,7 +108,37 @@ describe("catalogue read routes", () => {
       copies: 4,
       committed: 1,
       freeCopies: 3,
+      myBorrowing: null,
     });
+  });
+
+  it("shows the active hold of the member as myBorrowing", async () => {
+    const heldReferenceId = await createReferenceFixture(connection);
+    const email = `holder-${randomUUID()}@library.test`;
+    await createMemberFixture(connection, { email, loginable: true });
+    const holderCookie = await loginWithEmail(app, email);
+    const holdResponse = await request(app)
+      .post(`/api/v1/references/${heldReferenceId}/holds`)
+      .set("Origin", TEST_APP_BASE_URL)
+      .set("Content-Type", "application/json")
+      .set("Cookie", holderCookie);
+
+    const response = await request(app).get(`/api/v1/references/${heldReferenceId}`).set("Cookie", holderCookie);
+
+    expect(response.body.myBorrowing).toEqual({
+      id: holdResponse.body.id,
+      status: "HELD",
+      holdExpiresAt: "2027-03-03T10:00:00.000Z",
+      dueDate: null,
+    });
+  });
+
+  it("answers myBorrowing null to a librarian", async () => {
+    const librarianCookie = await loginAs(app, connection, "LIBRARIAN");
+
+    const response = await request(app).get(`/api/v1/references/${potterId}`).set("Cookie", librarianCookie);
+
+    expect(response.body.myBorrowing).toBeNull();
   });
 
   it.each([["abc"], ["507f1f77bcf86cd799439011"], ["123456789012"]])("answers 404 for the id %s", async (id) => {

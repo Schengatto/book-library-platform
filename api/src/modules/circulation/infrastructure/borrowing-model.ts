@@ -30,6 +30,8 @@ export interface BorrowingRecord {
   overdueQueued: boolean;
 }
 
+export type StoredBorrowing = BorrowingRecord & { _id: Types.ObjectId };
+
 const borrowingDefinition = {
   memberId: { type: Schema.Types.ObjectId, required: true },
   referenceId: { type: Schema.Types.ObjectId, required: true },

@@ -21,8 +21,7 @@ export async function createUserWithPassword(
   return { id: user._id.toString(), email };
 }
 
-export async function loginAs(app: Express, connection: Connection, role: Role): Promise<string> {
-  const { email } = await createUserWithPassword(connection, role);
+export async function loginWithEmail(app: Express, email: string): Promise<string> {
   const response = await request(app)
     .post("/api/v1/auth/login")
     .set("Origin", TEST_APP_BASE_URL)
@@ -34,4 +33,9 @@ export async function loginAs(app: Express, connection: Connection, role: Role):
     throw new Error(`Login failed with status ${String(response.status)}`);
   }
   return cookiePair;
+}
+
+export async function loginAs(app: Express, connection: Connection, role: Role): Promise<string> {
+  const { email } = await createUserWithPassword(connection, role);
+  return loginWithEmail(app, email);
 }
