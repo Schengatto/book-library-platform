@@ -16,6 +16,8 @@ export interface CreateReferenceBody extends ReferenceBody {
   isbn: string;
 }
 
+const CONFLICT_STATUS = 409;
+
 type ReferenceMutation<TVariables, TResult> = UseMutationResult<TResult, ApiError, TVariables>;
 
 function useReferenceMutation<TVariables, TResult>(
@@ -25,6 +27,8 @@ function useReferenceMutation<TVariables, TResult>(
   return useMutation<TResult, ApiError, TVariables>({
     mutationFn,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: referencesKeys.all }),
+    onError: (error) =>
+      error.status === CONFLICT_STATUS ? queryClient.invalidateQueries({ queryKey: referencesKeys.all }) : undefined,
   });
 }
 

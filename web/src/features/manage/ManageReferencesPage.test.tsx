@@ -91,4 +91,39 @@ describe("ManageReferencesPage", () => {
     const deleteCall = fetchMock.mock.calls.find(([, init]) => init?.method === "DELETE");
     expect(new Headers(deleteCall?.[1]?.headers).get("Content-Type")).toBe("application/json");
   });
+
+  it("refetches the list after a 409 so the page shows the real state", async () => {
+    let listCalls = 0;
+    stubLibrarian({
+      "GET /references": () => {
+        listCalls += 1;
+        return Response.json({ items: [CLARA], nextCursor: null });
+      },
+      "DELETE /references/5": () => errorResponse(409, "REFERENCE_IN_USE", "Reference has copies on hold or on loan"),
+    });
+    renderApp("/manage/references?title=clara");
+
+    const dialog = await openDeleteDialog();
+    const callsBeforeDelete = listCalls;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm delete" }));
+
+    await within(dialog).findByRole("alert");
+    await waitFor(() => {
+      expect(listCalls).toBeGreaterThan(callsBeforeDelete);
+    });
+  });
+
+  it("goes back from a book to the manage list with the search kept", async () => {
+    stubLibrarian({
+      "GET /references/5": () => Response.json({ ...CLARA, publisher: "Vintage", retailPriceCents: 1500, committed: 2 }),
+    });
+    const { router } = renderApp("/manage/references?title=clara");
+
+    fireEvent.click(await screen.findByRole("link", { name: CLARA.title }));
+    fireEvent.click(await screen.findByRole("link", { name: "Back to results" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname + router.state.location.search).toBe("/manage/references?title=clara");
+    });
+  });
 });
