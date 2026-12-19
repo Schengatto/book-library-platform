@@ -431,13 +431,21 @@ At 100M documents any query that scans documents is too slow, like an unanchored
 
 ### 6.2 Prefix keys
 
-At write time each title and author is normalised (NFKD, accents removed, lowercase, punctuation to spaces) and split into words. The stop-words are removed (the, of, and, a, an, de, la, le, les, der, die, het and a few more per language). For every remaining word every prefix from 2 to 10 characters is stored in titlePrefixes or authorPrefixes, like in the next example:
+At write time each title and author is normalised (NFKD, accents removed, lowercase, punctuation to spaces) and split into words. The stop-words are removed and the list is fixed, so that the seed, the search and the tests behave the same way. The list is the following:
+
+- English: the, of, and, an, to, in, on, for, at, by, with, from
+- French: de, du, des, la, le, les, et, un, une
+- German: der, die, das, den, dem, und, ein, eine
+- Dutch: het, een, en, van
+- Italian and Spanish: il, lo, gli, el, los, las, di, del
+
+The words of one letter are already ignored by the rule of 2 characters, so they are not in the list. For every remaining word every prefix from 2 to 10 characters is stored in titlePrefixes or authorPrefixes, like in the next example:
 
 ```
 "The Harry Potter" -> ["ha","har","harr","harry","po","pot","pott","potte","potter"]
 ```
 
-The query removes the same stop-words, except the last word while it is still being typed, because "the" can be the start of "theory". Removing them makes the index smaller and the worst case better, because the most common words are also the least selective, and if no word remains the API answers with the error REFINE_SEARCH, unless a year range is given. A typed prefix becomes an equality match on a multikey index and equality keeps the index order of the next field, which is used by the following indexes:
+The query removes the same stop-words from every word, the last typed one included, as the functional design says (6.3), so a search made only of stop-words is an empty filter. The cost is that "theory" starts to filter at "theo" and not at "the", while the gain is that the results never disappear while the member is typing "lord of the". Removing them makes the index smaller and the worst case better, because the most common words are also the least selective, and if no word remains the API answers with the error REFINE_SEARCH, unless a year range is given. A typed prefix becomes an equality match on a multikey index and equality keeps the index order of the next field, which is used by the following indexes:
 
 | Index | Serves |
 |---|---|
@@ -638,6 +646,16 @@ Section 5 names the errors of each step (LIMIT_REACHED, BALANCE_TOO_LOW, NO_COPY
 - LOAN_PURCHASED: return of a loan already purchased by late fees (8.2)
 - COPY_AVAILABLE: join of a waitlist while a copy is free (5.5)
 
+The catalogue and the login core add the following codes, each one with its status:
+
+- REFINE_SEARCH (422): no usable word and no year range, or the query hit maxTimeMS (6.4)
+- ISBN_TAKEN (409): add of a reference with an ISBN already present, with details { field: "isbn" }
+- COPIES_BELOW_COMMITTED (409): copies lowered below the active holds and loans, with details { field: "copies", committed }
+- REFERENCE_IN_USE (409): delete of a reference with committed greater than 0
+- UNAUTHENTICATED (401): no valid session
+- INVALID_CREDENTIALS (401): wrong email or password
+- FORBIDDEN (403): wrong role, or Origin not matching on a state-changing request
+
 The README carries the full reference with request and response examples.
 
 ## 12. Front-end
@@ -699,8 +717,8 @@ The work is split in vertical slices, each one usable end to end with its screen
 | Epic | Slice |
 |---|---|
 | E1 | Scaffolding, CI and AI setup: workspaces, Docker Compose (replica set, Redis, Mailpit), API and web skeletons, local agent setup |
-| E2 | Catalogue, seed and search with its screen |
-| E3 | Accounts and auth screens |
+| E2 | Catalogue, seed and search with its screen, plus the login core: login, logout, me, roles and the screen S1 |
+| E3 | Sign-up, password reset, account deletion and rate limits, with the screens S2, S3, S4 and S9 |
 | E4 | Holds, loans and desk, with their screens |
 | E5 | Wallet, top-up and late fees, with their screens |
 | E6 | Waitlist |
