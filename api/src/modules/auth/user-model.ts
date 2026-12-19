@@ -1,0 +1,29 @@
+import { Schema } from "mongoose";
+
+export const USER_MODEL = "User";
+
+export type Role = "MEMBER" | "LIBRARIAN";
+
+export type UserRecord = {
+  role: Role;
+  email: string | null;
+  passwordHash: string | null;
+  balanceCents: number;
+  commitments: number;
+  deletedAt: Date | null;
+  createdAt: Date;
+};
+
+export const userSchema = new Schema<UserRecord>(
+  {
+    role: { type: String, enum: ["MEMBER", "LIBRARIAN"], required: true },
+    email: { type: String, default: null },
+    passwordHash: { type: String, default: null },
+    balanceCents: { type: Number, default: 0 },
+    commitments: { type: Number, default: 0 },
+    deletedAt: { type: Date, default: null },
+  },
+  { autoIndex: false, timestamps: { createdAt: true, updatedAt: false } },
+);
+
+userSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: "string" } } });
