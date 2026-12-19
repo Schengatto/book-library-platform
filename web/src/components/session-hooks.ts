@@ -6,8 +6,8 @@ export function useCloseSession(): () => void {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   return () => {
-    void navigate("/login", { replace: true });
     endSession(queryClient);
+    void navigate("/login", { replace: true, flushSync: true });
   };
 }
 

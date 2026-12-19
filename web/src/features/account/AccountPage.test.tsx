@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LIBRARIAN, MEMBER, errorResponse, renderApp, sessionOf, stubApi } from "#src/test/render-app";
+import { LIBRARIAN, MEMBER, errorResponse, expectPlainLogin, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 
 async function openDeleteDialog(): Promise<HTMLElement> {
   fireEvent.click(await screen.findByRole("button", { name: "Delete account" }));
@@ -81,9 +81,7 @@ describe("AccountPage", () => {
 
     fireEvent.click(await within(screen.getByRole("main")).findByRole("button", { name: "Log out" }));
 
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/login");
-    });
+    await expectPlainLogin(router);
   });
 
   it("stays on the dialog without logging out on WRONG_PASSWORD", async () => {
@@ -112,9 +110,7 @@ describe("AccountPage", () => {
 
     confirmDeletion(await openDeleteDialog(), "my-password");
 
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/login");
-    });
+    await expectPlainLogin(router);
     expect(queryClient.getQueryData(["me"])).toBeNull();
     expect(queryClient.getQueryCache().getAll().every((query) => query.queryKey[0] === "me")).toBe(true);
     const deleteCall = fetchMock.mock.calls.find(([, init]) => init?.method === "DELETE");
