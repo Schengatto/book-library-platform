@@ -1,5 +1,5 @@
 import { serialize } from "cookie";
-import { ABSOLUTE_LIMIT_MS } from "./session-lifetime";
+import { MAX_SESSION_AGE_MS } from "./session-lifetime";
 
 export interface SessionCookie {
   name: "__Host-sid" | "sid";
@@ -17,7 +17,7 @@ function cookieHeader(appBaseUrl: string, value: string, maxAgeSeconds: number):
 }
 
 export function sessionSetCookie(appBaseUrl: string, token: string): string {
-  return cookieHeader(appBaseUrl, token, ABSOLUTE_LIMIT_MS / 1000);
+  return cookieHeader(appBaseUrl, token, MAX_SESSION_AGE_MS / 1000);
 }
 
 export function sessionClearCookie(appBaseUrl: string): string {

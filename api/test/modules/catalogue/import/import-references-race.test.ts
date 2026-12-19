@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import type { CsvRow } from "#src/modules/catalogue/import/csv-row";
-import { BATCH_SIZE, importReferences } from "#src/modules/catalogue/import/import-references";
+import { REFERENCES_PER_BULK_WRITE, importReferences } from "#src/modules/catalogue/import/import-references";
 import { REFERENCE_MODEL } from "#src/modules/catalogue/reference-model";
 import { connectMongo } from "#src/shared/db/connect-mongo";
 import { registerModels } from "#src/shared/db/register-models";
@@ -12,7 +12,7 @@ import { createImportContext, csvRow, entriesOf, isbn13 } from "../../../support
 const BATCH_COUNT = 4;
 
 function buildRows(): CsvRow[] {
-  return Array.from({ length: BATCH_COUNT * BATCH_SIZE }, (_, index) => csvRow({ id: isbn13(index), title: `Title ${String(index)}` }));
+  return Array.from({ length: BATCH_COUNT * REFERENCES_PER_BULK_WRITE }, (_, index) => csvRow({ id: isbn13(index), title: `Title ${String(index)}` }));
 }
 
 describe("importReferences with the same isbn in concurrent runs", () => {

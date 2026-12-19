@@ -1,7 +1,5 @@
 export const PAGE_SIZE = 20;
-// One row beyond the page tells whether a next page exists.
-export const QUERY_LIMIT = PAGE_SIZE + 1;
-// Query budget; past it the API answers REFINE_SEARCH.
+export const PAGE_SIZE_WITH_LOOKAHEAD = PAGE_SIZE + 1;
 export const MAX_QUERY_TIME_MS = 2000;
 
 export interface SearchFilters {

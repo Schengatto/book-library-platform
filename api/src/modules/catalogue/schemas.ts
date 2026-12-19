@@ -1,11 +1,9 @@
 import { z } from "zod";
 import { normaliseIsbn } from "./isbn";
 
-// Accepted bounds of a reference a librarian adds or edits.
 const MIN_YEAR = 1000;
 const MAX_COPIES = 1000;
 const MAX_RETAIL_PRICE_CENTS = 10_000_000;
-// Values used when a new reference omits copies or price.
 const DEFAULT_COPIES = 4;
 const DEFAULT_RETAIL_PRICE_CENTS = 2000;
 

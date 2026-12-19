@@ -9,7 +9,6 @@ const PASSES = 2;
 const PARALLELISM = 1;
 const TAG_LENGTH = 32;
 const SALT_LENGTH = 16;
-// Head of the stored hash in PHC string format, followed by salt and tag.
 const PHC_PREFIX = `$argon2id$v=19$m=${String(MEMORY_KIBIBYTES)},t=${String(PASSES)},p=${String(PARALLELISM)}$`;
 
 function deriveTag(plain: string, salt: Buffer): Promise<Buffer> {

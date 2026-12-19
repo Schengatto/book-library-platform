@@ -20,10 +20,8 @@ export type MappedRow =
   | { kind: "reference"; reference: NewReference; invalidYearRaw: string | null }
   | { kind: "skipped"; reason: RowRejectionKind; rawIsbn: string };
 
-// The CSV has no copies or price: every imported reference gets 4 copies at €20.00.
-const DEFAULT_COPIES = 4;
-const DEFAULT_RETAIL_PRICE_CENTS = 2000;
-// HTML tags left in some CSV titles and authors, stripped before storing.
+const IMPORTED_REFERENCE_COPIES = 4;
+const IMPORTED_REFERENCE_RETAIL_PRICE_CENTS = 2000;
 const HTML_TAG_PATTERN = /<[^>]*>/g;
 
 function cleanText(raw: string): string {
@@ -57,8 +55,8 @@ export function mapCsvRow(row: CsvRow): MappedRow {
       author,
       publisher: cleanText(row.publisher) || null,
       year,
-      retailPriceCents: DEFAULT_RETAIL_PRICE_CENTS,
-      copies: DEFAULT_COPIES,
+      retailPriceCents: IMPORTED_REFERENCE_RETAIL_PRICE_CENTS,
+      copies: IMPORTED_REFERENCE_COPIES,
       committed: 0,
       waitingCount: 0,
       ...deriveSearchFields({ isbn, title, author }),

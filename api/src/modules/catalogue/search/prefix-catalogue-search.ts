@@ -13,10 +13,8 @@ import {
   type SearchQueryPlan,
 } from "./search-types";
 
-// MongoDB error code of a query that exceeded maxTimeMS.
-const MAX_TIME_EXPIRED_CODE = 50;
-// Projection: only the fields a search result and its cursor need.
-const RESULT_FIELDS = "isbn title author year copies committed sortKey";
+const MONGO_MAX_TIME_EXPIRED_CODE = 50;
+const SEARCH_RESULT_PROJECTION = "isbn title author year copies committed sortKey";
 
 type FoundReference = Pick<ReferenceRecord, "isbn" | "title" | "author" | "year" | "copies" | "committed" | "sortKey"> & {
   _id: Types.ObjectId;
@@ -50,7 +48,7 @@ function toSearchPage(found: FoundReference[], plan: SearchQueryPlan): SearchPag
 }
 
 function isMaxTimeExpired(error: unknown): boolean {
-  return error instanceof mongo.MongoServerError && error.code === MAX_TIME_EXPIRED_CODE;
+  return error instanceof mongo.MongoServerError && error.code === MONGO_MAX_TIME_EXPIRED_CODE;
 }
 
 export function createPrefixCatalogueSearch(connection: Connection): CatalogueSearch {
@@ -65,7 +63,7 @@ export function createPrefixCatalogueSearch(connection: Connection): CatalogueSe
           .sort(plan.sort)
           .limit(plan.limit)
           .maxTimeMS(MAX_QUERY_TIME_MS)
-          .select(RESULT_FIELDS)
+          .select(SEARCH_RESULT_PROJECTION)
           .lean<FoundReference[]>();
         return toSearchPage(found, plan);
       } catch (error) {
