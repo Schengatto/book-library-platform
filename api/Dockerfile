@@ -16,6 +16,7 @@ COPY api/package.json api/package.json
 COPY web/package.json web/package.json
 RUN npm ci --omit=dev -w api && npm cache clean --force
 COPY --from=build /app/api/dist api/dist
+COPY resources/books_sample.csv resources/books_sample.csv
 WORKDIR /app/api
 USER node
 EXPOSE 3000
