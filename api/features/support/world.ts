@@ -10,6 +10,9 @@ export class LibraryWorld extends World {
   readonly connection: Connection = getTestConnection();
   foundTitles: string[] = [];
   referenceId = "";
+  memberId = "";
+  memberCommitments = 0;
+  memberBalanceCents = 0;
   lastError: unknown = null;
 }
 
