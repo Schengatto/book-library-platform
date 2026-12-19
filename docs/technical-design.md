@@ -457,12 +457,12 @@ The sortKey is copied into every prefix entry of the index, so it is kept short,
 
 ### 6.3 Query plan
 
-The most selective typed word, the longest one, is the equality on the multikey index, while the other words become filters checked on each document. The query uses hint on the matching index in order to keep the planner from picking another plan, and the query for title = "harr pot" and author = "rowl" is the following:
+One typed word is the equality that bounds the multikey index, while the other words become filters checked on each document. The planner picks the bounding word among the typed words and it does not always pick the longest one, as the measured plans below show. The query uses hint on the matching index in order to keep the planner from picking another plan, and the query for title = "harr pot" and author = "rowl" is the following:
 
 ```js
 {
   $and: [
-    { titlePrefixes: "harr" },               // longest word: drives the index bounds
+    { titlePrefixes: "harr" },               // word that drives the index bounds
     { titlePrefixes: "pot" },                // filter
     { authorPrefixes: "rowl" }               // filter
   ],
@@ -482,9 +482,9 @@ MongoDB walks titlePrefixes = "harr" in sortKey order, checks the other conditio
 | author only | the author word | 19 | 19 | 19 | 2 |
 | year only | year | 21 | 21 | 21 | 1 |
 | second page of a title word | the title word | 21 | 21 | 21 | 1 |
-| two common title words | the shorter word | 745 | 745 | 21 | 16 |
+| two common title words | the shorter word of the two | 745 | 745 | 21 | 16 |
 
-The index bounds follow the longest word for a single word and for words on different fields, while the assumption of this section does not hold for several words on the same field: with two title words the planner put the bounds on the shorter word, in both orders of the conditions, so for a common word and a less common one it read 745 documents instead of the 21 of the common word alone. The title with author query read 112 documents, above the 105 of five pages, because its longest word matched 112 references and 4 of them had the author. Every other query read at most 47 documents, and none examined more than 745.
+The index bounds follow the word the planner chooses, which is the only word of a single word query and not always the longest one when there are several words on the same field: with the two words "mofinug fito" the planner put the bounds on fito, in both orders of the conditions, and it read 745 documents to return 21 in 16 ms, while with "sobujanehu komal" it put the bounds on komal and read 13 documents. We accept this behaviour of the planner, because every measured query stays far below the limit of 2000 ms of maxTimeMS. The title with author query read 112 documents, above the 105 of five pages, because its longest word matched 112 references and 4 of them had the author. Every other query read at most 47 documents, and none examined more than 745.
 
 The index sizes at 1M references, with the indexes built after the load, are the following, and the projection to 100M is the same number of bytes per reference times 100M:
 
@@ -502,7 +502,7 @@ The same load with the indexes in place before the inserts, which is how a growi
 
 The worst case is several common words that rarely appear together, where the scan reads a lot of documents before finding 21 matches. A per-query maxTimeMS (2 s) bounds it and the API answers with the "refine your search" error.
 
-The load script ran the adversarial query, a long common word plus a rare word, on the 1M references. The planner put the bounds on the rare word and not on the longer common one, so it read 13 documents in 1 ms and returned 1, which is the best case of the two and not the worst. The worst plan the script measured is the one of two common words, where the bounds on the shorter word made the scan read 745 documents in 16 ms to find 21 matches. No measured query came near the limit of 2 s, and the limit stays the only bound of the worst case, because the plan of a query with several words on the same field depends on the planner and not on the order of the words.
+The load script ran the query with a long common word plus a rare word on the 1M references, and it read 13 documents in 1 ms and returned 1, which turned out to be a best case and not the worst one. The worst plan the script measured is the one of two common words on the same field, where the bounds on one of them made the scan read 745 documents in 16 ms to find 21 matches. No measured query came near the limit of 2 s, and the limit stays the only bound of the worst case, because the plan of a query with several words on the same field depends on the planner and not on the order of the words.
 
 The production path is MongoDB Search on the Community Edition (GA since 30th June 2026), where the process mongot syncs the collection through change streams and gives Lucene autocomplete with edgeGram, foldDiacritics, ranking and searchAfter pagination, as a second adapter of CatalogueSearch with the same API. The trade-off is that MongoDB Search is eventually consistent, and for this reason the book page keeps reading the availability from MongoDB, never from the search index. Elasticsearch or OpenSearch make sense only if the organisation already runs one of them, while a compose profile with mongodb-atlas-local, to show the production adapter locally, is a stretch goal and is not in scope.
 
