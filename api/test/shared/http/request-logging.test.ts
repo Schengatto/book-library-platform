@@ -20,6 +20,7 @@ function createAppWithLogSink() {
     businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
     realClock: systemRealClock,
     appBaseUrl: "http://localhost:8080",
+    paymentWebhookSecret: "test-webhook-secret",
   });
   return { app, requestLogLines };
 }

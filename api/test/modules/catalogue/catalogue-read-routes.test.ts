@@ -36,6 +36,7 @@ describe("catalogue read routes", () => {
       businessClock: clock,
       realClock: clock,
       appBaseUrl: TEST_APP_BASE_URL,
+      paymentWebhookSecret: "test-webhook-secret",
     });
     const potter = await connection
       .model(REFERENCE_MODEL)

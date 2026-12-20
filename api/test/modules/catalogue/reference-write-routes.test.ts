@@ -41,6 +41,7 @@ describe("catalogue write routes", () => {
       businessClock: clock,
       realClock: clock,
       appBaseUrl: TEST_APP_BASE_URL,
+      paymentWebhookSecret: "test-webhook-secret",
     });
     librarianCookie = await loginAs(app, connection, "LIBRARIAN");
     memberCookie = await loginAs(app, connection, "MEMBER");

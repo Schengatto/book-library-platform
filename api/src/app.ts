@@ -20,6 +20,12 @@ import { createViewerStatusLookup } from "#src/modules/circulation/application/v
 import { createDeskRoutes } from "#src/modules/circulation/http/desk-routes";
 import { createHoldRoutes } from "#src/modules/circulation/http/hold-routes";
 import { createMemberBorrowingRoutes } from "#src/modules/circulation/http/member-borrowing-routes";
+import { createConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
+import { createCreateTopUp } from "#src/modules/wallet/application/create-top-up";
+import { createPayWithMockProvider } from "#src/modules/wallet/application/mock-provider";
+import { createMockProviderRoutes } from "#src/modules/wallet/http/mock-provider-routes";
+import { createPaymentCallbackRoutes } from "#src/modules/wallet/http/payment-callback-routes";
+import { createTopUpRoutes } from "#src/modules/wallet/http/top-up-routes";
 import { createPrefixCatalogueSearch } from "#src/modules/catalogue/search/prefix-catalogue-search";
 import type { BusinessClock, RealClock } from "#src/shared/clock/business-clock";
 import { authenticate } from "#src/shared/http/authenticate";
@@ -38,13 +44,29 @@ export interface AppDependencies {
   businessClock: BusinessClock;
   realClock: RealClock;
   appBaseUrl: string;
+  paymentWebhookSecret: string;
   trustProxyHops?: number;
   rateLimits?: RateLimitSettings;
 }
 
 export function createApp(dependencies: AppDependencies): Express {
-  const { connection, logger, businessClock, realClock, appBaseUrl, trustProxyHops = 1, rateLimits = DEFAULT_RATE_LIMITS } =
-    dependencies;
+  const {
+    connection,
+    logger,
+    businessClock,
+    realClock,
+    appBaseUrl,
+    paymentWebhookSecret,
+    trustProxyHops = 1,
+    rateLimits = DEFAULT_RATE_LIMITS,
+  } = dependencies;
+  const confirmPaymentCallback = createConfirmPaymentCallback({
+    connection,
+    businessClock,
+    realClock,
+    logger,
+    paymentWebhookSecret,
+  });
   const authService = createAuthService({ connection, realClock });
   const passwordResetService = createPasswordResetService({ connection, realClock, appBaseUrl, logger });
   const app = express();
@@ -58,6 +80,7 @@ export function createApp(dependencies: AppDependencies): Express {
       autoLogging: { ignore: (request) => request.url === "/api/v1/health" },
     }),
   );
+  app.use("/api/v1/payments/callback", createPaymentCallbackRoutes(confirmPaymentCallback));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1", healthRoutes(connection));
   app.use("/api/v1", authenticate(authService.resolveSession, sessionCookie(appBaseUrl).name), requireSameOrigin(appBaseUrl));
@@ -65,7 +88,7 @@ export function createApp(dependencies: AppDependencies): Express {
   app.use("/api/v1/auth", authRoutes(authService, passwordResetService, appBaseUrl, authRateLimits));
   app.use(
     "/api/v1/account",
-    accountRoutes(createAccountsService({ connection, businessClock }), appBaseUrl, authRateLimits),
+    accountRoutes(createAccountsService({ connection, businessClock, logger }), appBaseUrl, authRateLimits),
   );
   app.use(
     "/api/v1/references",
@@ -92,6 +115,13 @@ export function createApp(dependencies: AppDependencies): Express {
       confirmPickup: createConfirmPickup({ connection, businessClock }),
       recordReturn: createRecordReturn({ connection, businessClock, logger }),
     }),
+  );
+  app.use("/api/v1/me/wallet", createTopUpRoutes(createCreateTopUp({ connection, businessClock })));
+  app.use(
+    "/api/v1/mock-provider",
+    createMockProviderRoutes(
+      createPayWithMockProvider({ connection, realClock, paymentWebhookSecret, confirmPaymentCallback }),
+    ),
   );
   app.use(notFoundHandler);
   app.use(errorHandler(logger));

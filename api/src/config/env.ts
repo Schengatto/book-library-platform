@@ -4,6 +4,8 @@ export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "s
 
 const DEFAULT_APP_BASE_URL = "http://localhost:8080";
 
+const MIN_PAYMENT_WEBHOOK_SECRET_LENGTH = 16;
+
 const envObject = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -13,11 +15,17 @@ const envObject = z.object({
   FEATURE_TIME_TRAVEL: z.enum(["true", "false"]).default("false"),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
   APP_BASE_URL: z.url().optional(),
+  PAYMENT_WEBHOOK_SECRET: z.string().min(MIN_PAYMENT_WEBHOOK_SECRET_LENGTH),
 });
+
+const PLACEHOLDER_PAYMENT_WEBHOOK_SECRET = "change-me";
 
 const envSchema = envObject.superRefine((values, context) => {
   if (values.NODE_ENV === "production" && values.APP_BASE_URL === undefined) {
     context.addIssue({ code: "custom", path: ["APP_BASE_URL"], message: "Required in production" });
+  }
+  if (values.NODE_ENV === "production" && values.PAYMENT_WEBHOOK_SECRET === PLACEHOLDER_PAYMENT_WEBHOOK_SECRET) {
+    context.addIssue({ code: "custom", path: ["PAYMENT_WEBHOOK_SECRET"], message: "Placeholder refused in production" });
   }
 });
 
@@ -30,6 +38,7 @@ export interface AppConfig {
   mongoUrl: string;
   redisUrl?: string;
   featureTimeTravel: boolean;
+  paymentWebhookSecret: string;
 }
 
 export function withoutBlankValues(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -52,5 +61,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     mongoUrl: values.MONGO_URL,
     ...(values.REDIS_URL === undefined ? {} : { redisUrl: values.REDIS_URL }),
     featureTimeTravel: values.FEATURE_TIME_TRAVEL === "true",
+    paymentWebhookSecret: values.PAYMENT_WEBHOOK_SECRET,
   };
 }

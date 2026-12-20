@@ -7,7 +7,7 @@ describe("logger", () => {
     expect(createLogger("warn").level).toBe("warn");
   });
 
-  it("redacts cookies, authorization headers and passwords", () => {
+  it("redacts cookies, authorization and signature headers and passwords", () => {
     const lines: string[] = [];
     const sink = new Writable({
       write(chunk, _encoding, callback) {
@@ -18,13 +18,14 @@ describe("logger", () => {
     const logger = pino({ redact: redactedPaths }, sink);
 
     logger.info({
-      req: { headers: { cookie: "sid=abc", authorization: "Bearer token-value" } },
+      req: { headers: { cookie: "sid=abc", authorization: "Bearer token-value", "x-signature": "signature-value" } },
       user: { password: "hunter2" },
     });
 
     const output = lines.join("");
     expect(output).not.toContain("sid=abc");
     expect(output).not.toContain("token-value");
+    expect(output).not.toContain("signature-value");
     expect(output).not.toContain("hunter2");
   });
 

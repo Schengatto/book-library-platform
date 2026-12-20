@@ -1,7 +1,9 @@
 import { Types, type Connection } from "mongoose";
+import { recordAccountClosure } from "#src/modules/wallet/application/record-account-closure";
 import { verifyPassword } from "#src/modules/auth/password-hasher";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
 import { AppError } from "#src/shared/errors/app-error";
+import type { Logger } from "#src/shared/logging/logger";
 import { createAccountsRepository, type AccountUser } from "./repository";
 
 export interface AccountsService {
@@ -28,8 +30,9 @@ function refusalFor(user: AccountUser | null): AppError {
 export function createAccountsService(dependencies: {
   connection: Connection;
   businessClock: BusinessClock;
+  logger: Logger;
 }): AccountsService {
-  const { connection, businessClock } = dependencies;
+  const { connection, businessClock, logger } = dependencies;
   const repository = createAccountsRepository(connection);
 
   async function deleteAccount(userId: string, password: string): Promise<void> {
@@ -42,10 +45,12 @@ export function createAccountsService(dependencies: {
       throw new AppError("WRONG_PASSWORD", 403, "Wrong password");
     }
     const deleted = await connection.transaction(async (session) => {
-      const memberBefore = await repository.anonymiseDeletableMember(id, businessClock.now(), session);
+      const now = businessClock.now();
+      const memberBefore = await repository.anonymiseDeletableMember(id, now, session);
       if (!memberBefore) {
         return false;
       }
+      await recordAccountClosure({ connection, logger }, session, id, memberBefore.balanceCents, now);
       await repository.deleteSessionsOfUser(id, session);
       await repository.deleteResetsOfUser(id, session);
       return true;

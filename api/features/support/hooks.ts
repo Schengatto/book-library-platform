@@ -15,7 +15,7 @@ Before(async () => {
   await syncAllIndexes(connection);
 });
 
-After({ tags: "not @ledger-closure-pending" }, async () => {
+After(async () => {
   await expectLedgerConsistent(getTestConnection());
 });
 

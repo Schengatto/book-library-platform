@@ -7,7 +7,7 @@ import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledge
 import type { WalletTransactionRecord } from "#src/modules/wallet/infrastructure/wallet-transaction-model";
 import { lateDays } from "#src/shared/brussels-time";
 import { sumCents } from "#src/shared/domain/money";
-import type { LateFeeDependencies } from "./late-fee-dependencies";
+import type { WalletDependencies } from "./wallet-dependencies";
 import { purchaseLoan } from "./purchase-loan";
 
 export interface LateFeeReconciliation {
@@ -18,7 +18,7 @@ export interface LateFeeReconciliation {
 }
 
 export async function reconcileLateFees(
-  dependencies: LateFeeDependencies,
+  dependencies: WalletDependencies,
   session: ClientSession,
   loan: StoredBorrowing,
   now: Date,

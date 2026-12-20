@@ -3,10 +3,10 @@ import { releaseFilter } from "#src/modules/circulation/domain/release-filter";
 import type { StoredBorrowing } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { createReleaseRepository } from "#src/modules/circulation/infrastructure/release-repository";
 import { createLateFeeRepository } from "#src/modules/wallet/infrastructure/late-fee-repository";
-import type { LateFeeDependencies } from "./late-fee-dependencies";
+import type { WalletDependencies } from "./wallet-dependencies";
 
 export async function purchaseLoan(
-  { connection, logger }: LateFeeDependencies,
+  { connection, logger }: WalletDependencies,
   session: ClientSession,
   loan: StoredBorrowing,
   now: Date,

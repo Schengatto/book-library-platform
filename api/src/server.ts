@@ -33,6 +33,7 @@ async function main(): Promise<void> {
     businessClock,
     realClock: systemRealClock,
     appBaseUrl: config.appBaseUrl,
+    paymentWebhookSecret: config.paymentWebhookSecret,
     trustProxyHops: config.trustProxyHops,
   });
   const server = await listen(app, config.port).catch(async (error: unknown) => {

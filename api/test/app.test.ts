@@ -19,6 +19,7 @@ function createTestApp(logLines: string[] = []) {
     businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
     realClock: systemRealClock,
     appBaseUrl: "http://localhost:8080",
+    paymentWebhookSecret: "test-webhook-secret",
   });
 }
 
@@ -34,6 +35,7 @@ describe("createApp", () => {
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
       realClock: systemRealClock,
       appBaseUrl: "http://localhost:8080",
+      paymentWebhookSecret: "test-webhook-secret",
       trustProxyHops: 2,
     });
 

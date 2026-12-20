@@ -7,6 +7,7 @@ import { IMPORT_RUN_MODEL, importRunSchema } from "#src/modules/catalogue/import
 import { REFERENCE_MODEL, referenceSchema } from "#src/modules/catalogue/reference-model";
 import { BORROWING_MODEL, borrowingSchema } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { OUTBOX_MODEL, outboxSchema } from "#src/modules/notifications/outbox-model";
+import { PAYMENT_MODEL, paymentSchema } from "#src/modules/wallet/infrastructure/payment-model";
 import {
   WALLET_TRANSACTION_MODEL,
   walletTransactionSchema,
@@ -22,6 +23,7 @@ const MODEL_SCHEMAS: readonly (readonly [string, Schema])[] = [
   [IMPORT_ANOMALY_MODEL, importAnomalySchema],
   [BORROWING_MODEL, borrowingSchema],
   [WALLET_TRANSACTION_MODEL, walletTransactionSchema],
+  [PAYMENT_MODEL, paymentSchema],
 ];
 
 export function registerModels(connection: Connection): void {
