@@ -1,5 +1,5 @@
 import { lateDays } from "#src/shared/brussels-time";
-import { maxLateDays } from "#src/modules/wallet/domain/late-fees";
+import { chargeableLateDays } from "#src/modules/wallet/domain/late-fees";
 import type { StoredBorrowing } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { toBorrowingView, type BorrowingView } from "#src/modules/circulation/infrastructure/borrowing-view";
 import type { DeskRepository } from "#src/modules/circulation/infrastructure/desk-repository";
@@ -10,8 +10,9 @@ function openLoanLateDays(row: StoredBorrowing, now: Date): number {
   if (row.status !== "ON_LOAN" || row.dueDate === null) {
     return 0;
   }
-  const daysLate = lateDays(row.dueDate, now);
-  return row.retailPriceCents === null ? daysLate : Math.min(daysLate, maxLateDays(row.retailPriceCents));
+  return row.retailPriceCents === null
+    ? lateDays(row.dueDate, now)
+    : chargeableLateDays(row.dueDate, row.retailPriceCents, now);
 }
 
 export async function toDeskRows(

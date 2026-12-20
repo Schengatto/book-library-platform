@@ -2,7 +2,7 @@ import { Types, type Connection } from "mongoose";
 import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
 import { createBorrowingHistory } from "#src/modules/circulation/application/borrowing-history";
 import { BORROWING_MODEL } from "#src/modules/circulation/infrastructure/borrowing-model";
-import { maxLateDays } from "#src/modules/wallet/domain/late-fees";
+import { chargeableLateDays } from "#src/modules/wallet/domain/late-fees";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { insertBorrowingRows, type BorrowingRow } from "../../../support/borrowing-fixtures";
 import { FIXTURE_NOW, createMemberFixture, createReferenceFixture } from "../../../support/circulation-fixtures";
@@ -58,7 +58,7 @@ describe("borrowingHistory", () => {
     expect(page.nextCursor).toBeNull();
   });
 
-  it("counts late days only for open loans and caps them at the days the retail price allows", async () => {
+  it("counts chargeable late days only for open loans", async () => {
     const retailPriceCents = 100;
     const member = await createMemberFixture(connection);
     const returnedReference = await createReferenceFixture(connection);
@@ -78,7 +78,7 @@ describe("borrowingHistory", () => {
     const page = await history();
 
     expect(page.items.map(({ status, lateDays }) => [status, lateDays])).toEqual([
-      ["ON_LOAN", maxLateDays(retailPriceCents)],
+      ["ON_LOAN", chargeableLateDays("2020-01-01", retailPriceCents, FIXTURE_NOW)],
       ["RETURNED", 0],
     ]);
   });

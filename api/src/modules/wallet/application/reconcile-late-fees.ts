@@ -1,11 +1,10 @@
 import type { ClientSession } from "mongoose";
 import type { StoredBorrowing } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { lateFeeKey } from "#src/modules/wallet/domain/idempotency-keys";
-import { lateFeeEntries, maxLateDays } from "#src/modules/wallet/domain/late-fees";
+import { chargeableLateDays, lateFeeEntries } from "#src/modules/wallet/domain/late-fees";
 import { createLateFeeRepository } from "#src/modules/wallet/infrastructure/late-fee-repository";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
 import type { WalletTransactionRecord } from "#src/modules/wallet/infrastructure/wallet-transaction-model";
-import { lateDays } from "#src/shared/brussels-time";
 import { sumCents } from "#src/shared/domain/money";
 import type { WalletDependencies } from "./wallet-dependencies";
 import { purchaseLoan } from "./purchase-loan";
@@ -32,7 +31,7 @@ export async function reconcileLateFees(
   if (loan.status !== "ON_LOAN" || dueDate === null || retailPriceCents === null) {
     return unchanged;
   }
-  const days = Math.min(lateDays(dueDate, now), maxLateDays(retailPriceCents));
+  const days = chargeableLateDays(dueDate, retailPriceCents, now);
   if (days <= loan.lateDaysPosted) {
     return unchanged;
   }
