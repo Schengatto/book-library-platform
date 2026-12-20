@@ -4,12 +4,14 @@ import { Types } from "mongoose";
 import { USER_MODEL } from "#src/modules/auth/user-model";
 import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
 import { createJoinWaitlist } from "#src/modules/circulation/application/join-waitlist";
+import { createSweepWaitlist } from "#src/modules/circulation/application/sweep-waitlist";
 import { holdExpiry } from "#src/modules/circulation/domain/loan-dates";
 import { BORROWING_MODEL, type BorrowingRecord } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { WAITLIST_MODEL, type WaitlistEntryRecord } from "#src/modules/circulation/infrastructure/waitlist-model";
 import { createWaitlistReads } from "#src/modules/circulation/infrastructure/waitlist-reads";
 import { OUTBOX_MODEL, type OutboxRecord } from "#src/modules/notifications/outbox-model";
 import { AppError } from "#src/shared/errors/app-error";
+import { createLogger } from "#src/shared/logging/logger";
 import { memberIdOf } from "../support/member-id";
 import type { LibraryWorld } from "../support/world";
 
@@ -41,6 +43,10 @@ When("{string} joins the waitlist", async function (this: LibraryWorld, name: st
   } catch (error) {
     this.lastError = error;
   }
+});
+
+When("the waitlist sweep runs", async function (this: LibraryWorld) {
+  await createSweepWaitlist({ connection: this.connection, businessClock: this.clock, logger: createLogger("silent") })();
 });
 
 Then("the join is accepted", function (this: LibraryWorld) {

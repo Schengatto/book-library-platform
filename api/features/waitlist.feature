@@ -34,6 +34,15 @@ Feature: Waitlist
     Then the reference has 1 free copies
     And the waitlist entry of "carl" is "WAITING"
 
+  Scenario: The sweep promotes a member who became eligible while the copy stayed free
+    Given the member "carl" has a balance of "1.00" euros
+    And "carl" joins the waitlist
+    And "anna" cancels the hold
+    And "carl" tops up "5.00" euros through the mock provider
+    When the waitlist sweep runs
+    Then "carl" has a hold from the waitlist that expires 48 hours later
+    And the waitlist entry of "carl" is "PROMOTED"
+
   Scenario: A member who places a hold online leaves the waitlist
     Given the member "carl" has a balance of "1.00" euros
     And "carl" joins the waitlist
