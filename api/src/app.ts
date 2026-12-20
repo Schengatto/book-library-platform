@@ -76,7 +76,7 @@ export function createApp(dependencies: AppDependencies): Express {
       viewerStatusLookup: createViewerStatusLookup({ connection, businessClock }),
     }),
   );
-  app.use("/api/v1/references", createHoldRoutes(createPlaceHold({ connection, businessClock })));
+  app.use("/api/v1/references", createHoldRoutes(createPlaceHold({ connection, businessClock, logger })));
   app.use(
     "/api/v1",
     createMemberBorrowingRoutes({
@@ -90,7 +90,7 @@ export function createApp(dependencies: AppDependencies): Express {
       deskSearch: createDeskSearch({ connection, businessClock }),
       borrowingHistory: createBorrowingHistory({ connection, businessClock }),
       confirmPickup: createConfirmPickup({ connection, businessClock }),
-      recordReturn: createRecordReturn({ connection, businessClock }),
+      recordReturn: createRecordReturn({ connection, businessClock, logger }),
     }),
   );
   app.use(notFoundHandler);

@@ -5,6 +5,7 @@ export type StoredWalletTransaction = WalletTransactionRecord & { _id: Types.Obj
 
 export interface LedgerRepository {
   insertTransaction(session: ClientSession, input: WalletTransactionRecord): Promise<StoredWalletTransaction>;
+  insertTransactions(session: ClientSession, inputs: WalletTransactionRecord[]): Promise<void>;
   listForMember(memberId: Types.ObjectId): Promise<StoredWalletTransaction[]>;
 }
 
@@ -16,6 +17,10 @@ export function createLedgerRepository(connection: Connection): LedgerRepository
       const Transaction = transactions();
       const saved = await new Transaction(input).save({ session });
       return saved.toObject();
+    },
+
+    async insertTransactions(session, inputs) {
+      await transactions().insertMany(inputs, { session });
     },
 
     listForMember(memberId) {

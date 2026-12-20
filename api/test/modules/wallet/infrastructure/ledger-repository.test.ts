@@ -41,7 +41,7 @@ describe("ledger repository", () => {
 
   it("exposes insert and read only", () => {
     expect(Object.keys(ledgerModule)).toEqual(["createLedgerRepository"]);
-    expect(Object.keys(createLedgerRepository(connection)).sort()).toEqual(["insertTransaction", "listForMember"]);
+    expect(Object.keys(createLedgerRepository(connection)).sort()).toEqual(["insertTransaction", "insertTransactions", "listForMember"]);
   });
 
   it("returns the stored transaction with its id", async () => {
@@ -63,6 +63,17 @@ describe("ledger repository", () => {
     const listed = await createLedgerRepository(connection).listForMember(memberId);
 
     expect(listed.map((transaction) => transaction.type)).toEqual(["TOP_UP", "HOLD_FEE"]);
+  });
+
+  it("inserts several transactions in one call", async () => {
+    const memberId = new Types.ObjectId();
+    const rows = [holdFeeKey("c1"), holdFeeKey("c2")].map((idempotencyKey) =>
+      buildTransaction(memberId, { idempotencyKey }),
+    );
+
+    await connection.transaction((session) => createLedgerRepository(connection).insertTransactions(session, rows));
+
+    expect(await createLedgerRepository(connection).listForMember(memberId)).toHaveLength(2);
   });
 
   it("refuses a second transaction with the same idempotency key", async () => {

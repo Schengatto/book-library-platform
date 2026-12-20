@@ -5,6 +5,7 @@ import { createDeskSearch } from "#src/modules/circulation/application/desk-sear
 import { createRecordReturn } from "#src/modules/circulation/application/record-return";
 import { BORROWING_MODEL } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { FakeClock } from "#src/shared/clock/fake-clock";
+import { createLogger } from "#src/shared/logging/logger";
 import { FIXTURE_NOW, createMemberFixture, createReferenceFixture } from "../../../support/circulation-fixtures";
 import { placeHoldFixture } from "../../../support/hold-fixtures";
 import { startReplicaSetDatabase, type TestDatabase } from "../../../support/replica-set-database";
@@ -21,7 +22,7 @@ describe("deskSearch", () => {
     createConfirmPickup({ connection, businessClock: clock })(borrowingId.toHexString());
 
   const giveBack = (borrowingId: Types.ObjectId) =>
-    createRecordReturn({ connection, businessClock: clock })(borrowingId.toHexString());
+    createRecordReturn({ connection, businessClock: clock, logger: createLogger("silent") })(borrowingId.toHexString());
 
   const memberWithEmail = (email: string) => createMemberFixture(connection, { email, balanceCents: 5000 });
 

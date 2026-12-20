@@ -5,13 +5,9 @@ import { createConfirmPickup } from "#src/modules/circulation/application/confir
 import { createRecordReturn } from "#src/modules/circulation/application/record-return";
 import { BORROWING_MODEL, type BorrowingRecord } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { AppError } from "#src/shared/errors/app-error";
+import { createLogger } from "#src/shared/logging/logger";
+import { memberIdOf } from "../support/member-id";
 import type { LibraryWorld } from "../support/world";
-
-function memberIdOf(world: LibraryWorld, name: string): string {
-  const memberId = world.namedMemberIds.get(name);
-  assert.ok(memberId, `Unknown member ${name}`);
-  return memberId;
-}
 
 async function borrowingIdOf(world: LibraryWorld, name: string): Promise<string> {
   const borrowing = await world.connection
@@ -51,7 +47,7 @@ Given("the librarian confirmed the pickup of the hold of {string}", async functi
 When("the librarian records the return of the loan of {string}", async function (this: LibraryWorld, name: string) {
   const borrowingId = await borrowingIdOf(this, name);
   await runDeskAction(this, () =>
-    createRecordReturn({ connection: this.connection, businessClock: this.clock })(borrowingId),
+    createRecordReturn({ connection: this.connection, businessClock: this.clock, logger: createLogger("silent") })(borrowingId),
   );
 });
 
