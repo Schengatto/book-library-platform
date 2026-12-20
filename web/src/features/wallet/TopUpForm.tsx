@@ -39,6 +39,8 @@ export function TopUpForm() {
           aria-describedby={errorMessage === "" ? undefined : errorId}
           onChange={(event) => {
             setAmount(event.target.value);
+            setRangeError("");
+            topUp.reset();
           }}
           className={`${input} max-w-40`}
         />

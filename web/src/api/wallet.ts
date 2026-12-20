@@ -7,6 +7,7 @@ import {
   type UseMutationResult,
 } from "@tanstack/react-query";
 import type { ApiError } from "./api-error";
+import { borrowingsKeys } from "#src/features/circulation/circulation-api";
 import { ME_QUERY_KEY } from "./auth";
 import { apiRequest } from "./http-client";
 
@@ -61,8 +62,6 @@ export const walletKeys = {
   lateFees: (borrowingId: string) => ["wallet", "late-fees", borrowingId] as const,
 };
 
-const BORROWINGS_KEY = ["borrowings"] as const;
-
 function pageQuery(params: Record<string, string | undefined>): string {
   const search = new URLSearchParams();
   for (const [name, value] of Object.entries(params)) {
@@ -85,7 +84,6 @@ export function useWallet(): UseInfiniteQueryResult<InfiniteData<WalletPage, str
 
 export function useLateFeeRows(
   borrowingId: string,
-  enabled: boolean,
 ): UseInfiniteQueryResult<InfiniteData<LateFeeRowsPage, string | undefined>, ApiError> {
   return useInfiniteQuery<LateFeeRowsPage, ApiError, InfiniteData<LateFeeRowsPage, string | undefined>, readonly string[], string | undefined>({
     queryKey: walletKeys.lateFees(borrowingId),
@@ -93,7 +91,6 @@ export function useLateFeeRows(
       apiRequest<LateFeeRowsPage>(`/me/wallet${pageQuery({ lateFeesOf: borrowingId, cursor: pageParam })}`, { signal }),
     initialPageParam: undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled,
   });
 }
 
@@ -114,7 +111,7 @@ export function useTopUp(): UseMutationResult<undefined, ApiError, number> {
     mutationFn: payTopUp,
     onSettled: () =>
       Promise.all(
-        [walletKeys.all, ME_QUERY_KEY, BORROWINGS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        [walletKeys.all, ME_QUERY_KEY, borrowingsKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       ),
   });
 }

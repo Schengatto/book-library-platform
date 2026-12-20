@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBrusselsDate, formatBrusselsDateTime, formatPlainDate } from "./format-date";
+import { formatBrusselsDate, formatBrusselsDateTime, formatPlainDate, formatPlainDayMonth } from "./format-date";
 
 describe("formatBrusselsDate", () => {
   it("shows the Brussels calendar day of an instant", () => {
@@ -23,5 +23,12 @@ describe("formatPlainDate", () => {
   it("shows a calendar date unchanged", () => {
     expect(formatPlainDate("2026-02-17")).toBe("17 Feb 2026");
     expect(formatPlainDate("2026-03-01")).toBe("1 Mar 2026");
+  });
+});
+
+describe("formatPlainDayMonth", () => {
+  it("shows the day and month of a calendar date without the year", () => {
+    expect(formatPlainDayMonth("2026-12-17")).toBe("17 Dec");
+    expect(formatPlainDayMonth("2026-03-01")).toBe("1 Mar");
   });
 });

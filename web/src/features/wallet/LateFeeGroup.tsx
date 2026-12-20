@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLateFeeRows, type LateFeeGroupLine } from "#src/api/wallet";
 import { formErrorMessage } from "#src/components/form-error-message";
-import { formatBrusselsDateTime, formatPlainDate } from "#src/components/format-date";
+import { formatBrusselsDateTime, formatPlainDayMonth } from "#src/components/format-date";
 import { LoadMoreButton } from "./LoadMoreButton";
 import { formatSignedEuros } from "./signed-euros";
 
@@ -10,7 +10,7 @@ function daysLabel(days: number): string {
 }
 
 function LateFeeRows({ borrowingId }: { borrowingId: string }) {
-  const rows = useLateFeeRows(borrowingId, true);
+  const rows = useLateFeeRows(borrowingId);
 
   if (rows.isError && !rows.data) {
     return (
@@ -31,7 +31,7 @@ function LateFeeRows({ borrowingId }: { borrowingId: string }) {
             <li key={row.id} className="flex items-center gap-4 py-2 pl-6 text-sm">
               <span className="text-gray-600">{formatBrusselsDateTime(row.createdAt)}</span>
               <span>Late fee</span>
-              {row.day === undefined ? null : <span className="text-gray-600">day {formatPlainDate(row.day)}</span>}
+              {row.day === undefined ? null : <span className="text-gray-600">day {formatPlainDayMonth(row.day)}</span>}
               <span className="ml-auto">{formatSignedEuros(row.amountCents)}</span>
             </li>
           ))}
@@ -41,6 +41,11 @@ function LateFeeRows({ borrowingId }: { borrowingId: string }) {
         isLoading={rows.isFetchingNextPage}
         onLoadMore={() => void rows.fetchNextPage()}
       />
+      {rows.isFetchNextPageError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {formErrorMessage(rows.error)}
+        </p>
+      ) : null}
     </div>
   );
 }

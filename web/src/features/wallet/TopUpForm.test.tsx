@@ -47,7 +47,8 @@ describe("TopUpForm", () => {
         return Response.json({ outcomes: ["APPLIED", "REPEATED"] });
       },
     });
-    renderApp("/wallet");
+    const { queryClient } = renderApp("/wallet");
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
 
     await payAmount("20.00");
 
@@ -56,17 +57,23 @@ describe("TopUpForm", () => {
     });
     expect(order).toEqual(['top-up {"amountCents":2000}', "pay"]);
     expect(requestsTo(fetchMock, "GET", "/auth/me")).toBe(2);
+    expect(invalidateQueries.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      ["wallet"],
+      ["me"],
+      ["borrowings"],
+    ]);
   });
 
-  it("shows the mapped message of a refused top-up", async () => {
-    stubWalletScreen({
-      "POST /me/wallet/top-ups": () => errorResponse(429, "RATE_LIMITED", "Slow down"),
-    });
+  it("clears the error as soon as the amount is edited", async () => {
+    stubWalletScreen();
     renderApp("/wallet");
 
-    await payAmount("20.00");
+    await payAmount("0.99");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts, retry later");
+    fireEvent.change(screen.getByLabelText("Top up (EUR)"), { target: { value: "5.00" } });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows the message of a refused payment", async () => {
@@ -79,5 +86,9 @@ describe("TopUpForm", () => {
     await payAmount("20.00");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Payment not found");
+
+    fireEvent.change(screen.getByLabelText("Top up (EUR)"), { target: { value: "5.00" } });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

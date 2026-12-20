@@ -73,12 +73,33 @@ describe("WalletPage", () => {
     expect(rowRequests).toEqual([]);
 
     fireEvent.click(group);
-    expect(await screen.findByText("day 17 Dec 2026")).toBeInTheDocument();
-    expect(screen.queryByText("day 16 Dec 2026")).not.toBeInTheDocument();
+    expect(await screen.findByText("day 17 Dec")).toBeInTheDocument();
+    expect(screen.queryByText("day 16 Dec")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    expect(await screen.findByText("day 16 Dec 2026")).toBeInTheDocument();
+    expect(await screen.findByText("day 16 Dec")).toBeInTheDocument();
     expect(rowRequests).toEqual([null, "next-rows"]);
+  });
+
+  it("shows an alert when the next daily rows cannot be loaded", async () => {
+    stubWallet(({ url }) => {
+      if (url.searchParams.get("lateFeesOf") === null) {
+        return Response.json(walletPage({ lines: [lateFeeGroupLine()] }));
+      }
+      return url.searchParams.get("cursor") === null
+        ? Response.json({
+            rows: [{ id: "r2", amountCents: -20, day: "2026-12-17", createdAt: "2026-12-16T23:03:00.000Z" }],
+            nextCursor: "next-rows",
+          })
+        : errorResponse(500, "INTERNAL_ERROR", "Daily rows unavailable");
+    });
+    renderApp("/wallet");
+
+    fireEvent.click(await screen.findByRole("button", { name: /Late fees/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Daily rows unavailable");
+    expect(screen.getByText("day 17 Dec")).toBeInTheDocument();
   });
 
   it("loads the next page of lines with the cursor", async () => {
