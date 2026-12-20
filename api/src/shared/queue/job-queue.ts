@@ -1,6 +1,11 @@
 export type QueueName = "emails" | "scheduled";
 
-export type JobHandler = (payload: unknown) => Promise<void>;
+export interface JobContext {
+  attemptsMade: number;
+  attempts: number;
+}
+
+export type JobHandler = (payload: unknown, context?: JobContext) => Promise<void>;
 
 export interface EnqueueOptions {
   jobId?: string;
@@ -15,6 +20,12 @@ export interface JobQueue {
 }
 
 export const queueNames: readonly QueueName[] = ["emails", "scheduled"];
+
+export const jobAttemptsByQueue: Record<QueueName, number> = { emails: 8, scheduled: 5 };
+
+export function isFinalAttempt(context: JobContext): boolean {
+  return context.attemptsMade + 1 >= context.attempts;
+}
 
 export function assertValidJobId(jobId: string | undefined): void {
   if (jobId?.includes(":")) {

@@ -17,6 +17,7 @@ describe("loadConfig", () => {
       appBaseUrl: "http://localhost:8080",
       logLevel: "info",
       mongoUrl,
+      smtpRequireTls: true,
       featureTimeTravel: false,
       paymentWebhookSecret,
     });
@@ -76,6 +77,21 @@ describe("loadConfig", () => {
 
     expect(config.redisUrl).toBeUndefined();
     expect(config.port).toBe(3000);
+  });
+
+  it("reads the SMTP endpoint and leaves it optional", () => {
+    expect(loadConfig({ ...baseEnv, SMTP_HOST: "mailpit", SMTP_PORT: "1025" })).toMatchObject({
+      smtpHost: "mailpit",
+      smtpPort: 1025,
+    });
+    expect(loadConfig({ ...baseEnv }).smtpHost).toBeUndefined();
+    expect(() => loadConfig({ ...baseEnv, SMTP_PORT: "abc" })).toThrow("SMTP_PORT");
+  });
+
+  it("requires TLS for SMTP unless SMTP_REQUIRE_TLS is false", () => {
+    expect(loadConfig({ ...baseEnv }).smtpRequireTls).toBe(true);
+    expect(loadConfig({ ...baseEnv, SMTP_REQUIRE_TLS: "false" }).smtpRequireTls).toBe(false);
+    expect(() => loadConfig({ ...baseEnv, SMTP_REQUIRE_TLS: "no" })).toThrow("SMTP_REQUIRE_TLS");
   });
 
   it("parses FEATURE_TIME_TRAVEL as a strict boolean", () => {

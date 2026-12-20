@@ -4,6 +4,7 @@ import type { Logger } from "#src/shared/logging/logger";
 import { buildJobFailureLogFields } from "./job-failure-log";
 import {
   assertValidJobId,
+  jobAttemptsByQueue,
   queueNames,
   type EnqueueOptions,
   type JobHandler,
@@ -15,13 +16,13 @@ const concurrencyByQueue: Record<QueueName, number> = { emails: 1, scheduled: 4 
 
 const defaultJobOptionsByQueue: Record<QueueName, JobsOptions> = {
   emails: {
-    attempts: 8,
-    backoff: { type: "exponential", delay: 30000 },
+    attempts: jobAttemptsByQueue.emails,
+    backoff: { type: "exponential", delay: 660000 },
     removeOnComplete: { age: 86400 },
     removeOnFail: { age: 604800 },
   },
   scheduled: {
-    attempts: 5,
+    attempts: jobAttemptsByQueue.scheduled,
     backoff: { type: "exponential", delay: 1000 },
     removeOnComplete: { age: 86400 },
     removeOnFail: { age: 604800 },
@@ -34,6 +35,7 @@ export interface BullMqJobQueueOptions {
 
 export class BullMqJobQueue implements JobQueue {
   private readonly connection: IORedis;
+  private readonly queueConnection: IORedis;
   private readonly queues: Record<QueueName, Queue>;
   private readonly handlers = new Map<string, JobHandler>();
   private readonly workers: Worker[] = [];
@@ -43,10 +45,8 @@ export class BullMqJobQueue implements JobQueue {
     private readonly logger: Logger,
     private readonly options: BullMqJobQueueOptions = {},
   ) {
-    this.connection = new IORedis(redisUrl, { maxRetriesPerRequest: null });
-    this.connection.on("error", (error) => {
-      this.logger.error({ err: error }, "Redis connection error");
-    });
+    this.connection = this.createConnection(redisUrl, { maxRetriesPerRequest: null });
+    this.queueConnection = this.createConnection(redisUrl, { enableOfflineQueue: false, maxRetriesPerRequest: 1 });
     this.queues = {
       emails: this.createQueue("emails"),
       scheduled: this.createQueue("scheduled"),
@@ -67,6 +67,7 @@ export class BullMqJobQueue implements JobQueue {
   }
 
   async startConsuming(): Promise<void> {
+    await Promise.all(queueNames.map((queue) => this.queues[queue].waitUntilReady()));
     for (const queue of queueNames) {
       this.workers.push(this.createWorker(queue));
     }
@@ -77,15 +78,29 @@ export class BullMqJobQueue implements JobQueue {
     await Promise.all(this.workers.map((worker) => worker.close()));
     await Promise.all(queueNames.map((queue) => this.queues[queue].close()));
     this.workers.length = 0;
-    if (this.connection.status !== "end") {
-      await this.connection.quit();
+    await Promise.all([this.connection, this.queueConnection].map((connection) => this.quitConnection(connection)));
+  }
+
+  private createConnection(redisUrl: string, options: { maxRetriesPerRequest: number | null; enableOfflineQueue?: false }): IORedis {
+    const connection = new IORedis(redisUrl, options);
+    connection.on("error", (error) => {
+      this.logger.error({ err: error }, "Redis connection error");
+    });
+    return connection;
+  }
+
+  private async quitConnection(connection: IORedis): Promise<void> {
+    if (connection.status === "ready") {
+      await connection.quit();
+      return;
     }
+    connection.disconnect();
   }
 
   private createQueue(name: QueueName): Queue {
     const queue = new Queue(name, {
       ...this.prefixOption(),
-      connection: this.connection,
+      connection: this.queueConnection,
       defaultJobOptions: defaultJobOptionsByQueue[name],
     });
     queue.on("error", (error) => {
@@ -119,6 +134,9 @@ export class BullMqJobQueue implements JobQueue {
       throw new Error(`No handler registered for job "${job.name}" on queue "${queue}"`);
     }
     this.logger.info({ queue, jobId: job.id, jobName: job.name }, "Job started");
-    await handler(job.data);
+    await handler(job.data, {
+      attemptsMade: job.attemptsMade,
+      attempts: job.opts.attempts ?? jobAttemptsByQueue[queue],
+    });
   }
 }

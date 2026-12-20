@@ -12,6 +12,7 @@ x-app-environment: &app-environment
   APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
   SMTP_HOST: ${SMTP_HOST:-mailpit}
   SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
   FEATURE_TIME_TRAVEL: ${FEATURE_TIME_TRAVEL:-false}
   TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
 
