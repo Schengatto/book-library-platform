@@ -15,17 +15,27 @@ describe("History page", () => {
   });
 
   it("sends the email filter and shows the returned rows", async () => {
+    let releaseFirstResponse = (): void => undefined;
+    const firstResponseGate = new Promise<void>((resolve) => {
+      releaseFirstResponse = resolve;
+    });
     const fetchMock = stubApi({
       ...sessionOf(LIBRARIAN),
-      "GET /borrowings": ({ url }) => {
+      "GET /borrowings": async ({ url }) => {
         const filtered = url.searchParams.get("email") !== null;
+        if (!filtered) {
+          await firstResponseGate;
+        }
         const items = [historyRow(filtered ? { id: "b", title: "Anna only" } : { id: "a", title: "Everyone" })];
         return Response.json({ items, nextCursor: null } satisfies HistoryPage);
       },
     });
     renderApp("/history");
 
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading");
+    releaseFirstResponse();
     expect(await screen.findByText("Everyone")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Loans history" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Member email"), { target: { value: "anna@example.com" } });
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "RETURNED" } });
     fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
