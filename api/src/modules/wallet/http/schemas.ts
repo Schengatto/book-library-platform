@@ -11,8 +11,8 @@ export const mockPayParamsSchema = z.object({ paymentId: z.string().regex(/^pay_
 
 export const walletQuerySchema = z
   .object({
-    cursor: z.string().min(1).max(600).optional(),
-    lateFeesOf: z.string().regex(/^[0-9a-f]{24}$/i).optional(),
+    cursor: z.string().optional(),
+    lateFeesOf: z.string().regex(/^[0-9a-f]{24}$/).optional(),
   })
   .strict();
 

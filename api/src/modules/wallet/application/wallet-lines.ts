@@ -65,7 +65,10 @@ function compareNewestFirst(left: RawWalletLine, right: RawWalletLine): number {
   if (byTime !== 0) {
     return byTime;
   }
-  return rightPosition.id.localeCompare(leftPosition.id);
+  if (rightPosition.id === leftPosition.id) {
+    return 0;
+  }
+  return rightPosition.id > leftPosition.id ? 1 : -1;
 }
 
 export function mergeWalletLines(

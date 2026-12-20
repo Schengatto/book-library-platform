@@ -7,6 +7,8 @@ export interface WalletPosition {
   id: Types.ObjectId;
 }
 
+const MAX_CURSOR_LENGTH = 600;
+
 const cursorSchema = z
   .object({ createdAt: z.iso.datetime(), id: z.string().regex(/^[0-9a-f]{24}$/i) })
   .strict();
@@ -18,6 +20,9 @@ export function encodeWalletCursor(createdAt: Date, id: string): string {
 }
 
 export function decodeWalletCursor(raw: string): WalletPosition {
+  if (raw.length === 0 || raw.length > MAX_CURSOR_LENGTH) {
+    throw invalidCursor();
+  }
   let decoded: unknown;
   try {
     decoded = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));

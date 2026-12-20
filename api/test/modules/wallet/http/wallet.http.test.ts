@@ -13,6 +13,8 @@ import { TEST_APP_BASE_URL, loginAs, loginWithEmail } from "../../../support/log
 import { TEST_WEBHOOK_SECRET } from "../../../support/payment-fixtures";
 import { startReplicaSetDatabase, type TestDatabase } from "../../../support/replica-set-database";
 
+const MINUTE_MS = 60_000;
+
 describe("wallet query route", () => {
   let database: TestDatabase;
   let connection: Connection;
@@ -60,6 +62,7 @@ describe("wallet query route", () => {
     const response = await get("/api/v1/me/wallet", cookie);
 
     expect(response.status).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
     expect(response.body.balanceCents).toBe(400);
     expect(response.body.nextCursor).toBeNull();
     expect(response.body.lines).toEqual([
@@ -92,6 +95,28 @@ describe("wallet query route", () => {
     expect(second.body.nextCursor).toBeNull();
     expect(new Set(ids).size).toBe(25);
     expect(ids).toEqual([...ids].sort().reverse());
+  });
+
+  it("shows a late fee group once with all its days, on the page of its newest row", async () => {
+    const { memberId, cookie } = await loginMember(0);
+    const borrowingId = new Types.ObjectId().toHexString();
+    for (let index = 0; index < 25; index += 1) {
+      await fundMember(connection, memberId, 100, new Date(FIXTURE_NOW.getTime() + index * MINUTE_MS));
+    }
+    const groupInstants = [1.5, 3.5, 20].map((minutes) => new Date(FIXTURE_NOW.getTime() + minutes * MINUTE_MS));
+    await seedLateFeeRows(connection, memberId, borrowingId, 3, 2500, (index) => groupInstants[index] ?? FIXTURE_NOW);
+
+    const first = await get("/api/v1/me/wallet", cookie);
+    const second = await get(`/api/v1/me/wallet?cursor=${encodeURIComponent(first.body.nextCursor)}`, cookie);
+
+    const groupsOf = (lines: { kind: string }[]) => lines.filter((line) => line.kind === "LATE_FEES");
+    expect(groupsOf(first.body.lines)).toEqual([
+      expect.objectContaining({ borrowingId, days: 3, totalCents: -60 }),
+    ]);
+    expect(first.body.lines).toHaveLength(20);
+    expect(groupsOf(second.body.lines)).toEqual([]);
+    expect(second.body.lines).toHaveLength(6);
+    expect(second.body.nextCursor).toBeNull();
   });
 
   it("answers the late fee rows of an own loan in pages of 50", async () => {
@@ -134,9 +159,14 @@ describe("wallet query route", () => {
     expect(response.body.error.code).toBe("NOT_FOUND");
   });
 
-  it.each(["cursor=not-a-cursor", `lateFeesOf=${new Types.ObjectId().toHexString()}&cursor=!!!`])(
-    "answers 400 VALIDATION_ERROR for the bad cursor in %s",
-    async (query) => {
+  it.each([
+    ["undecodable", "cursor=not-a-cursor"],
+    ["empty", "cursor="],
+    ["oversized", `cursor=${"a".repeat(601)}`],
+    ["undecodable on a late fee page", `lateFeesOf=${new Types.ObjectId().toHexString()}&cursor=!!!`],
+  ])(
+    "answers 400 VALIDATION_ERROR for an %s cursor",
+    async (_label, query) => {
       const { cookie } = await loginMember();
 
       const response = await get(`/api/v1/me/wallet?${query}`, cookie);

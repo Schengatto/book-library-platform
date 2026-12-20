@@ -13,9 +13,9 @@ export function createWalletRoutes({ getWalletPage, getLateFeeRows }: WalletQuer
     }
     const { cursor, lateFeesOf } = walletQuerySchema.parse(request.query);
     const memberId = request.currentUser.id;
-    response.json(
-      lateFeesOf === undefined ? await getWalletPage(memberId, cursor) : await getLateFeeRows(memberId, lateFeesOf, cursor),
-    );
+    const body =
+      lateFeesOf === undefined ? await getWalletPage(memberId, cursor) : await getLateFeeRows(memberId, lateFeesOf, cursor);
+    response.set("Cache-Control", "no-store").json(body);
   });
 
   return router;
