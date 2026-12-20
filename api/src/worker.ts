@@ -1,6 +1,7 @@
 import { loadConfig } from "#src/config/env";
 import { registerHoldExpiry } from "#src/jobs/hold-expiry";
 import { registerNotificationJobs } from "#src/jobs/notification-jobs";
+import { registerReminderJobs } from "#src/jobs/reminder-jobs";
 import { registerWalletJobs } from "#src/jobs/wallet-jobs";
 import { createSmtpMailer } from "#src/modules/notifications/smtp-mailer";
 import { registerWaitlistSweep } from "#src/jobs/waitlist-sweep";
@@ -32,6 +33,7 @@ async function main(): Promise<void> {
   await registerHoldExpiry(queue, { connection, businessClock, logger });
   await registerWaitlistSweep(queue, { connection, businessClock, logger });
   await registerWalletJobs(queue, { connection, businessClock, logger });
+  await registerReminderJobs(queue, { connection, businessClock });
   await registerNotificationJobs(queue, {
     connection,
     mailer,
