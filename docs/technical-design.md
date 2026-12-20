@@ -71,6 +71,7 @@ The configuration is passed through a .env file read by Compose, and the variabl
 - APP_BASE_URL: public address of the platform, used to build the links in the emails (section 10)
 - SMTP_HOST: host of the SMTP server, mailpit locally
 - SMTP_PORT: port of the SMTP server, 1025 locally
+- SMTP_REQUIRE_TLS: refuse to send without STARTTLS, true by default, false locally for Mailpit
 - FEATURE_TIME_TRAVEL: mounts the dev clock routes (section 7.2), default false
 - TRUST_PROXY_HOPS: number of proxies in front of the api, passed to the trust proxy setting of Express, default 1
 
@@ -85,6 +86,7 @@ PAYMENT_WEBHOOK_SECRET=local-payment-webhook-secret
 APP_BASE_URL=http://localhost:8080
 SMTP_HOST=mailpit
 SMTP_PORT=1025
+SMTP_REQUIRE_TLS=false
 FEATURE_TIME_TRAVEL=false
 TRUST_PROXY_HOPS=1
 ```

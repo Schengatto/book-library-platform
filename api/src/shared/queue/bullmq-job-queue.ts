@@ -46,7 +46,7 @@ export class BullMqJobQueue implements JobQueue {
     private readonly options: BullMqJobQueueOptions = {},
   ) {
     this.connection = this.createConnection(redisUrl, { maxRetriesPerRequest: null });
-    this.queueConnection = this.createConnection(redisUrl, { enableOfflineQueue: false });
+    this.queueConnection = this.createConnection(redisUrl, { enableOfflineQueue: false, maxRetriesPerRequest: 1 });
     this.queues = {
       emails: this.createQueue("emails"),
       scheduled: this.createQueue("scheduled"),
@@ -59,7 +59,6 @@ export class BullMqJobQueue implements JobQueue {
   }
 
   async schedule(queue: QueueName, schedulerId: string, everyMs: number, jobName: string): Promise<void> {
-    await this.queues[queue].waitUntilReady();
     await this.queues[queue].upsertJobScheduler(schedulerId, { every: everyMs }, { name: jobName });
   }
 
@@ -82,7 +81,7 @@ export class BullMqJobQueue implements JobQueue {
     await Promise.all([this.connection, this.queueConnection].map((connection) => this.quitConnection(connection)));
   }
 
-  private createConnection(redisUrl: string, options: { maxRetriesPerRequest: null } | { enableOfflineQueue: false }): IORedis {
+  private createConnection(redisUrl: string, options: { maxRetriesPerRequest: number | null; enableOfflineQueue?: false }): IORedis {
     const connection = new IORedis(redisUrl, options);
     connection.on("error", (error) => {
       this.logger.error({ err: error }, "Redis connection error");

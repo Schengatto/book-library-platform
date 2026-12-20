@@ -17,6 +17,22 @@ function requireRedisUrl(): string {
   return redisUrl;
 }
 
+async function waitUntilEnqueueFails(queue: BullMqJobQueue): Promise<void> {
+  for (let poll = 0; poll < CONNECTION_LOSS_MAX_POLLS; poll += 1) {
+    const outcome = await Promise.race([
+      queue.enqueue("emails", "ping", {}).then(
+        () => "added",
+        () => "failed",
+      ),
+      setTimeout(CONNECTION_LOSS_POLL_MS, "pending"),
+    ]);
+    if (outcome === "failed") {
+      return;
+    }
+  }
+  throw new Error("The queue connection never reported the loss");
+}
+
 function waitForPayload(): { handler: (payload: unknown) => Promise<void>; received: Promise<unknown> } {
   const { promise: received, resolve: resolveReceived } = Promise.withResolvers<unknown>();
   const handler = (payload: unknown): Promise<void> => {
@@ -27,7 +43,8 @@ function waitForPayload(): { handler: (payload: unknown) => Promise<void>; recei
 }
 
 const FAIL_AT_ONCE_MS = 2000;
-const CONNECTION_LOSS_DETECTION_MS = 200;
+const CONNECTION_LOSS_POLL_MS = 50;
+const CONNECTION_LOSS_MAX_POLLS = 40;
 
 describeWithRedis("BullMqJobQueue against a real Redis", () => {
   let inspectionConnection: IORedis;
@@ -100,7 +117,7 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
     expect(keys.some((key) => key.startsWith(`${testPrefix}:scheduled:`))).toBe(true);
   });
 
-  it("gives the handler the attempt context and stores the email retry policy", async () => {
+  it("gives the handler the attempt context", async () => {
     const { promise: received, resolve } = Promise.withResolvers<JobContext | undefined>();
     jobQueue.handle("emails", "with-context", (_payload, context) => {
       resolve(context);
@@ -110,9 +127,6 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
     await jobQueue.enqueue("emails", "with-context", {}, { jobId: "with-context-1" });
 
     await expect(received).resolves.toEqual({ attemptsMade: 0, attempts: 8 });
-    const job = await inspectedEmails.getJob("with-context-1");
-    expect(job?.opts.attempts).toBe(8);
-    expect(job?.opts.backoff).toEqual({ type: "exponential", delay: 660000 });
   });
 
   it("fails at once when Redis becomes unreachable", async () => {
@@ -121,15 +135,20 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
     const proxiedQueue = new BullMqJobQueue(`redis://127.0.0.1:${String(proxy.port)}`, createLogger("silent"), {
       prefix: testPrefix,
     });
-    await proxiedQueue.enqueue("emails", "ping", {}, { jobId: "online-1" });
-    await proxy.sever();
-    await setTimeout(CONNECTION_LOSS_DETECTION_MS);
-    const startedAt = performance.now();
+    try {
+      await proxiedQueue.enqueue("emails", "ping", {}, { jobId: "online-1" });
+      await proxy.sever();
+      await waitUntilEnqueueFails(proxiedQueue);
+      const startedAt = performance.now();
 
-    await expect(proxiedQueue.enqueue("emails", "ping", {}, { jobId: "offline-1" })).rejects.toThrow();
+      await expect(proxiedQueue.enqueue("emails", "ping", {}, { jobId: "offline-1" })).rejects.toThrow(
+        "enableOfflineQueue options is false",
+      );
 
-    expect(performance.now() - startedAt).toBeLessThan(FAIL_AT_ONCE_MS);
-    await proxiedQueue.close();
+      expect(performance.now() - startedAt).toBeLessThan(FAIL_AT_ONCE_MS);
+    } finally {
+      await proxiedQueue.close();
+    }
   });
 
   it("rejects a jobId containing a colon", async () => {

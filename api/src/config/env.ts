@@ -14,6 +14,7 @@ const envObject = z.object({
   REDIS_URL: z.string().min(1).optional(),
   SMTP_HOST: z.string().min(1).optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_REQUIRE_TLS: z.enum(["true", "false"]).default("true"),
   FEATURE_TIME_TRAVEL: z.enum(["true", "false"]).default("false"),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
   APP_BASE_URL: z.url().optional(),
@@ -41,6 +42,7 @@ export interface AppConfig {
   redisUrl?: string;
   smtpHost?: string;
   smtpPort?: number;
+  smtpRequireTls: boolean;
   featureTimeTravel: boolean;
   paymentWebhookSecret: string;
 }
@@ -66,6 +68,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     ...(values.REDIS_URL === undefined ? {} : { redisUrl: values.REDIS_URL }),
     ...(values.SMTP_HOST === undefined ? {} : { smtpHost: values.SMTP_HOST }),
     ...(values.SMTP_PORT === undefined ? {} : { smtpPort: values.SMTP_PORT }),
+    smtpRequireTls: values.SMTP_REQUIRE_TLS === "true",
     featureTimeTravel: values.FEATURE_TIME_TRAVEL === "true",
     paymentWebhookSecret: values.PAYMENT_WEBHOOK_SECRET,
   };
