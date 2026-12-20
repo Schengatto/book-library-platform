@@ -7,6 +7,7 @@ import { createAuthService } from "#src/modules/auth/service";
 import { SESSION_MODEL } from "#src/modules/auth/session-model";
 import { USER_MODEL, type UserRecord } from "#src/modules/auth/user-model";
 import { AppError } from "#src/shared/errors/app-error";
+import { createLogger } from "#src/shared/logging/logger";
 import { fundMember } from "../../test/support/fund-member";
 import { eurosToCents } from "../support/euros";
 import type { LibraryWorld } from "../support/world";
@@ -60,7 +61,7 @@ Given(
 When("the member deletes the account with the right password", async function (this: LibraryWorld) {
   this.lastError = null;
   try {
-    await createAccountsService({ connection: this.connection, businessClock: this.clock }).deleteAccount(
+    await createAccountsService({ connection: this.connection, businessClock: this.clock, logger: createLogger("silent") }).deleteAccount(
       this.memberId,
       MEMBER_PASSWORD,
     );

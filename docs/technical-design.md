@@ -81,7 +81,7 @@ MONGO_URL=mongodb://mongo:27017/library?replicaSet=rs0
 REDIS_URL=redis://redis:6379
 LIBRARIAN_EMAIL=librarian@library.local
 LIBRARIAN_PASSWORD=change-me
-PAYMENT_WEBHOOK_SECRET=change-me
+PAYMENT_WEBHOOK_SECRET=local-payment-webhook-secret
 APP_BASE_URL=http://localhost:8080
 SMTP_HOST=mailpit
 SMTP_PORT=1025

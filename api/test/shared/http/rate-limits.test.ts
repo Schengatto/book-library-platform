@@ -29,6 +29,7 @@ describe("rate limits on the auth routes", () => {
       businessClock: new FakeClock(new Date("2027-03-01T10:00:00Z")),
       realClock: systemRealClock,
       appBaseUrl: TEST_APP_BASE_URL,
+      paymentWebhookSecret: "test-webhook-secret",
       trustProxyHops: 1,
       rateLimits: uniformRateLimits(2),
     });

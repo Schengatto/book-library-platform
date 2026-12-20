@@ -15,6 +15,9 @@ export class LibraryWorld extends World {
   memberCommitments = 0;
   memberBalanceCents = 0;
   lastError: unknown = null;
+  lastPaymentId = "";
+  lastPaymentAmountCents = 0;
+  lastOutcomes: string[] = [];
 }
 
 setDefaultTimeout(startupTimeoutMs);

@@ -65,6 +65,7 @@ describe("member borrowing routes", () => {
       businessClock: clock,
       realClock: clock,
       appBaseUrl: TEST_APP_BASE_URL,
+      paymentWebhookSecret: "test-webhook-secret",
     });
   }, 120_000);
 

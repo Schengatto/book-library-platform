@@ -34,6 +34,7 @@ describe("password reset routes", () => {
       businessClock,
       realClock,
       appBaseUrl: TEST_APP_BASE_URL,
+      paymentWebhookSecret: "test-webhook-secret",
       rateLimits: uniformRateLimits(100),
     });
   }, 120_000);

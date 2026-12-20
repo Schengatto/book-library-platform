@@ -28,6 +28,7 @@ describe("GET /api/v1/health", () => {
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
       realClock: systemRealClock,
       appBaseUrl: "http://localhost:8080",
+      paymentWebhookSecret: "test-webhook-secret",
     });
 
     const response = await request(app).get("/api/v1/health");
@@ -43,6 +44,7 @@ describe("GET /api/v1/health", () => {
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
       realClock: systemRealClock,
       appBaseUrl: "http://localhost:8080",
+      paymentWebhookSecret: "test-webhook-secret",
     });
 
     const response = await request(app).get("/api/v1/health");
@@ -58,6 +60,7 @@ describe("GET /api/v1/health", () => {
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
       realClock: systemRealClock,
       appBaseUrl: "http://localhost:8080",
+      paymentWebhookSecret: "test-webhook-secret",
     });
     await closedConnection.close();
 
