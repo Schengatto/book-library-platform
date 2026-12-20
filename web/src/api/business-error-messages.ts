@@ -8,6 +8,8 @@ export const HOLD_REFUSAL_MESSAGES = {
   alreadyHasBook: "You already have this book",
 } as const;
 
+export const LOAN_PURCHASED_MESSAGE = "This book was purchased through late fees and belongs to the member";
+
 const NEGATIVE_BALANCE_REASON = "NEGATIVE";
 
 const FIXED_MESSAGES: Record<string, string> = {
@@ -15,7 +17,7 @@ const FIXED_MESSAGES: Record<string, string> = {
   NO_COPY_AVAILABLE: "No copy available, you can join the waitlist",
   ALREADY_HAS_REFERENCE: HOLD_REFUSAL_MESSAGES.alreadyHasBook,
   HOLD_EXPIRED: "This hold has expired",
-  LOAN_PURCHASED: "This book was purchased through late fees and belongs to the member",
+  LOAN_PURCHASED: LOAN_PURCHASED_MESSAGE,
 };
 
 function balanceMessage(error: ApiError): string {

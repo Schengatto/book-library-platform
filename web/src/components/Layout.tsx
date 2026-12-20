@@ -18,6 +18,22 @@ function MemberLinks({ balanceCents }: { balanceCents: number }) {
   );
 }
 
+function LibrarianLinks() {
+  return (
+    <>
+      <Link to="/desk" className={textButton}>
+        Desk
+      </Link>
+      <Link to="/history" className={textButton}>
+        History
+      </Link>
+      <Link to="/manage/references" className={textButton}>
+        Manage references
+      </Link>
+    </>
+  );
+}
+
 function Navigation({ user }: { user: CurrentUser }) {
   const logOut = useLogOut();
 
@@ -27,9 +43,7 @@ function Navigation({ user }: { user: CurrentUser }) {
         Catalogue
       </Link>
       {user.role === "LIBRARIAN" ? (
-        <Link to="/manage/references" className={textButton}>
-          Manage references
-        </Link>
+        <LibrarianLinks />
       ) : (
         <MemberLinks balanceCents={user.balanceCents} />
       )}

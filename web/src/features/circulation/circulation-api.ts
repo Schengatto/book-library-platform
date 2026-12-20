@@ -2,7 +2,9 @@ import { useInfiniteQuery, type InfiniteData, type UseInfiniteQueryResult } from
 import type { ApiError } from "#src/api/api-error";
 import { apiRequest } from "#src/api/http-client";
 
-export type BorrowingStatus = "HELD" | "ON_LOAN" | "RETURNED" | "PURCHASED" | "CANCELLED" | "EXPIRED";
+export const BORROWING_STATUSES = ["HELD", "ON_LOAN", "RETURNED", "PURCHASED", "CANCELLED", "EXPIRED"] as const;
+
+export type BorrowingStatus = (typeof BORROWING_STATUSES)[number];
 
 export interface BorrowingView {
   id: string;
