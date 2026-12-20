@@ -1,5 +1,6 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { walletKeys } from "#src/api/wallet";
 import { MEMBER, errorResponse, renderApp, sessionOf, stubApi, type StubbedRequest } from "#src/test/render-app";
 import { lateFeeGroupLine, transactionLine, walletPage } from "./wallet-test-helpers";
 
@@ -41,7 +42,7 @@ describe("WalletPage", () => {
     expect(rows[1]).toHaveTextContent("+€3.00");
     expect(rows[2]).toHaveTextContent("Account closure");
     expect(rows[3]).toHaveTextContent("Top-up");
-    expect(rows[3]).toHaveTextContent("payment pay_8f3c");
+    expect(rows[3]).toHaveTextContent("payment pay_8f3c...");
     expect(rows[3]).toHaveTextContent("+€10.00");
     expect(rows[3]).toHaveTextContent("1 Dec 18:00");
     expect(screen.getAllByText("€4.00").length).toBeGreaterThan(0);
@@ -119,6 +120,23 @@ describe("WalletPage", () => {
     expect(await screen.findByText("Account closure")).toBeInTheDocument();
     expect(screen.getByText("Top-up")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the lines on screen and shows an alert when a background refresh fails", async () => {
+    let requests = 0;
+    stubWallet(() => {
+      requests += 1;
+      return requests === 1
+        ? Response.json(walletPage({ balanceCents: 400, lines: [transactionLine({ id: "kept" })] }))
+        : errorResponse(500, "INTERNAL_ERROR", "Refresh unavailable");
+    });
+    const { queryClient } = renderApp("/wallet");
+    await screen.findByText("Top-up");
+
+    await act(() => queryClient.invalidateQueries({ queryKey: walletKeys.all }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Refresh unavailable");
+    expect(screen.getByText("Top-up")).toBeInTheDocument();
   });
 
   it("says that holds are blocked while the balance is negative", async () => {

@@ -10,9 +10,15 @@ const TRANSACTION_LABELS: Record<WalletTransactionType, string> = {
   ACCOUNT_CLOSURE: "Account closure",
 };
 
+const PAYMENT_ID_VISIBLE_LENGTH = 8;
+
+function shortPaymentId(paymentId: string): string {
+  return paymentId.length > PAYMENT_ID_VISIBLE_LENGTH ? `${paymentId.slice(0, PAYMENT_ID_VISIBLE_LENGTH)}...` : paymentId;
+}
+
 function causeText(line: TransactionLine): string | null {
   if (line.type === "TOP_UP") {
-    return `payment ${line.cause.id}`;
+    return `payment ${shortPaymentId(line.cause.id)}`;
   }
   return line.title;
 }

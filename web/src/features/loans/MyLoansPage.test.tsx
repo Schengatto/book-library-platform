@@ -134,7 +134,7 @@ describe("MyLoansPage", () => {
       Response.json(
         emptyBorrowings({
           loans: [
-            borrowing({ id: "l1", status: "ON_LOAN", title: "Flu", dueDate: "2026-02-17", lateDaysPosted: 15, lateFeesCents: 40 }),
+            borrowing({ id: "l1", status: "ON_LOAN", title: "Flu", dueDate: "2026-02-17", lateDaysPosted: 15, lateFeesCents: 300 }),
             borrowing({ id: "l2", status: "ON_LOAN", title: "Dune", dueDate: "2026-02-20" }),
           ],
         }),
@@ -143,7 +143,7 @@ describe("MyLoansPage", () => {
     renderApp("/me/loans");
 
     expect(await screen.findByText("15 days late")).toBeInTheDocument();
-    expect(screen.getByText("late fees €0.40")).toBeInTheDocument();
+    expect(screen.getByText("late fees €3.00")).toBeInTheDocument();
     expect(screen.getAllByText(/days? late$/)).toHaveLength(1);
   });
 
