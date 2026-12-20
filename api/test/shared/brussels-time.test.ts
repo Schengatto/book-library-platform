@@ -1,4 +1,4 @@
-import { addDays, brusselsDay, brusselsYear } from "#src/shared/brussels-time";
+import { addDays, brusselsDay, brusselsYear, lateDays } from "#src/shared/brussels-time";
 
 const itWithTemporal = typeof Temporal === "undefined" ? it.skip : it;
 
@@ -19,6 +19,28 @@ describe("brusselsDay", () => {
 
   itWithTemporal("keeps the same day just before Brussels midnight in summer time", () => {
     expect(brusselsDay(new Date("2027-07-10T21:59:59Z"))).toBe("2027-07-10");
+  });
+});
+
+describe("lateDays", () => {
+  itWithTemporal("is 0 until the end of the due day in Brussels", () => {
+    expect(lateDays("2026-03-10", new Date("2026-03-10T22:59:00Z"))).toBe(0);
+  });
+
+  itWithTemporal("is 1 just after midnight in Brussels", () => {
+    expect(lateDays("2026-03-10", new Date("2026-03-10T23:05:00Z"))).toBe(1);
+  });
+
+  itWithTemporal("counts whole calendar days across the DST change of 2027-03-28", () => {
+    expect(lateDays("2027-03-27", new Date("2027-03-29T22:30:00Z"))).toBe(3);
+  });
+
+  itWithTemporal("counts whole calendar days across the DST change of 2027-10-31", () => {
+    expect(lateDays("2027-10-30", new Date("2027-10-30T23:00:00Z"))).toBe(1);
+  });
+
+  itWithTemporal("is 0 before the due date", () => {
+    expect(lateDays("2026-03-10", new Date("2026-03-01T12:00:00Z"))).toBe(0);
   });
 });
 
