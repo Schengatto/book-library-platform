@@ -10,15 +10,10 @@ import { AppError } from "#src/shared/errors/app-error";
 import { createLogger } from "#src/shared/logging/logger";
 import { fundMember } from "../../test/support/fund-member";
 import { eurosToCents } from "../support/euros";
+import { memberIdOf } from "../support/member-id";
 import type { LibraryWorld } from "../support/world";
 
 const REFERENCE_DETAILS = { title: "Harry Potter and the Philosopher's Stone", author: "J.K. Rowling" };
-
-function memberIdOf(world: LibraryWorld, name: string): string {
-  const memberId = world.namedMemberIds.get(name);
-  assert.ok(memberId, `Unknown member ${name}`);
-  return memberId;
-}
 
 Given(
   "the member {string} has a balance of {string} euros",

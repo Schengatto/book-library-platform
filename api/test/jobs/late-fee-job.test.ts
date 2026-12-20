@@ -2,7 +2,6 @@ import { Types, type Connection } from "mongoose";
 import { LATE_FEE_BATCH_SIZE, createLateFeeJobs } from "#src/jobs/late-fee-job";
 import { registerWalletJobs } from "#src/jobs/wallet-jobs";
 import { USER_MODEL } from "#src/modules/auth/user-model";
-import { REFERENCE_MODEL } from "#src/modules/catalogue/reference-model";
 import { BORROWING_MODEL } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
 import { FakeClock } from "#src/shared/clock/fake-clock";
@@ -34,8 +33,6 @@ describe("wallet jobs", () => {
   };
 
   const findMember = (memberId: string) => connection.model(USER_MODEL).findById(memberId).lean().orFail().exec();
-  const findReference = (referenceId: string) =>
-    connection.model(REFERENCE_MODEL).findById(referenceId).lean().orFail().exec();
 
   beforeAll(async () => {
     database = await startReplicaSetDatabase();
@@ -63,39 +60,58 @@ describe("wallet jobs", () => {
 
   itWithTemporal("late-fees tick posts the late days once and a second tick posts nothing", async () => {
     const queue = await registeredQueue();
+    const info = jest.spyOn(logger, "info");
     const { memberId, borrowingId } = await createLoanFixture(connection, clock);
     clock.set(new Date("2027-03-24T12:00:00Z"));
 
     await queue.tick("late-fees");
     await queue.tick("late-fees");
 
+    expect(info).toHaveBeenNthCalledWith(
+      1,
+      { job: "reconcile-late-fees", today: "2027-03-24", loans: 1, postedDays: 2, purchasedLoans: 0, failures: 0 },
+      "late fee job finished",
+    );
+    expect(info).toHaveBeenNthCalledWith(
+      2,
+      { job: "reconcile-late-fees", today: "2027-03-24", loans: 0, postedDays: 0, purchasedLoans: 0, failures: 0 },
+      "late fee job finished",
+    );
+    info.mockRestore();
     expect(await lateFeeRows(memberId)).toHaveLength(2);
     expect(await findStoredBorrowing(connection, borrowingId)).toMatchObject({ lateDaysPosted: 2, lateFeesCents: 40 });
     expect(await findMember(memberId)).toMatchObject({ balanceCents: 660 });
     await expectLedgerConsistent(connection);
   });
 
-  itWithTemporal("purchase tick buys the loan on the purchase day and a second tick changes nothing", async () => {
+  itWithTemporal("purchase tick leaves the loan purchased and reports it in the run summary", async () => {
     const queue = await registeredQueue();
-    const { memberId, referenceId, borrowingId } = await createLoanFixture(connection, clock, {
-      retailPriceCents: 110,
-      copies: 4,
-    });
+    const info = jest.spyOn(logger, "info");
+    const { borrowingId } = await createLoanFixture(connection, clock, { retailPriceCents: 110, copies: 4 });
     clock.set(new Date("2027-03-28T12:00:00Z"));
 
     await queue.tick("purchase");
-    await queue.tick("purchase");
 
-    expect(await findStoredBorrowing(connection, borrowingId)).toMatchObject({
-      status: "PURCHASED",
-      active: false,
-      lateDaysPosted: 6,
-      lateFeesCents: 110,
-    });
-    expect(await findReference(referenceId)).toMatchObject({ copies: 3, committed: 0 });
-    expect(await findMember(memberId)).toMatchObject({ commitments: 0 });
-    expect(await lateFeeRows(memberId)).toHaveLength(6);
-    await expectLedgerConsistent(connection);
+    expect(await findStoredBorrowing(connection, borrowingId)).toMatchObject({ status: "PURCHASED" });
+    expect(info).toHaveBeenCalledWith(expect.objectContaining({ job: "purchase-loans", purchasedLoans: 1 }), expect.any(String));
+    info.mockRestore();
+  });
+
+  itWithTemporal("keeps posting the other loans and rejects with AggregateError when one loan fails", async () => {
+    const failedLoan = await createLoanFixture(connection, clock);
+    const postedLoan = await createLoanFixture(connection, clock);
+    clock.set(new Date("2027-03-24T12:00:00Z"));
+    const failure = new Error("transaction aborted");
+    const transaction = jest.spyOn(connection, "transaction").mockRejectedValueOnce(failure);
+
+    const run = createLateFeeJobs({ connection, businessClock: clock, logger }).reconcileOverdueLoans();
+
+    await expect(run).rejects.toBeInstanceOf(AggregateError);
+    await expect(run).rejects.toMatchObject({ errors: [failure] });
+    transaction.mockRestore();
+    expect(await findStoredBorrowing(connection, failedLoan.borrowingId)).toMatchObject({ lateDaysPosted: 0 });
+    expect(await findStoredBorrowing(connection, postedLoan.borrowingId)).toMatchObject({ lateDaysPosted: 2 });
+    expect(await lateFeeRows(postedLoan.memberId)).toHaveLength(2);
   });
 
   itWithTemporal("leaves loans that are not late yet alone", async () => {

@@ -4,13 +4,8 @@ import { Types } from "mongoose";
 import { BORROWING_MODEL, type BorrowingRecord } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
 import { eurosToCents } from "../support/euros";
+import { memberIdOf } from "../support/member-id";
 import type { LibraryWorld } from "../support/world";
-
-function memberIdOf(world: LibraryWorld, name: string): string {
-  const memberId = world.namedMemberIds.get(name);
-  assert.ok(memberId, `Unknown member ${name}`);
-  return memberId;
-}
 
 async function lateFeeRowsOf(world: LibraryWorld, name: string) {
   const rows = await createLedgerRepository(world.connection).listForMember(new Types.ObjectId(memberIdOf(world, name)));

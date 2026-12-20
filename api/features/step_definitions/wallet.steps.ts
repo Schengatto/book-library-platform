@@ -6,15 +6,10 @@ import { deriveSearchFields } from "#src/modules/catalogue/search-fields";
 import { createPlaceHold } from "#src/modules/circulation/application/place-hold";
 import { createLogger } from "#src/shared/logging/logger";
 import { eurosToCents } from "../support/euros";
+import { memberIdOf } from "../support/member-id";
 import type { LibraryWorld } from "../support/world";
 
 const REFERENCE_DETAILS = { title: "Dune", author: "Frank Herbert" };
-
-function memberIdOf(world: LibraryWorld, name: string): string {
-  const memberId = world.namedMemberIds.get(name);
-  assert.ok(memberId, `Unknown member ${name}`);
-  return memberId;
-}
 
 async function placeHoldOfMember(world: LibraryWorld, name: string): Promise<void> {
   world.lastError = null;
