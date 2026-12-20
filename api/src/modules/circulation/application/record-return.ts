@@ -37,7 +37,7 @@ export function createRecordReturn({ connection, businessClock, logger }: Record
       if (reconciliation.purchased) {
         return { purchased: true };
       }
-      const member = await releaseCopy(connection, session, borrowing, "RETURNED", now);
+      const member = await releaseCopy({ connection, logger }, session, borrowing, "RETURNED", now);
       if (!member) {
         throw explainMissedTransition("RETURN", borrowing, now);
       }

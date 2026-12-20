@@ -6,17 +6,19 @@ import { holdRefundKey } from "#src/modules/wallet/domain/idempotency-keys";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
 import { isObjectIdString } from "#src/shared/db/object-id";
+import type { Logger } from "#src/shared/logging/logger";
 import { releaseCopy } from "./release-copy";
 import { explainMissedTransition, transitionNotFound } from "./transition-error";
 
 export interface CancelHoldDependencies {
   connection: Connection;
   businessClock: BusinessClock;
+  logger: Logger;
 }
 
 export type CancelHold = (memberId: string, borrowingId: string) => Promise<BorrowingView>;
 
-export function createCancelHold({ connection, businessClock }: CancelHoldDependencies): CancelHold {
+export function createCancelHold({ connection, businessClock, logger }: CancelHoldDependencies): CancelHold {
   const releases = createReleaseRepository(connection);
   const ledger = createLedgerRepository(connection);
 
@@ -32,7 +34,7 @@ export function createCancelHold({ connection, businessClock }: CancelHoldDepend
       if (!borrowing) {
         throw transitionNotFound("CANCEL");
       }
-      const member = await releaseCopy(connection, session, borrowing, "CANCELLED", now);
+      const member = await releaseCopy({ connection, logger }, session, borrowing, "CANCELLED", now);
       if (!member) {
         throw explainMissedTransition("CANCEL", borrowing, now);
       }

@@ -3,6 +3,7 @@ import type { StoredBorrowing } from "#src/modules/circulation/infrastructure/bo
 import { writeHoldExpired } from "#src/modules/circulation/infrastructure/circulation-events";
 import { createReleaseRepository, type ExpiryPosition } from "#src/modules/circulation/infrastructure/release-repository";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
+import type { Logger } from "#src/shared/logging/logger";
 import { releaseCopy } from "./release-copy";
 
 export const EXPIRY_BATCH_SIZE = 100;
@@ -10,16 +11,17 @@ export const EXPIRY_BATCH_SIZE = 100;
 export interface ExpireHoldsDependencies {
   connection: Connection;
   businessClock: BusinessClock;
+  logger: Logger;
 }
 
 export type ExpireHolds = () => Promise<number>;
 
-export function createExpireHolds({ connection, businessClock }: ExpireHoldsDependencies): ExpireHolds {
+export function createExpireHolds({ connection, businessClock, logger }: ExpireHoldsDependencies): ExpireHolds {
   const releases = createReleaseRepository(connection);
 
   const expireOne = (borrowing: StoredBorrowing, now: Date): Promise<boolean> =>
     connection.transaction(async (session) => {
-      const member = await releaseCopy(connection, session, borrowing, "EXPIRED", now);
+      const member = await releaseCopy({ connection, logger }, session, borrowing, "EXPIRED", now);
       if (!member) {
         return false;
       }

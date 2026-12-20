@@ -1,3 +1,4 @@
+import { createLogger } from "#src/shared/logging/logger";
 import type { Connection } from "mongoose";
 import { USER_MODEL, type UserRecord } from "#src/modules/auth/user-model";
 import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
@@ -15,7 +16,7 @@ describe("releaseCopy", () => {
   let connection: Connection;
 
   const release = (borrowing: StoredBorrowing, newStatus: ReleaseStatus, now: Date) =>
-    connection.transaction((session) => releaseCopy(connection, session, borrowing, newStatus, now));
+    connection.transaction((session) => releaseCopy({ connection, logger: createLogger("silent") }, session, borrowing, newStatus, now));
 
   const heldBorrowing = async () => {
     const memberId = await createMemberFixture(connection, { balanceCents: 1000 });

@@ -18,3 +18,7 @@ export function explainMemberRefusal({ commitments, balanceCents }: MemberStandi
   }
   return balanceCents < HOLD_FEE_CENTS ? "BELOW_HOLD_FEE" : "ELIGIBLE";
 }
+
+export function isSkippableRefusal(outcome: MemberRefusal): boolean {
+  return outcome !== "ELIGIBLE";
+}

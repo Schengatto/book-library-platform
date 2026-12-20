@@ -116,7 +116,7 @@ export function createApp(dependencies: AppDependencies): Express {
     "/api/v1",
     createMemberBorrowingRoutes({
       listMemberBorrowings: createListMemberBorrowings({ connection, businessClock }),
-      cancelHold: createCancelHold({ connection, businessClock }),
+      cancelHold: createCancelHold({ connection, businessClock, logger }),
     }),
   );
   app.use(
