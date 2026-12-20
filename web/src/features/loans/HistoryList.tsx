@@ -2,9 +2,12 @@ import { formatBrusselsDate } from "#src/components/format-date";
 import { formatEuros } from "#src/components/format-euros";
 import { secondaryButton } from "#src/components/ui-classes";
 import { BORROWING_STATUS_LABELS, type BorrowingView } from "#src/features/circulation/circulation-api";
+import { PastWaitlistRow } from "#src/features/waitlist/PastWaitlistRow";
+import type { ClosedWaitlistEntry } from "#src/features/waitlist/waitlist-types";
 
 interface HistoryListProps {
   items: BorrowingView[];
+  pastWaitlist: ClosedWaitlistEntry[];
   hasMore: boolean;
   isLoadingMore: boolean;
   loadMoreError: string;
@@ -29,8 +32,8 @@ function HistoryRow({ item }: { item: BorrowingView }) {
   );
 }
 
-export function HistoryList({ items, hasMore, isLoadingMore, loadMoreError, onLoadMore }: HistoryListProps) {
-  if (items.length === 0) {
+export function HistoryList({ items, pastWaitlist, hasMore, isLoadingMore, loadMoreError, onLoadMore }: HistoryListProps) {
+  if (items.length === 0 && pastWaitlist.length === 0) {
     return null;
   }
 
@@ -42,6 +45,9 @@ export function HistoryList({ items, hasMore, isLoadingMore, loadMoreError, onLo
       <ul className="divide-y divide-brand-100">
         {items.map((item) => (
           <HistoryRow key={item.id} item={item} />
+        ))}
+        {pastWaitlist.map((entry) => (
+          <PastWaitlistRow key={`${entry.referenceId}-${entry.joinedAt}`} entry={entry} />
         ))}
       </ul>
       {hasMore ? (

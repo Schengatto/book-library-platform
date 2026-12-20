@@ -15,6 +15,7 @@ const GOBLET: ReferenceDetail = {
   committed: 4,
   freeCopies: 0,
   myBorrowing: null,
+  myWaitlist: null,
 };
 
 function stubCatalogue(user: typeof MEMBER) {
@@ -40,19 +41,19 @@ describe("BookPage", () => {
     expect(screen.getByText("Availability: 0 of 4 copies free")).toBeInTheDocument();
   });
 
-  it("leaves the action area empty for a member and offers Edit to a librarian", async () => {
+  it("offers the member actions to a member and Edit to a librarian", async () => {
     stubCatalogue(MEMBER);
     const { unmount } = renderApp("/references/2");
-    await screen.findByRole("heading", { name: GOBLET.title });
 
+    expect(await screen.findByRole("button", { name: "Join waitlist" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Hold|waitlist/ })).not.toBeInTheDocument();
     unmount();
 
     stubCatalogue(LIBRARIAN);
     renderApp("/references/2");
 
     expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/manage/references/2/edit");
+    expect(screen.queryByRole("button", { name: /Hold|waitlist/ })).not.toBeInTheDocument();
   });
 
   it("goes back to the results with the search kept", async () => {

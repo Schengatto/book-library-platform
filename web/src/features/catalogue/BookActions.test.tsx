@@ -23,6 +23,7 @@ const FREE_BOOK: ReferenceDetail = {
   committed: 2,
   freeCopies: 2,
   myBorrowing: null,
+  myWaitlist: null,
 };
 
 const HELD_BORROWING = { id: "b1", status: "HELD", holdExpiresAt: "2026-01-05T22:30:00.000Z", dueDate: null } as const;
@@ -78,9 +79,7 @@ describe("BookActions", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Hold (€3.00)" }));
 
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent("No copy available, you can join the waitlist");
-    });
+    expect(await screen.findByText("No copy available, you can join the waitlist")).toBeInTheDocument();
     await waitFor(() => {
       expect(countCalls(fetchMock, "GET", "/references/2")).toBe(2);
     });

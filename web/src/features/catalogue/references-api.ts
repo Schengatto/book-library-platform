@@ -1,5 +1,6 @@
 import { apiRequest } from "#src/api/http-client";
 import type { BorrowingStatus } from "#src/features/circulation/circulation-api";
+import type { MyWaitlist } from "#src/features/waitlist/waitlist-types";
 import { normaliseFilters, writeFilters, type SearchFilters } from "./search-filters";
 
 export interface SearchItem {
@@ -29,6 +30,7 @@ export interface ReferenceDetail extends SearchItem {
   retailPriceCents: number;
   committed: number;
   myBorrowing: MyBorrowing | null;
+  myWaitlist: MyWaitlist | null;
 }
 
 export const referencesKeys = {
