@@ -117,4 +117,11 @@ describe("registerModels", () => {
 
     expect(byName.paymentId_1).toMatchObject({ unique: true });
   });
+
+  it("registers the settings model on its own collection with the id index only", async () => {
+    const indexes = await indexesOf("settings");
+
+    expect(connection.models.Setting).toBeDefined();
+    expect(indexes.map((index) => index.name)).toEqual(["_id_"]);
+  });
 });

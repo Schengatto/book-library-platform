@@ -1,7 +1,9 @@
 import type { Server } from "node:http";
 import { createApp } from "./app";
 import { loadConfig } from "#src/config/env";
-import { createBusinessClock, systemRealClock } from "#src/shared/clock/business-clock";
+import { systemRealClock } from "#src/shared/clock/business-clock";
+import { buildBusinessClock } from "#src/shared/clock/build-business-clock";
+import { TIME_TRAVEL_WARNING } from "#src/shared/clock/time-travel-warning";
 import { connectMongo } from "#src/shared/db/connect-mongo";
 import { registerModels } from "#src/shared/db/register-models";
 import { listen } from "#src/shared/http/listen";
@@ -26,11 +28,14 @@ async function main(): Promise<void> {
   const logger = createLogger(config.logLevel);
   const connection = await connectMongo(config.mongoUrl);
   registerModels(connection);
-  const businessClock = createBusinessClock(systemRealClock, 0);
+  if (config.featureTimeTravel) {
+    logger.warn(TIME_TRAVEL_WARNING);
+  }
   const app = createApp({
     connection,
     logger,
-    businessClock,
+    businessClock: buildBusinessClock(config.featureTimeTravel, systemRealClock),
+    featureTimeTravel: config.featureTimeTravel,
     realClock: systemRealClock,
     appBaseUrl: config.appBaseUrl,
     paymentWebhookSecret: config.paymentWebhookSecret,

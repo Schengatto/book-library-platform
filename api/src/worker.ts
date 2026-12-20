@@ -5,12 +5,16 @@ import { registerReminderJobs } from "#src/jobs/reminder-jobs";
 import { registerWalletJobs } from "#src/jobs/wallet-jobs";
 import { createSmtpMailer } from "#src/modules/notifications/smtp-mailer";
 import { registerWaitlistSweep } from "#src/jobs/waitlist-sweep";
-import { createBusinessClock, systemRealClock } from "#src/shared/clock/business-clock";
+import { systemRealClock } from "#src/shared/clock/business-clock";
+import { buildBusinessClock } from "#src/shared/clock/build-business-clock";
+import { createClockOffsetRepository } from "#src/shared/clock/clock-offset-repository";
+import { TIME_TRAVEL_WARNING } from "#src/shared/clock/time-travel-warning";
 import { connectMongo } from "#src/shared/db/connect-mongo";
 import { registerModels } from "#src/shared/db/register-models";
 import { createLogger } from "#src/shared/logging/logger";
 import { registerGracefulShutdown } from "#src/shared/process/graceful-shutdown";
 import { BullMqJobQueue } from "#src/shared/queue/bullmq-job-queue";
+import { withClockOffsetPerJob } from "#src/shared/queue/clock-offset-job-queue";
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -23,8 +27,14 @@ async function main(): Promise<void> {
   }
   const connection = await connectMongo(config.mongoUrl);
   registerModels(connection);
-  const queue = new BullMqJobQueue(config.redisUrl, logger);
-  const businessClock = createBusinessClock(systemRealClock, 0);
+  if (config.featureTimeTravel) {
+    logger.warn(TIME_TRAVEL_WARNING);
+  }
+  const bullQueue = new BullMqJobQueue(config.redisUrl, logger);
+  const queue = config.featureTimeTravel
+    ? withClockOffsetPerJob(bullQueue, createClockOffsetRepository(connection))
+    : bullQueue;
+  const businessClock = buildBusinessClock(config.featureTimeTravel, systemRealClock);
   const mailer = createSmtpMailer({
     host: config.smtpHost,
     port: config.smtpPort,
