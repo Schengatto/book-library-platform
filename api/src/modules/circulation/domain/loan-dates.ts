@@ -1,7 +1,8 @@
 import { maxLateDays } from "#src/modules/wallet/domain/late-fees";
 import { addDays, brusselsDay } from "#src/shared/brussels-time";
 
-const HOLD_DURATION_MILLISECONDS = 48 * 3_600_000;
+export const HOLD_DURATION_HOURS = 48;
+const HOLD_DURATION_MILLISECONDS = HOLD_DURATION_HOURS * 3_600_000;
 const LOAN_DURATION_DAYS = 21;
 
 export function holdExpiry(now: Date): Date {

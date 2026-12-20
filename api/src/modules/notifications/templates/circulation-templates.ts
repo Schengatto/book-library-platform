@@ -1,5 +1,6 @@
+import { HOLD_DURATION_HOURS } from "#src/modules/circulation/domain/loan-dates";
 import { formatBrusselsDateTime, formatBrusselsDay } from "#src/shared/brussels-time";
-import { composeText, myLoansLink, type EmailLinks, type RenderedEmail } from "./email-content";
+import { bookLabel, composeText, myLoansLink, singleLine, type EmailLinks, type RenderedEmail } from "./email-content";
 import type {
   DueSoonData,
   HoldExpiredData,
@@ -11,9 +12,9 @@ import type {
 export function renderHoldReady(data: HoldReadyData, links: EmailLinks): RenderedEmail {
   const expiresAt = formatBrusselsDateTime(new Date(data.holdExpiresAt));
   return {
-    subject: `Your hold is ready: ${data.title}`,
+    subject: `Your hold is ready: ${singleLine(data.title)}`,
     text: composeText([
-      `"${data.title}" by ${data.author} is ready for you to pick up at the desk.`,
+      `${bookLabel(data)} is ready for you to pick up at the desk.`,
       `The hold lasts until ${expiresAt}. After that the copy goes back on the shelf.`,
       `See your loans: ${myLoansLink(links)}`,
     ]),
@@ -22,19 +23,20 @@ export function renderHoldReady(data: HoldReadyData, links: EmailLinks): Rendere
 
 export function renderHoldExpired(data: HoldExpiredData): RenderedEmail {
   return {
-    subject: `Your hold has expired: ${data.title}`,
+    subject: `Your hold has expired: ${singleLine(data.title)}`,
     text: composeText([
-      `Your hold on "${data.title}" by ${data.author} has expired, because the copy was not picked up within 48 hours.`,
+      `Your hold on ${bookLabel(data)} has expired, because the copy was not picked up within ${String(HOLD_DURATION_HOURS)} hours.`,
+      "The hold fee is not refunded.",
     ]),
   };
 }
 
 export function renderDueSoon(data: DueSoonData, links: EmailLinks): RenderedEmail {
   return {
-    subject: `Due soon: ${data.title}`,
+    subject: `Due soon: ${singleLine(data.title)}`,
     text: composeText([
-      `"${data.title}" by ${data.author} is due on ${formatBrusselsDay(data.dueDate)}.`,
-      `Return it on time to avoid late fees.`,
+      `${bookLabel(data)} is due on ${formatBrusselsDay(data.dueDate)}.`,
+      "Return it on time to avoid late fees.",
       `See your loans: ${myLoansLink(links)}`,
     ]),
   };
@@ -42,10 +44,10 @@ export function renderDueSoon(data: DueSoonData, links: EmailLinks): RenderedEma
 
 export function renderOverdue(data: OverdueData, links: EmailLinks): RenderedEmail {
   return {
-    subject: `Overdue: ${data.title}`,
+    subject: `Overdue: ${singleLine(data.title)}`,
     text: composeText([
-      `"${data.title}" by ${data.author} was due on ${formatBrusselsDay(data.dueDate)} and is now overdue.`,
-      `Late fees keep accruing until you return it.`,
+      `${bookLabel(data)} was due on ${formatBrusselsDay(data.dueDate)} and is now overdue.`,
+      "Late fees keep accruing until you return it, or until they reach the retail price of the book and the book becomes yours.",
       `See your loans: ${myLoansLink(links)}`,
     ]),
   };
@@ -53,9 +55,9 @@ export function renderOverdue(data: OverdueData, links: EmailLinks): RenderedEma
 
 export function renderWaitlistCancelled(data: WaitlistCancelledData): RenderedEmail {
   return {
-    subject: `Waitlist cancelled: ${data.title}`,
+    subject: `Waitlist cancelled: ${singleLine(data.title)}`,
     text: composeText([
-      `Your place on the waitlist for "${data.title}" by ${data.author} is cancelled, because the book was removed from the catalogue.`,
+      `Your place on the waitlist for ${bookLabel(data)} is cancelled, because the book was removed from the catalogue.`,
     ]),
   };
 }

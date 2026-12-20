@@ -8,7 +8,7 @@ export const holdExpiredDataSchema = z.object(bookData).strict();
 export const waitlistCancelledDataSchema = z.object(bookData).strict();
 export const dueSoonDataSchema = z.object({ ...bookData, dueDate: brusselsDay }).strict();
 export const overdueDataSchema = z.object({ ...bookData, dueDate: brusselsDay }).strict();
-export const passwordResetDataSchema = z.object({ resetUrl: z.url() }).strict();
+export const passwordResetDataSchema = z.object({ resetUrl: z.url({ protocol: /^https?$/ }) }).strict();
 
 export type HoldReadyData = z.infer<typeof holdReadyDataSchema>;
 export type HoldExpiredData = z.infer<typeof holdExpiredDataSchema>;
