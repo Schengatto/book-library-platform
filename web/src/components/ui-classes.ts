@@ -10,8 +10,12 @@ export const textButton = `font-semibold text-brand-700 hover:underline ${focusR
 
 export const dangerTextButton = `font-semibold text-red-700 hover:underline ${focusRing}`;
 
-export const input =
-  "block w-full rounded-xl border border-gray-300 bg-white px-3 py-2 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-300 read-only:bg-brand-50";
+const fieldBase =
+  "block w-full rounded-xl border border-gray-300 bg-white px-3 py-2 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-300";
+
+export const input = `${fieldBase} read-only:bg-brand-50`;
+
+export const select = fieldBase;
 
 export const card = "rounded-2xl bg-brand-50 p-4";
 

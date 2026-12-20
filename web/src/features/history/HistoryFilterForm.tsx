@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from "react";
-import { input, primaryButton } from "#src/components/ui-classes";
-import { BORROWING_STATUSES, type BorrowingStatus } from "#src/features/circulation/circulation-api";
+import { input, primaryButton, select } from "#src/components/ui-classes";
+import { BORROWING_STATUS_LABELS, BORROWING_STATUSES, type BorrowingStatus } from "#src/features/circulation/circulation-api";
 import { EMPTY_HISTORY_FILTERS, type HistoryFilters } from "./history-api";
 
 interface HistoryFilterFormProps {
@@ -46,7 +46,7 @@ export function HistoryFilterForm({ onApply }: HistoryFilterFormProps) {
       <label className="block min-w-40 space-y-1">
         <span className="text-sm font-semibold">Status</span>
         <select
-          className={input}
+          className={select}
           value={draft.status}
           onChange={(event) => {
             const { value } = event.target;
@@ -56,7 +56,7 @@ export function HistoryFilterForm({ onApply }: HistoryFilterFormProps) {
           <option value="">All</option>
           {BORROWING_STATUSES.map((status) => (
             <option key={status} value={status}>
-              {status}
+              {BORROWING_STATUS_LABELS[status]}
             </option>
           ))}
         </select>

@@ -1,8 +1,8 @@
-import { businessErrorMessage } from "#src/api/business-error-messages";
 import { formatBrusselsDateTime, formatPlainDate } from "#src/components/format-date";
 import { primaryButton } from "#src/components/ui-classes";
-import type { DeskBorrowing } from "#src/features/history/history-api";
+import type { DeskBorrowing } from "#src/features/circulation/circulation-api";
 import { useConfirmPickup, type DeskRowActions } from "./desk-api";
+import { deskErrorMessage } from "./desk-error-message";
 
 interface DeskHoldRowProps {
   hold: DeskBorrowing;
@@ -16,7 +16,7 @@ export function DeskHoldRow({ hold, actions }: DeskHoldRowProps) {
       actions.onNotice(`${view.title}: pickup confirmed${due}`);
     },
     onError: (error) => {
-      actions.onError(businessErrorMessage(error));
+      actions.onError(hold.title, deskErrorMessage(error));
     },
   });
   const isExpired = hold.status === "EXPIRED";
@@ -38,7 +38,7 @@ export function DeskHoldRow({ hold, actions }: DeskHoldRowProps) {
             disabled={pickup.isPending}
             aria-label={`Confirm pickup of ${hold.title}`}
             onClick={() => {
-              pickup.mutate(hold.id);
+              pickup.mutate(hold);
             }}
           >
             Confirm pickup

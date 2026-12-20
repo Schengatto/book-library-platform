@@ -21,14 +21,14 @@ function MemberLinks({ balanceCents }: { balanceCents: number }) {
 function LibrarianLinks() {
   return (
     <>
+      <Link to="/manage/references" className={textButton}>
+        Manage references
+      </Link>
       <Link to="/desk" className={textButton}>
         Desk
       </Link>
       <Link to="/history" className={textButton}>
         History
-      </Link>
-      <Link to="/manage/references" className={textButton}>
-        Manage references
       </Link>
     </>
   );

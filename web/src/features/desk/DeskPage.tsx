@@ -1,6 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { pageHeading } from "#src/components/ui-classes";
-import type { DeskQuery, DeskRowActions } from "./desk-api";
+import { deskKeys, type DeskQuery, type DeskRowActions } from "./desk-api";
 import { DeskResults } from "./DeskResults";
 import { DeskSearchForm } from "./DeskSearchForm";
 
@@ -13,6 +14,7 @@ export function DeskPage() {
   const [query, setQuery] = useState<DeskQuery | null>(null);
   const [notices, setNotices] = useState<Notice[]>([]);
   const nextNoticeId = useRef(0);
+  const queryClient = useQueryClient();
   const [actionError, setActionError] = useState("");
 
   const actions = useMemo<DeskRowActions>(
@@ -23,7 +25,9 @@ export function DeskPage() {
         const notice = { id: nextNoticeId.current, message };
         setNotices((current) => [...current, notice]);
       },
-      onError: setActionError,
+      onError: (title, message) => {
+        setActionError(`${title}: ${message}`);
+      },
     }),
     [],
   );
@@ -32,6 +36,7 @@ export function DeskPage() {
     setNotices([]);
     setActionError("");
     setQuery(nextQuery);
+    void queryClient.invalidateQueries({ queryKey: deskKeys.search(nextQuery) });
   };
 
   return (

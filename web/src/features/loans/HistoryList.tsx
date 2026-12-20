@@ -1,16 +1,7 @@
 import { formatBrusselsDate } from "#src/components/format-date";
 import { formatEuros } from "#src/components/format-euros";
 import { secondaryButton } from "#src/components/ui-classes";
-import type { BorrowingStatus, BorrowingView } from "#src/features/circulation/circulation-api";
-
-const STATUS_LABELS: Record<BorrowingStatus, string> = {
-  HELD: "held",
-  ON_LOAN: "on loan",
-  RETURNED: "returned",
-  PURCHASED: "purchased",
-  CANCELLED: "cancelled",
-  EXPIRED: "expired",
-};
+import { BORROWING_STATUS_LABELS, type BorrowingView } from "#src/features/circulation/circulation-api";
 
 interface HistoryListProps {
   items: BorrowingView[];
@@ -21,7 +12,7 @@ interface HistoryListProps {
 }
 
 function statusText(item: BorrowingView): string {
-  const label = STATUS_LABELS[item.status];
+  const label = BORROWING_STATUS_LABELS[item.status].toLowerCase();
   return item.closedAt === null ? label : `${label} ${formatBrusselsDate(item.closedAt)}`;
 }
 

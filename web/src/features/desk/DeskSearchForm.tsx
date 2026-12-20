@@ -9,6 +9,7 @@ interface DeskSearchFormProps {
 export function DeskSearchForm({ onSearch }: DeskSearchFormProps) {
   const [email, setEmail] = useState("");
   const [isbn, setIsbn] = useState("");
+  const [isMissingInput, setIsMissingInput] = useState(false);
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -20,7 +21,9 @@ export function DeskSearchForm({ onSearch }: DeskSearchFormProps) {
     }
     if (trimmedIsbn !== "") {
       onSearch({ isbn: trimmedIsbn });
+      return;
     }
+    setIsMissingInput(true);
   };
 
   return (
@@ -34,6 +37,7 @@ export function DeskSearchForm({ onSearch }: DeskSearchFormProps) {
           onChange={(event) => {
             setEmail(event.target.value);
             setIsbn("");
+            setIsMissingInput(false);
           }}
         />
       </label>
@@ -47,12 +51,18 @@ export function DeskSearchForm({ onSearch }: DeskSearchFormProps) {
           onChange={(event) => {
             setIsbn(event.target.value);
             setEmail("");
+            setIsMissingInput(false);
           }}
         />
       </label>
       <button type="submit" className={primaryButton}>
         Search
       </button>
+      {isMissingInput ? (
+        <p role="alert" className="w-full text-sm text-red-700">
+          Enter a member email or an ISBN
+        </p>
+      ) : null}
     </form>
   );
 }

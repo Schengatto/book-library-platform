@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { ApiError } from "#src/api/api-error";
 import { formErrorMessage } from "#src/components/form-error-message";
 import { secondaryButton } from "#src/components/ui-classes";
-import type { DeskBorrowing } from "#src/features/history/history-api";
+import type { DeskBorrowing } from "#src/features/circulation/circulation-api";
 import { useDeskSearch, type DeskQuery, type DeskRowActions } from "./desk-api";
 import { DeskHoldRow } from "./DeskHoldRow";
 import { DeskLoanRow } from "./DeskLoanRow";
@@ -28,6 +29,15 @@ function DeskSection({ title, items, render }: DeskSectionProps) {
   );
 }
 
+const FIRST_CLIENT_ERROR_STATUS = 400;
+const FIRST_SERVER_ERROR_STATUS = 500;
+
+function isClientError(error: unknown): boolean {
+  return (
+    error instanceof ApiError && error.status >= FIRST_CLIENT_ERROR_STATUS && error.status < FIRST_SERVER_ERROR_STATUS
+  );
+}
+
 interface DeskResultsProps {
   query: DeskQuery;
   actions: DeskRowActions;
@@ -40,20 +50,26 @@ export function DeskResults({ query, actions }: DeskResultsProps) {
     return (
       <div role="alert" className="space-y-3">
         <p className="text-red-700">{formErrorMessage(desk.error)}</p>
-        <button
-          type="button"
-          className={secondaryButton}
-          onClick={() => {
-            void desk.refetch();
-          }}
-        >
-          Retry
-        </button>
+        {isClientError(desk.error) ? null : (
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() => {
+              void desk.refetch();
+            }}
+          >
+            Retry
+          </button>
+        )}
       </div>
     );
   }
   if (!desk.data) {
-    return <p className="text-gray-500">Loading</p>;
+    return (
+      <p role="status" className="text-gray-500">
+        Loading
+      </p>
+    );
   }
 
   return (

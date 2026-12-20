@@ -1,11 +1,7 @@
 import { useInfiniteQuery, type InfiniteData, type UseInfiniteQueryResult } from "@tanstack/react-query";
 import type { ApiError } from "#src/api/api-error";
 import { apiRequest } from "#src/api/http-client";
-import type { BorrowingStatus, BorrowingView } from "#src/features/circulation/circulation-api";
-
-export interface DeskBorrowing extends BorrowingView {
-  memberEmail: string | null;
-}
+import type { BorrowingStatus, DeskBorrowing } from "#src/features/circulation/circulation-api";
 
 export interface HistoryPage {
   items: DeskBorrowing[];

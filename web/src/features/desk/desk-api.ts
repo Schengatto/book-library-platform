@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryKey, type UseQueryResult } from "@tanstack/react-query";
 import type { ApiError } from "#src/api/api-error";
 import { apiRequest } from "#src/api/http-client";
-import type { BorrowingView } from "#src/features/circulation/circulation-api";
-import { historyKeys, type DeskBorrowing } from "#src/features/history/history-api";
+import { referencesKeys } from "#src/features/catalogue/references-api";
+import type { BorrowingView, DeskBorrowing } from "#src/features/circulation/circulation-api";
+import { historyKeys } from "#src/features/history/history-api";
 
 export type DeskQuery = { email: string } | { isbn: string };
 
@@ -13,13 +14,17 @@ export interface DeskResult {
 
 export interface DeskRowActions {
   onNotice: (message: string) => void;
-  onError: (message: string) => void;
+  onError: (title: string, message: string) => void;
 }
 
 export interface DeskMutationHandlers {
   onSuccess: (borrowing: BorrowingView) => void;
   onError: (error: unknown) => void;
 }
+
+type DeskMutationTarget = Pick<BorrowingView, "id" | "referenceId">;
+
+const DESK_REFRESH_INTERVAL_MS = 60_000;
 
 export const deskKeys = {
   all: ["desk"] as const,
@@ -35,31 +40,40 @@ export function useDeskSearch(query: DeskQuery): UseQueryResult<DeskResult, ApiE
   return useQuery<DeskResult, ApiError>({
     queryKey: deskKeys.search(query),
     queryFn: ({ signal }) => fetchDesk(query, signal),
+    refetchInterval: DESK_REFRESH_INTERVAL_MS,
   });
 }
 
-function useDeskMutation(action: "pickup" | "return", handlers: DeskMutationHandlers) {
+function useDeskMutation(
+  action: "pickup" | "return",
+  handlers: DeskMutationHandlers,
+  extraKeys: (target: DeskMutationTarget) => QueryKey[],
+) {
   const queryClient = useQueryClient();
-  return useMutation<BorrowingView, ApiError, string>({
-    mutationFn: (borrowingId) =>
-      apiRequest<BorrowingView>(`/borrowings/${encodeURIComponent(borrowingId)}/${action}`, {
+  return useMutation<BorrowingView, ApiError, DeskMutationTarget>({
+    mutationFn: ({ id }) =>
+      apiRequest<BorrowingView>(`/borrowings/${encodeURIComponent(id)}/${action}`, {
         method: "POST",
         body: JSON.stringify({}),
       }),
     onSuccess: handlers.onSuccess,
     onError: handlers.onError,
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: deskKeys.all }),
-        queryClient.invalidateQueries({ queryKey: historyKeys.all }),
-      ]),
+    onSettled: (_result, _error, target) =>
+      Promise.all(
+        [deskKeys.all, historyKeys.all, ...extraKeys(target)].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }
 
 export function useConfirmPickup(handlers: DeskMutationHandlers) {
-  return useDeskMutation("pickup", handlers);
+  return useDeskMutation("pickup", handlers, () => []);
 }
 
 export function useRecordReturn(handlers: DeskMutationHandlers) {
-  return useDeskMutation("return", handlers);
+  return useDeskMutation("return", handlers, ({ referenceId }) => [
+    referencesKeys.detail(referenceId),
+    referencesKeys.searches,
+  ]);
 }

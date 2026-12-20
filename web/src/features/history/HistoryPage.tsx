@@ -25,7 +25,11 @@ function HistoryBody({ filters }: { filters: HistoryFilters }) {
     );
   }
   if (!history.data) {
-    return <p className="text-gray-500">Loading</p>;
+    return (
+      <p role="status" className="text-gray-500">
+        Loading
+      </p>
+    );
   }
 
   const items = flattenHistory(history.data.pages);

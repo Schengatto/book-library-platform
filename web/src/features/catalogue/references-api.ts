@@ -33,6 +33,7 @@ export interface ReferenceDetail extends SearchItem {
 
 export const referencesKeys = {
   all: ["references"] as const,
+  searches: ["references", "search"] as const,
   search: (filters: SearchFilters) => ["references", "search", normaliseFilters(filters)] as const,
   detail: (id: string) => ["references", "detail", id] as const,
 };
