@@ -2,7 +2,18 @@ import { useInfiniteQuery, type InfiniteData, type UseInfiniteQueryResult } from
 import type { ApiError } from "#src/api/api-error";
 import { apiRequest } from "#src/api/http-client";
 
-export type BorrowingStatus = "HELD" | "ON_LOAN" | "RETURNED" | "PURCHASED" | "CANCELLED" | "EXPIRED";
+export const BORROWING_STATUSES = ["HELD", "ON_LOAN", "RETURNED", "PURCHASED", "CANCELLED", "EXPIRED"] as const;
+
+export type BorrowingStatus = (typeof BORROWING_STATUSES)[number];
+
+export const BORROWING_STATUS_LABELS: Record<BorrowingStatus, string> = {
+  HELD: "Held",
+  ON_LOAN: "On loan",
+  RETURNED: "Returned",
+  PURCHASED: "Purchased",
+  CANCELLED: "Cancelled",
+  EXPIRED: "Expired",
+};
 
 export interface BorrowingView {
   id: string;
@@ -18,6 +29,10 @@ export interface BorrowingView {
   dueDate: string | null;
   closedAt: string | null;
   lateFeesCents: number;
+}
+
+export interface DeskBorrowing extends BorrowingView {
+  memberEmail: string | null;
 }
 
 export interface BorrowingHistoryPage {

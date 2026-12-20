@@ -7,6 +7,8 @@ import { ResetPasswordPage } from "#src/features/auth/ResetPasswordPage";
 import { SignUpPage } from "#src/features/auth/SignUpPage";
 import { BookPage } from "#src/features/catalogue/BookPage";
 import { CataloguePage } from "#src/features/catalogue/CataloguePage";
+import { DeskPage } from "#src/features/desk/DeskPage";
+import { HistoryPage } from "#src/features/history/HistoryPage";
 import { MyLoansPage } from "#src/features/loans/MyLoansPage";
 import { ManageReferencesPage } from "#src/features/manage/ManageReferencesPage";
 import { ReferenceFormPage } from "#src/features/manage/ReferenceFormPage";
@@ -38,6 +40,8 @@ export const appRoutes: RouteObject[] = [
       {
         element: <RequireRole roles={["LIBRARIAN"]} />,
         children: [
+          { path: "desk", element: <DeskPage /> },
+          { path: "history", element: <HistoryPage /> },
           { path: "manage/references", element: <ManageReferencesPage /> },
           { path: "manage/references/new", element: <ReferenceFormPage /> },
           { path: "manage/references/:id/edit", element: <ReferenceFormPage /> },

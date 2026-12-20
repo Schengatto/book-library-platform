@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LIBRARIAN, MEMBER, errorResponse, expectPlainLogin, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 
@@ -27,6 +27,16 @@ describe("Layout navigation", () => {
     expect(screen.queryByRole("link", { name: "Account" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "My loans" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Balance/)).not.toBeInTheDocument();
+  });
+
+  it("lists Catalogue, Manage references, Desk and History in order for a librarian", async () => {
+    stubApi(sessionOf(LIBRARIAN));
+    renderApp("/nowhere");
+
+    await screen.findByRole("link", { name: "Desk" });
+
+    const names = within(screen.getByRole("navigation")).getAllByRole("link").map((link) => link.textContent);
+    expect(names).toEqual(["Catalogue", "Manage references", "Desk", "History"]);
   });
 
   it("shows no navigation to a visitor", async () => {
