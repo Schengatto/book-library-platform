@@ -71,6 +71,7 @@ describe("WaitlistSection", () => {
     renderApp("/me/loans");
 
     expect(await screen.findByRole("heading", { name: "History" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Past waitlist" })).toBeInTheDocument();
     expect(screen.getByText("promoted 10 Jan 2026")).toBeInTheDocument();
     expect(screen.getByText("left 9 Jan 2026")).toBeInTheDocument();
     expect(screen.getByText("cancelled 8 Jan 2026")).toBeInTheDocument();

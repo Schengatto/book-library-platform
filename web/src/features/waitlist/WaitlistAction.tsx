@@ -7,17 +7,25 @@ import { ordinal } from "./ordinal";
 import { useJoinWaitlist, useLeaveWaitlist } from "./waitlist-api";
 
 const REASON_ID = "waitlist-reason";
+const CHARGE_NOTE_ID = "waitlist-charge-note";
 const CHARGE_NOTE = `${formatEuros(HOLD_FEE_CENTS)} will be charged automatically when a copy is assigned`;
 
-function JoinControls({ reference, onJoin, isPending }: { reference: ReferenceDetail; onJoin: () => void; isPending: boolean }) {
+interface JoinControlsProps {
+  reference: ReferenceDetail;
+  onJoin: () => void;
+  isPending: boolean;
+}
+
+function JoinControls({ reference, onJoin, isPending }: JoinControlsProps) {
   const reason = reference.myBorrowing === null ? null : HOLD_REFUSAL_MESSAGES.alreadyHasBook;
+  const describedBy = reason === null ? CHARGE_NOTE_ID : `${REASON_ID} ${CHARGE_NOTE_ID}`;
   return (
     <>
       <button
         type="button"
         className={secondaryButton}
         disabled={reason !== null || isPending}
-        aria-describedby={reason === null ? undefined : REASON_ID}
+        aria-describedby={describedBy}
         onClick={onJoin}
       >
         Join waitlist
@@ -27,7 +35,9 @@ function JoinControls({ reference, onJoin, isPending }: { reference: ReferenceDe
           {reason}
         </p>
       )}
-      <p className="text-sm text-gray-600">{CHARGE_NOTE}</p>
+      <p id={CHARGE_NOTE_ID} className="text-sm text-gray-600">
+        {CHARGE_NOTE}
+      </p>
     </>
   );
 }
@@ -46,6 +56,7 @@ export function WaitlistAction({ reference }: { reference: ReferenceDetail }) {
           reference={reference}
           isPending={join.isPending}
           onJoin={() => {
+            leave.reset();
             join.mutate();
           }}
         />
@@ -58,6 +69,7 @@ export function WaitlistAction({ reference }: { reference: ReferenceDetail }) {
             className={secondaryButton}
             disabled={leave.isPending}
             onClick={() => {
+              join.reset();
               leave.mutate();
             }}
           >

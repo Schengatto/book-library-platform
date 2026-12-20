@@ -40,8 +40,10 @@ describe("WaitlistAction", () => {
     stubBook(FULL_BOOK);
     renderApp("/references/2");
 
-    expect(await screen.findByRole("button", { name: "Join waitlist" })).toBeEnabled();
-    expect(screen.getByText("€3.00 will be charged automatically when a copy is assigned")).toBeInTheDocument();
+    const button = await screen.findByRole("button", { name: "Join waitlist" });
+
+    expect(button).toBeEnabled();
+    expect(button).toHaveAccessibleDescription("€3.00 will be charged automatically when a copy is assigned");
     expect(screen.queryByRole("button", { name: "Leave" })).not.toBeInTheDocument();
   });
 
@@ -109,9 +111,7 @@ describe("WaitlistAction", () => {
     const button = await screen.findByRole("button", { name: "Join waitlist" });
 
     expect(button).toBeDisabled();
-    expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      "You already have this book",
-    );
+    expect(button).toHaveAccessibleDescription(/^You already have this book/);
   });
 
   it("keeps Join waitlist enabled for a member at 3 commitments", async () => {
@@ -151,5 +151,27 @@ describe("WaitlistAction", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Join waitlist" }));
 
     expect(await screen.findByText("You are already on this waitlist")).toBeInTheDocument();
+  });
+
+  it("clears the error of a failed join once a later leave succeeds", async () => {
+    let waiting = false;
+    stubBook(FULL_BOOK, {
+      "GET /references/2": () => Response.json(waiting ? WAITING_AT_THREE : FULL_BOOK),
+      "POST /references/2/waitlist": () => {
+        waiting = true;
+        return errorResponse(409, "ALREADY_WAITING", "raw server text");
+      },
+      "DELETE /references/2/waitlist": () => {
+        waiting = false;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderApp("/references/2");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Join waitlist" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
+
+    expect(await screen.findByRole("button", { name: "Join waitlist" })).toBeInTheDocument();
+    expect(screen.queryByText("You are already on this waitlist")).not.toBeInTheDocument();
   });
 });

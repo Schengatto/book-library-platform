@@ -18,7 +18,6 @@ export function PastWaitlistRow({ entry }: { entry: ClosedWaitlistEntry }) {
     <li className="flex items-center gap-4 py-3">
       <span className="font-semibold">{entry.title}</span>
       <span className="text-gray-600">{entry.author}</span>
-      <span className="text-gray-600">waitlist</span>
       <span className="text-gray-600">{statusText(entry)}</span>
     </li>
   );

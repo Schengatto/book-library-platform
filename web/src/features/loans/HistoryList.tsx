@@ -46,9 +46,6 @@ export function HistoryList({ items, pastWaitlist, hasMore, isLoadingMore, loadM
         {items.map((item) => (
           <HistoryRow key={item.id} item={item} />
         ))}
-        {pastWaitlist.map((entry) => (
-          <PastWaitlistRow key={`${entry.referenceId}-${entry.joinedAt}`} entry={entry} />
-        ))}
       </ul>
       {hasMore ? (
         <button type="button" className={secondaryButton} disabled={isLoadingMore} onClick={onLoadMore}>
@@ -59,6 +56,16 @@ export function HistoryList({ items, pastWaitlist, hasMore, isLoadingMore, loadM
         <p role="alert" className="text-sm text-red-700">
           {loadMoreError}
         </p>
+      )}
+      {pastWaitlist.length === 0 ? null : (
+        <div className="space-y-2">
+          <h3 className="text-lg font-semibold">Past waitlist</h3>
+          <ul className="divide-y divide-brand-100">
+            {pastWaitlist.map((entry) => (
+              <PastWaitlistRow key={`${entry.referenceId}-${entry.joinedAt}`} entry={entry} />
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );
