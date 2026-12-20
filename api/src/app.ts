@@ -24,6 +24,8 @@ import { createDeskRoutes } from "#src/modules/circulation/http/desk-routes";
 import { createHoldRoutes } from "#src/modules/circulation/http/hold-routes";
 import { createMemberBorrowingRoutes } from "#src/modules/circulation/http/member-borrowing-routes";
 import { createWaitlistRoutes } from "#src/modules/circulation/http/waitlist-routes";
+import { createDevClockRouter } from "#src/modules/dev/routes";
+import { createDevClockService } from "#src/modules/dev/service";
 import { createConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
 import { createCreateTopUp } from "#src/modules/wallet/application/create-top-up";
 import { createPayWithMockProvider } from "#src/modules/wallet/application/mock-provider";
@@ -34,7 +36,10 @@ import { createTopUpRoutes } from "#src/modules/wallet/http/top-up-routes";
 import { createWalletRoutes } from "#src/modules/wallet/http/wallet-routes";
 import { createPrefixCatalogueSearch } from "#src/modules/catalogue/search/prefix-catalogue-search";
 import type { BusinessClock, RealClock } from "#src/shared/clock/business-clock";
+import { createClockOffsetRepository, type ClockOffsetRepository } from "#src/shared/clock/clock-offset-repository";
+import { withClockOffsetPerCall } from "#src/shared/clock/with-clock-offset-per-call";
 import { authenticate } from "#src/shared/http/authenticate";
+import { readClockOffsetPerRequest } from "#src/shared/http/clock-offset-per-request";
 import { errorHandler } from "#src/shared/http/error-handler";
 import { healthRoutes } from "#src/shared/http/health-routes";
 import { notFoundHandler } from "#src/shared/http/not-found-handler";
@@ -53,6 +58,8 @@ export interface AppDependencies {
   paymentWebhookSecret: string;
   trustProxyHops?: number;
   rateLimits?: RateLimitSettings;
+  featureTimeTravel?: boolean;
+  clockOffsetRepository?: ClockOffsetRepository;
 }
 
 export function createApp(dependencies: AppDependencies): Express {
@@ -65,7 +72,10 @@ export function createApp(dependencies: AppDependencies): Express {
     paymentWebhookSecret,
     trustProxyHops = 1,
     rateLimits = DEFAULT_RATE_LIMITS,
+    featureTimeTravel = false,
+    clockOffsetRepository = createClockOffsetRepository(connection),
   } = dependencies;
+  const clockOffsetPerRequest = readClockOffsetPerRequest(clockOffsetRepository);
   const confirmPaymentCallback = createConfirmPaymentCallback({
     connection,
     businessClock,
@@ -86,9 +96,17 @@ export function createApp(dependencies: AppDependencies): Express {
       autoLogging: { ignore: (request) => request.url === "/api/v1/health" },
     }),
   );
-  app.use("/api/v1/payments/callback", createPaymentCallbackRoutes(confirmPaymentCallback));
+  app.use(
+    "/api/v1/payments/callback",
+    createPaymentCallbackRoutes(
+      featureTimeTravel ? withClockOffsetPerCall(confirmPaymentCallback, clockOffsetRepository) : confirmPaymentCallback,
+    ),
+  );
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1", healthRoutes(connection));
+  if (featureTimeTravel) {
+    app.use("/api/v1", clockOffsetPerRequest);
+  }
   app.use("/api/v1", authenticate(authService.resolveSession, sessionCookie(appBaseUrl).name), requireSameOrigin(appBaseUrl));
   const authRateLimits = createAuthRateLimits(rateLimits, realClock);
   app.use("/api/v1/auth", authRoutes(authService, passwordResetService, appBaseUrl, authRateLimits));
@@ -138,6 +156,9 @@ export function createApp(dependencies: AppDependencies): Express {
       createPayWithMockProvider({ connection, realClock, paymentWebhookSecret, confirmPaymentCallback }),
     ),
   );
+  if (featureTimeTravel) {
+    app.use("/api/v1/dev", createDevClockRouter(createDevClockService({ clockOffsetRepository, realClock })));
+  }
   app.use(notFoundHandler);
   app.use(errorHandler(logger));
   return app;

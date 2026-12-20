@@ -13,6 +13,7 @@ import {
   WALLET_TRANSACTION_MODEL,
   walletTransactionSchema,
 } from "#src/modules/wallet/infrastructure/wallet-transaction-model";
+import { SETTINGS_MODEL, settingsSchema } from "#src/shared/clock/settings-model";
 
 const MODEL_SCHEMAS: readonly (readonly [string, Schema])[] = [
   [USER_MODEL, userSchema],
@@ -26,6 +27,7 @@ const MODEL_SCHEMAS: readonly (readonly [string, Schema])[] = [
   [WAITLIST_MODEL, waitlistSchema],
   [WALLET_TRANSACTION_MODEL, walletTransactionSchema],
   [PAYMENT_MODEL, paymentSchema],
+  [SETTINGS_MODEL, settingsSchema],
 ];
 
 export function registerModels(connection: Connection): void {
