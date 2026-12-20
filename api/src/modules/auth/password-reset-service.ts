@@ -5,10 +5,9 @@ import { AppError } from "#src/shared/errors/app-error";
 import type { Logger } from "#src/shared/logging/logger";
 import { hashPassword } from "./password-hasher";
 import { createPasswordResetRepository, type ResetUser } from "./password-reset-repository";
+import { RESET_LINK_LIFETIME_MS } from "./reset-link-lifetime";
 import { buildResetUrl } from "./reset-url";
 import { generateSessionToken, hashSessionToken } from "./session-token";
-
-const RESET_LINK_LIFETIME_MS = 3_600_000;
 
 function invalidResetLink(): AppError {
   return new AppError("RESET_LINK_INVALID", 409, "Reset link is invalid or expired");
