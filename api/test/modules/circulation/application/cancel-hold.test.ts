@@ -1,3 +1,4 @@
+import { createLogger } from "#src/shared/logging/logger";
 import { Types, type Connection } from "mongoose";
 import { USER_MODEL } from "#src/modules/auth/user-model";
 import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
@@ -23,7 +24,7 @@ describe("cancelHold", () => {
   };
 
   const cancel = (memberId: string, borrowingId: string) =>
-    createCancelHold({ connection, businessClock: clock })(memberId, borrowingId);
+    createCancelHold({ connection, businessClock: clock, logger: createLogger("silent") })(memberId, borrowingId);
 
   beforeAll(async () => {
     database = await startReplicaSetDatabase();

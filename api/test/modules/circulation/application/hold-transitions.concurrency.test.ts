@@ -1,3 +1,4 @@
+import { createLogger } from "#src/shared/logging/logger";
 import type { Connection } from "mongoose";
 import { USER_MODEL, type UserRecord } from "#src/modules/auth/user-model";
 import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
@@ -25,7 +26,7 @@ describe("hold transitions under concurrency", () => {
 
   const pickup = (borrowingId: string) => createConfirmPickup({ connection, businessClock: clock })(borrowingId);
   const cancel = (memberId: string, borrowingId: string) =>
-    createCancelHold({ connection, businessClock: clock })(memberId, borrowingId);
+    createCancelHold({ connection, businessClock: clock, logger: createLogger("silent") })(memberId, borrowingId);
 
   beforeAll(async () => {
     database = await startReplicaSetDatabase();
@@ -64,7 +65,7 @@ describe("hold transitions under concurrency", () => {
     const { memberId, referenceId, borrowingId, expiresAt } = await heldBorrowing();
     clock.set(expiresAt);
 
-    const expired = await createExpireHolds({ connection, businessClock: clock })();
+    const expired = await createExpireHolds({ connection, businessClock: clock, logger: createLogger("silent") })();
 
     await expect(pickup(borrowingId)).rejects.toMatchObject({ code: "HOLD_EXPIRED", status: 409 });
     await expect(cancel(memberId, borrowingId)).rejects.toMatchObject({ code: "HOLD_EXPIRED", status: 409 });

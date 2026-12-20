@@ -48,7 +48,7 @@ When("{string} cancels the hold", async function (this: LibraryWorld, name: stri
   assert.ok(borrowing, "Expected a borrowing");
   this.lastError = null;
   try {
-    await createCancelHold({ connection: this.connection, businessClock: this.clock })(memberId, borrowing._id.toHexString());
+    await createCancelHold({ connection: this.connection, businessClock: this.clock, logger: createLogger("silent") })(memberId, borrowing._id.toHexString());
   } catch (error) {
     this.lastError = error;
   }

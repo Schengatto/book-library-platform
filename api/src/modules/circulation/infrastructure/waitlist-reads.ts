@@ -1,4 +1,4 @@
-import type { ClientSession, Connection, Types } from "mongoose";
+import type { ClientSession, Connection, QueryFilter, Types } from "mongoose";
 import { WAITLIST_MODEL, type StoredWaitlistEntry, type WaitlistEntryRecord } from "./waitlist-model";
 
 export const CLOSED_WAITLIST_LIMIT = 20;
@@ -9,7 +9,14 @@ export interface QueuePlace {
   joinedAt: Date;
 }
 
+export interface WaitingCandidate {
+  _id: Types.ObjectId;
+  memberId: Types.ObjectId;
+  joinedAt: Date;
+}
+
 export interface WaitlistReads {
+  readBatch(session: ClientSession, filter: QueryFilter<WaitlistEntryRecord>, limit: number): Promise<WaitingCandidate[]>;
   positionOf(session: ClientSession | null, entry: QueuePlace): Promise<number>;
   findWaiting(memberId: Types.ObjectId, referenceId: Types.ObjectId): Promise<StoredWaitlistEntry | null>;
   listWaitingOfMember(memberId: Types.ObjectId): Promise<StoredWaitlistEntry[]>;
@@ -30,6 +37,16 @@ export function createWaitlistReads(connection: Connection): WaitlistReads {
         .session(session)
         .exec();
       return ahead + 1;
+    },
+
+    readBatch(session, filter, limit) {
+      return entries()
+        .find(filter, { memberId: 1, joinedAt: 1 })
+        .sort({ joinedAt: 1, _id: 1 })
+        .limit(limit)
+        .session(session)
+        .lean()
+        .exec();
     },
 
     findWaiting(memberId, referenceId) {

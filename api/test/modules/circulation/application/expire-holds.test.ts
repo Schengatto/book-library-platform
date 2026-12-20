@@ -1,3 +1,4 @@
+import { createLogger } from "#src/shared/logging/logger";
 import { Types, type Connection } from "mongoose";
 import { registerHoldExpiry } from "#src/jobs/hold-expiry";
 import { USER_MODEL } from "#src/modules/auth/user-model";
@@ -50,14 +51,14 @@ describe("hold expiry job", () => {
     const queue = new InMemoryJobQueue();
     const schedule = jest.spyOn(queue, "schedule");
 
-    await registerHoldExpiry(queue, { connection, businessClock: clock });
+    await registerHoldExpiry(queue, { connection, businessClock: clock, logger: createLogger("silent") });
 
     expect(schedule).toHaveBeenCalledWith("scheduled", "hold-expiry", 30_000, "hold-expiry");
   });
 
   it("expires a hold 48 hours and 1 second after it was placed, gives the copy back and keeps the fee", async () => {
     const queue = new InMemoryJobQueue();
-    await registerHoldExpiry(queue, { connection, businessClock: clock });
+    await registerHoldExpiry(queue, { connection, businessClock: clock, logger: createLogger("silent") });
     const { memberId, referenceId, borrowingId } = await placeFundedHold(FIXTURE_NOW);
     clock.set(new Date(FIXTURE_NOW.getTime() + 48 * 3_600_000 + 1000));
 
@@ -76,7 +77,7 @@ describe("hold expiry job", () => {
 
   it("changes nothing on a second tick", async () => {
     const queue = new InMemoryJobQueue();
-    await registerHoldExpiry(queue, { connection, businessClock: clock });
+    await registerHoldExpiry(queue, { connection, businessClock: clock, logger: createLogger("silent") });
     const { memberId, referenceId, borrowingId } = await placeFundedHold(FIXTURE_NOW);
     clock.advance({ hours: 49 });
     await queue.tick("hold-expiry");
@@ -94,7 +95,7 @@ describe("hold expiry job", () => {
     const { borrowingId } = await placeFundedHold(FIXTURE_NOW);
     clock.advance({ hours: 47 });
 
-    const expired = await createExpireHolds({ connection, businessClock: clock })();
+    const expired = await createExpireHolds({ connection, businessClock: clock, logger: createLogger("silent") })();
 
     expect(expired).toBe(0);
     expect(await statusOf(borrowingId)).toBe("HELD");
@@ -115,7 +116,7 @@ describe("hold expiry job", () => {
     );
     clock.advance({ days: 3 });
 
-    const expired = await createExpireHolds({ connection, businessClock: clock })();
+    const expired = await createExpireHolds({ connection, businessClock: clock, logger: createLogger("silent") })();
 
     expect(expired).toBe(holdCount);
     expect(await connection.model(BORROWING_MODEL).countDocuments({ memberId, status: "EXPIRED" })).toBe(holdCount);
@@ -129,7 +130,7 @@ describe("hold expiry job", () => {
     await connection.model(USER_MODEL).deleteOne({ _id: broken.memberId });
     clock.advance({ days: 3 });
 
-    await expect(createExpireHolds({ connection, businessClock: clock })()).rejects.toBeInstanceOf(AggregateError);
+    await expect(createExpireHolds({ connection, businessClock: clock, logger: createLogger("silent") })()).rejects.toBeInstanceOf(AggregateError);
 
     expect(await statusOf(healthy.borrowingId)).toBe("EXPIRED");
     expect(await statusOf(broken.borrowingId)).toBe("HELD");

@@ -18,7 +18,7 @@ async function main(): Promise<void> {
   registerModels(connection);
   const queue = new BullMqJobQueue(config.redisUrl, logger);
   const businessClock = createBusinessClock(systemRealClock, 0);
-  await registerHoldExpiry(queue, { connection, businessClock });
+  await registerHoldExpiry(queue, { connection, businessClock, logger });
   await registerWalletJobs(queue, { connection, businessClock, logger });
   await queue.startConsuming();
   logger.info("worker started");

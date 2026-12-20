@@ -8,6 +8,7 @@ import { HOLD_FEE_CENTS } from "#src/modules/wallet/domain/fees";
 import { holdFeeKey } from "#src/modules/wallet/domain/idempotency-keys";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
 import { isDuplicateKeyError } from "#src/shared/db/duplicate-key";
+import { closeWaitingEntry } from "./close-waiting-entry";
 import { HoldRefused } from "./hold-refused";
 
 export interface CreateHoldInput {
@@ -85,6 +86,7 @@ export async function createHold(
     cause: { kind: "BORROWING", id: borrowing._id.toHexString() },
     createdAt: now,
   });
+  await closeWaitingEntry(connection, session, { memberId, referenceId, source, now });
   await writeHoldPlaced(connection, session, borrowing, member.email, now);
   return borrowing;
 }
