@@ -100,6 +100,7 @@ The table has one row for each ai-usage: paragraph written on the board, in chro
 | ACC-49 dev clock | The claim that express.raw breaks AsyncLocalStorage across the body read. | raw-body 3.0.2 binds its callback with AsyncResource, the real cause is the mount order. | Code kept, the pull request text states the right reason. | f539976 (#97) |
 | ACC-49 dev clock | An implementer and a gate-runner run of the api tests with plain npx jest, failures reported as environmental. | The real cause was the missing NODE_OPTIONS=--experimental-vm-modules. | Rerun through npm test -w api: passed. | - |
 | ACC-51 docs/ai-usage.md | A low-effort agent collecting the ai-usage: comments of the board, reporting 6 comments. | 5 of the 8 cases known at refinement were missing: it read only the last 3 comments of each task and matched only comments that open with the prefix. | Replaced by a local script that reads all the comments of every task, the source of this table. | - |
+| ACC-51 docs/ai-usage.md | The first draft of this page and its first review. | The commit column cited task-branch commits that are not on main, one sentence cited more than the brief of the exercise, and the review found a merge rule that contradicted itself plus six imprecise cells. | Commits remapped to the squashed commit on main, only the brief cited, all review findings fixed. | - |
 
 ## 4. What we learned
 
