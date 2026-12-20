@@ -1,0 +1,68 @@
+import { formatBrusselsDate } from "#src/components/format-date";
+import { formatEuros } from "#src/components/format-euros";
+import { secondaryButton } from "#src/components/ui-classes";
+import type { BorrowingStatus, BorrowingView } from "#src/features/circulation/circulation-api";
+
+const STATUS_LABELS: Record<BorrowingStatus, string> = {
+  HELD: "held",
+  ON_LOAN: "on loan",
+  RETURNED: "returned",
+  PURCHASED: "purchased",
+  CANCELLED: "cancelled",
+  EXPIRED: "expired",
+};
+
+interface HistoryListProps {
+  items: BorrowingView[];
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  loadMoreError: string;
+  onLoadMore: () => void;
+}
+
+function statusText(item: BorrowingView): string {
+  const label = STATUS_LABELS[item.status];
+  return item.closedAt === null ? label : `${label} ${formatBrusselsDate(item.closedAt)}`;
+}
+
+function HistoryRow({ item }: { item: BorrowingView }) {
+  return (
+    <li className="flex items-center gap-4 py-3">
+      <span className="font-semibold">{item.title}</span>
+      <span className="text-gray-600">{item.author}</span>
+      <span className="text-gray-600">{statusText(item)}</span>
+      {item.lateFeesCents > 0 ? (
+        <span className="ml-auto text-gray-600">late fees {formatEuros(item.lateFeesCents)}</span>
+      ) : null}
+    </li>
+  );
+}
+
+export function HistoryList({ items, hasMore, isLoadingMore, loadMoreError, onLoadMore }: HistoryListProps) {
+  if (items.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby="history-heading" className="space-y-2">
+      <h2 id="history-heading" className="text-xl font-bold">
+        History
+      </h2>
+      <ul className="divide-y divide-brand-100">
+        {items.map((item) => (
+          <HistoryRow key={item.id} item={item} />
+        ))}
+      </ul>
+      {hasMore ? (
+        <button type="button" className={secondaryButton} disabled={isLoadingMore} onClick={onLoadMore}>
+          Load more
+        </button>
+      ) : null}
+      {loadMoreError === "" ? null : (
+        <p role="alert" className="text-sm text-red-700">
+          {loadMoreError}
+        </p>
+      )}
+    </section>
+  );
+}

@@ -24,6 +24,14 @@ describe("role routes", () => {
     expect(screen.queryByRole("heading", { name: "Manage references" })).not.toBeInTheDocument();
   });
 
+  it("shows Not found to a librarian on the member loans route", async () => {
+    stubApi(sessionOf(LIBRARIAN));
+    renderApp("/me/loans");
+
+    expect(await screen.findByRole("heading", { name: "Not found" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "My loans" })).not.toBeInTheDocument();
+  });
+
   it("shows the librarian page to a librarian", async () => {
     stubApi(sessionOf(LIBRARIAN));
     renderApp("/manage/references");
