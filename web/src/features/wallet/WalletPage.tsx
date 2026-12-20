@@ -47,7 +47,7 @@ export function WalletPage() {
         isLoading={wallet.isFetchingNextPage}
         onLoadMore={() => void wallet.fetchNextPage()}
       />
-      {wallet.isRefetchError ? (
+      {wallet.isFetchNextPageError || wallet.isRefetchError ? (
         <p role="alert" className="text-sm text-red-700">
           {formErrorMessage(wallet.error)}
         </p>

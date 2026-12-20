@@ -139,6 +139,20 @@ describe("WalletPage", () => {
     expect(screen.getByText("Top-up")).toBeInTheDocument();
   });
 
+  it("keeps the lines on screen and shows an alert when the next page cannot be loaded", async () => {
+    stubWallet(({ url }) =>
+      url.searchParams.get("cursor") === null
+        ? Response.json(walletPage({ lines: [transactionLine({ id: "first" })], nextCursor: "page-2" }))
+        : errorResponse(500, "INTERNAL_ERROR", "Next page unavailable"),
+    );
+    renderApp("/wallet");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Next page unavailable");
+    expect(screen.getByText("Top-up")).toBeInTheDocument();
+  });
+
   it("says that holds are blocked while the balance is negative", async () => {
     stubWallet(fixedPage(walletPage({ balanceCents: -150 })));
     renderApp("/wallet");
