@@ -1,5 +1,6 @@
 import { formatPlainDate } from "#src/components/format-date";
 import { formatEuros } from "#src/components/format-euros";
+import { formatLateDays } from "#src/components/format-late-days";
 import { primaryButton } from "#src/components/ui-classes";
 import type { DeskBorrowing } from "#src/features/circulation/circulation-api";
 import { useRecordReturn, type DeskRowActions } from "./desk-api";
@@ -25,6 +26,7 @@ export function DeskLoanRow({ loan, actions }: DeskLoanRowProps) {
       <span className="font-semibold">{loan.title}</span>
       <span className="text-gray-600">{loan.memberEmail ?? "Unknown member"}</span>
       {loan.dueDate === null ? null : <span className="text-gray-600">due {formatPlainDate(loan.dueDate)}</span>}
+      {loan.lateDays > 0 ? <span className="text-red-700">{formatLateDays(loan.lateDays)}</span> : null}
       {loan.lateFeesCents > 0 ? (
         <span className="font-semibold text-red-700">late fees {formatEuros(loan.lateFeesCents)}</span>
       ) : null}

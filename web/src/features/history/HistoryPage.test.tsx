@@ -6,7 +6,7 @@ import type { DeskBorrowing } from "#src/features/circulation/circulation-api";
 import type { HistoryPage } from "./history-api";
 
 function historyRow(overrides: Partial<DeskBorrowing>): DeskBorrowing {
-  return { ...borrowing({}), memberEmail: "anna@example.com", ...overrides };
+  return { ...borrowing({}), memberEmail: "anna@example.com", lateDays: 0, ...overrides };
 }
 
 describe("History page", () => {

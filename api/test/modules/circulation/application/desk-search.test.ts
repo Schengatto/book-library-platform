@@ -56,6 +56,21 @@ describe("deskSearch", () => {
     expect(result.loans[0]?.status).toBe("ON_LOAN");
   });
 
+  it("counts the Brussels days a loan is past its due date, zero when not yet due or on a hold", async () => {
+    const memberId = await memberWithEmail("overdue@library.test");
+    const held = await placeHoldFixture(connection, memberId, await createReferenceFixture(connection, { copies: 2 }));
+    const loaned = await placeHoldFixture(connection, memberId, await createReferenceFixture(connection, { copies: 2 }));
+    await pickUp(loaned._id);
+
+    const onTime = await search({ email: "overdue@library.test" });
+    clock.advance({ days: 25 });
+    const overdue = await search({ email: "overdue@library.test" });
+
+    expect(onTime.loans[0]?.lateDays).toBe(0);
+    expect(overdue.loans[0]?.lateDays).toBe(4);
+    expect(overdue.holds.map(({ id, lateDays }) => [id, lateDays])).toEqual([[held._id.toHexString(), 0]]);
+  });
+
   it("lists the open borrowings of every member for an ISBN and skips the closed ones", async () => {
     const reference = await createReferenceFixture(connection, { copies: 3 });
     const firstHold = await placeHoldFixture(connection, await memberWithEmail("first@library.test"), reference);

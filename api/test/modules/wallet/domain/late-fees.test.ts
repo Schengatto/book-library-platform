@@ -1,6 +1,14 @@
-import { accruedLateFee, lateFeeEntries, maxLateDays } from "#src/modules/wallet/domain/late-fees";
+import { accruedLateFee, chargeableLateDays, lateFeeEntries, maxLateDays } from "#src/modules/wallet/domain/late-fees";
 
 const itWithTemporal = typeof Temporal === "undefined" ? it.skip : it;
+
+describe("chargeableLateDays", () => {
+  itWithTemporal("counts the Brussels late days up to the day the retail price is reached", () => {
+    const now = new Date("2026-03-20T12:00:00Z");
+    expect(chargeableLateDays("2026-03-17", 2000, now)).toBe(3);
+    expect(chargeableLateDays("2026-03-10", 110, now)).toBe(6);
+  });
+});
 
 describe("maxLateDays", () => {
   it("rounds up to the day that reaches the retail price", () => {

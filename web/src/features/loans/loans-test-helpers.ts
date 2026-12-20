@@ -15,6 +15,7 @@ export function borrowing(overrides: Partial<BorrowingView>): BorrowingView {
     pickedUpAt: null,
     dueDate: null,
     closedAt: null,
+    lateDaysPosted: 0,
     lateFeesCents: 0,
     ...overrides,
   };

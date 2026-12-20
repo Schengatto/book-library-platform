@@ -1,4 +1,4 @@
-import { addDays } from "#src/shared/brussels-time";
+import { addDays, lateDays } from "#src/shared/brussels-time";
 import { assertCents, minCents } from "#src/shared/domain/money";
 import { LATE_FEE_CENTS_PER_DAY } from "./fees";
 
@@ -18,6 +18,10 @@ export interface LateFeeEntriesInput {
 export function maxLateDays(retailPriceCents: number): number {
   assertCents(retailPriceCents);
   return Math.floor((retailPriceCents + LATE_FEE_CENTS_PER_DAY - 1) / LATE_FEE_CENTS_PER_DAY);
+}
+
+export function chargeableLateDays(dueDate: string, retailPriceCents: number, now: Date): number {
+  return Math.min(lateDays(dueDate, now), maxLateDays(retailPriceCents));
 }
 
 export function accruedLateFee(lateDays: number, retailPriceCents: number): number {

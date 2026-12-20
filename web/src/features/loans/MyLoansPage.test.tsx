@@ -129,6 +129,40 @@ describe("MyLoansPage", () => {
     expect(screen.getByText("late fees €0.40")).toBeInTheDocument();
   });
 
+  it("shows the posted days late next to the late fees only on a late loan", async () => {
+    stubLoans(() =>
+      Response.json(
+        emptyBorrowings({
+          loans: [
+            borrowing({ id: "l1", status: "ON_LOAN", title: "Flu", dueDate: "2026-02-17", lateDaysPosted: 15, lateFeesCents: 300 }),
+            borrowing({ id: "l2", status: "ON_LOAN", title: "Dune", dueDate: "2026-02-20" }),
+          ],
+        }),
+      ),
+    );
+    renderApp("/me/loans");
+
+    expect(await screen.findByText("15 days late")).toBeInTheDocument();
+    expect(screen.getByText("late fees €3.00")).toBeInTheDocument();
+    expect(screen.getAllByText(/days? late$/)).toHaveLength(1);
+  });
+
+  it("shows a purchased loan in the history with its late fees", async () => {
+    const purchased = borrowing({
+      id: "h1",
+      status: "PURCHASED",
+      title: "Flu",
+      closedAt: "2026-03-10T10:00:00.000Z",
+      lateDaysPosted: 60,
+      lateFeesCents: 2000,
+    });
+    stubLoans(() => Response.json(emptyBorrowings({ history: { items: [purchased], nextCursor: null } })));
+    renderApp("/me/loans");
+
+    expect(await screen.findByText("purchased 10 Mar 2026")).toBeInTheDocument();
+    expect(screen.getByText("late fees €20.00")).toBeInTheDocument();
+  });
+
   it("shows the empty state", async () => {
     stubLoans(() => Response.json(emptyBorrowings()));
     renderApp("/me/loans");

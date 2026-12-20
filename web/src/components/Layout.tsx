@@ -10,6 +10,9 @@ function MemberLinks({ balanceCents }: { balanceCents: number }) {
       <Link to="/me/loans" className={textButton}>
         My loans
       </Link>
+      <Link to="/wallet" className={textButton}>
+        Wallet
+      </Link>
       <span className="font-semibold text-gray-700">Balance {formatEuros(balanceCents)}</span>
       <Link to="/account" className={textButton}>
         Account

@@ -25,6 +25,12 @@ const plainDateFormat = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
+const plainDayMonthFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+});
+
 export function formatBrusselsDate(isoInstant: string): string {
   return brusselsDateFormat.format(new Date(isoInstant));
 }
@@ -36,4 +42,8 @@ export function formatBrusselsDateTime(isoInstant: string): string {
 
 export function formatPlainDate(isoDate: string): string {
   return plainDateFormat.format(new Date(isoDate));
+}
+
+export function formatPlainDayMonth(isoDate: string): string {
+  return plainDayMonthFormat.format(new Date(isoDate));
 }

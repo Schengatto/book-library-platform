@@ -2,6 +2,7 @@ import { Types, type Connection } from "mongoose";
 import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
 import { createBorrowingHistory } from "#src/modules/circulation/application/borrowing-history";
 import { BORROWING_MODEL } from "#src/modules/circulation/infrastructure/borrowing-model";
+import { chargeableLateDays } from "#src/modules/wallet/domain/late-fees";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { insertBorrowingRows, type BorrowingRow } from "../../../support/borrowing-fixtures";
 import { FIXTURE_NOW, createMemberFixture, createReferenceFixture } from "../../../support/circulation-fixtures";
@@ -55,6 +56,31 @@ describe("borrowingHistory", () => {
 
     expect(page.items.map(({ memberEmail }) => memberEmail)).toEqual(["newer@library.test", "older@library.test"]);
     expect(page.nextCursor).toBeNull();
+  });
+
+  it("counts chargeable late days only for open loans", async () => {
+    const retailPriceCents = 100;
+    const member = await createMemberFixture(connection);
+    const returnedReference = await createReferenceFixture(connection);
+    const onLoanReference = await createReferenceFixture(connection);
+    await insertBorrowingRows(connection, [
+      { ...closedRow(member, returnedReference, 30), dueDate: "2020-01-01" },
+      {
+        ...closedRow(member, onLoanReference, 10),
+        status: "ON_LOAN",
+        active: true,
+        closedAt: null,
+        dueDate: "2020-01-01",
+        retailPriceCents,
+      },
+    ]);
+
+    const page = await history();
+
+    expect(page.items.map(({ status, lateDays }) => [status, lateDays])).toEqual([
+      ["ON_LOAN", chargeableLateDays("2020-01-01", retailPriceCents, FIXTURE_NOW)],
+      ["RETURNED", 0],
+    ]);
   });
 
   it("pages 20 rows at a time with a cursor and ends with a null cursor", async () => {

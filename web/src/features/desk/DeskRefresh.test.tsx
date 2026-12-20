@@ -7,7 +7,7 @@ import { LIBRARIAN, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 const DESK_REFRESH_INTERVAL_MS = 60_000;
 
 function hold(status: DeskBorrowing["status"]): DeskBorrowing {
-  return { ...borrowing({ title: "Clara Callan", status }), memberEmail: "anna@example.com" };
+  return { ...borrowing({ title: "Clara Callan", status }), memberEmail: "anna@example.com", lateDays: 0 };
 }
 
 describe("Desk refresh", () => {
