@@ -9,4 +9,11 @@ export const topUpBodySchema = z
 
 export const mockPayParamsSchema = z.object({ paymentId: z.string().regex(/^pay_[0-9a-f]{24}$/) }).strict();
 
+export const walletQuerySchema = z
+  .object({
+    cursor: z.string().optional(),
+    lateFeesOf: z.string().regex(/^[0-9a-f]{24}$/).optional(),
+  })
+  .strict();
+
 export const emptyBodySchema = z.object({}).strict().default({});

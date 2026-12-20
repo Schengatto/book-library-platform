@@ -109,7 +109,7 @@ describe("member borrowing routes", () => {
       const response = await postCancel(borrowing._id.toHexString(), cookie);
 
       expect(response.status).toBe(200);
-      expect(response.body).toMatchObject({ id: borrowing._id.toHexString(), status: "CANCELLED", referenceId });
+      expect(response.body).toMatchObject({ id: borrowing._id.toHexString(), status: "CANCELLED", referenceId, lateDaysPosted: 0, lateFeesCents: 0 });
     });
 
     it("answers 409 HOLD_EXPIRED when the hold passed its 48 hours", async () => {
