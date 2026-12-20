@@ -160,7 +160,7 @@ describe("member borrowing routes", () => {
 
       const response = await getBorrowings(cookie);
 
-      expect(response.body).toEqual({ holds: [], loans: [], history: { items: [], nextCursor: null } });
+      expect(response.body).toEqual({ holds: [], loans: [], history: { items: [], nextCursor: null }, waitlist: [], pastWaitlist: [] });
     });
 
     it("shows a hold past its expiry as EXPIRED before the job runs, and the loan apart from the hold", async () => {

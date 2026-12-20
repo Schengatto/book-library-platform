@@ -14,12 +14,15 @@ import { createCancelHold } from "#src/modules/circulation/application/cancel-ho
 import { createConfirmPickup } from "#src/modules/circulation/application/confirm-pickup";
 import { createDeskSearch } from "#src/modules/circulation/application/desk-search";
 import { createListMemberBorrowings } from "#src/modules/circulation/application/member-borrowings";
+import { createJoinWaitlist } from "#src/modules/circulation/application/join-waitlist";
+import { createLeaveWaitlist } from "#src/modules/circulation/application/leave-waitlist";
 import { createPlaceHold } from "#src/modules/circulation/application/place-hold";
 import { createRecordReturn } from "#src/modules/circulation/application/record-return";
 import { createViewerStatusLookup } from "#src/modules/circulation/application/viewer-status";
 import { createDeskRoutes } from "#src/modules/circulation/http/desk-routes";
 import { createHoldRoutes } from "#src/modules/circulation/http/hold-routes";
 import { createMemberBorrowingRoutes } from "#src/modules/circulation/http/member-borrowing-routes";
+import { createWaitlistRoutes } from "#src/modules/circulation/http/waitlist-routes";
 import { createConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
 import { createCreateTopUp } from "#src/modules/wallet/application/create-top-up";
 import { createPayWithMockProvider } from "#src/modules/wallet/application/mock-provider";
@@ -102,6 +105,13 @@ export function createApp(dependencies: AppDependencies): Express {
     }),
   );
   app.use("/api/v1/references", createHoldRoutes(createPlaceHold({ connection, businessClock, logger })));
+  app.use(
+    "/api/v1/references",
+    createWaitlistRoutes({
+      joinWaitlist: createJoinWaitlist({ connection, businessClock }),
+      leaveWaitlist: createLeaveWaitlist({ connection, businessClock }),
+    }),
+  );
   app.use(
     "/api/v1",
     createMemberBorrowingRoutes({

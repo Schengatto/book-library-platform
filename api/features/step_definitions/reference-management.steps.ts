@@ -11,7 +11,7 @@ const REFERENCE = { isbn: "0439139600", title: "Harry Potter", author: "J.K. Row
 
 function catalogueServiceOf(world: LibraryWorld) {
   const search = { search: () => Promise.reject(new Error("Search is not used here")) };
-  const viewerStatusLookup = { findViewerStatus: () => Promise.resolve({ myBorrowing: null }) };
+  const viewerStatusLookup = { findViewerStatus: () => Promise.resolve({ myBorrowing: null, myWaitlist: null }) };
   return createCatalogueService({
     repository: createCatalogueRepository(world.connection),
     catalogueSearch: search,

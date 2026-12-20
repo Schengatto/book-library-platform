@@ -72,6 +72,15 @@ describe("registerModels", () => {
     expect(byName.userId_1).toMatchObject({ unique: true });
   });
 
+  it("creates the waitlist indexes with the partial unique waiting index", async () => {
+    const indexes = await indexesOf("waitlist");
+    const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
+
+    expect(byName.referenceId_1_memberId_1).toMatchObject({ unique: true, partialFilterExpression: { status: "WAITING" } });
+    expect(byName.referenceId_1_status_1_joinedAt_1__id_1).toBeDefined();
+    expect(byName.memberId_1_status_1).toBeDefined();
+  });
+
   it("creates the email outbox indexes", async () => {
     const indexes = await indexesOf("emailOutbox");
     const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));

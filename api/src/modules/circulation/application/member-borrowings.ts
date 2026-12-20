@@ -4,6 +4,7 @@ import { toBorrowingView, type BorrowingView } from "#src/modules/circulation/in
 import { createMemberBorrowingRepository } from "#src/modules/circulation/infrastructure/member-borrowing-repository";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
 import { decodeHistoryCursor, encodeHistoryCursor } from "./history-cursor";
+import { createReadMemberWaitlist, type MemberWaitlist } from "./waitlist-queries";
 
 export const HISTORY_PAGE_SIZE = 20;
 
@@ -12,7 +13,7 @@ export interface MemberBorrowingsDependencies {
   businessClock: BusinessClock;
 }
 
-export interface MemberBorrowings {
+export interface MemberBorrowings extends MemberWaitlist {
   holds: BorrowingView[];
   loans: BorrowingView[];
   history: { items: BorrowingView[]; nextCursor: string | null };
@@ -22,6 +23,7 @@ export type ListMemberBorrowings = (memberId: string, cursor?: string) => Promis
 
 export function createListMemberBorrowings({ connection, businessClock }: MemberBorrowingsDependencies): ListMemberBorrowings {
   const borrowings = createMemberBorrowingRepository(connection);
+  const readMemberWaitlist = createReadMemberWaitlist(connection);
 
   return async (memberId, cursor) => {
     const now = businessClock.now();
@@ -29,9 +31,10 @@ export function createListMemberBorrowings({ connection, businessClock }: Member
     const after = cursor === undefined ? null : decodeHistoryCursor(cursor);
     const toView = (borrowing: StoredBorrowing): BorrowingView => toBorrowingView(borrowing, now);
 
-    const [active, historyRows] = await Promise.all([
+    const [active, historyRows, memberWaitlist] = await Promise.all([
       borrowings.findActive(memberObjectId),
       borrowings.findHistoryPage(memberObjectId, after, HISTORY_PAGE_SIZE + 1),
+      readMemberWaitlist(memberObjectId),
     ]);
     const pageRows = historyRows.slice(0, HISTORY_PAGE_SIZE);
     const lastRow = pageRows.at(-1);
@@ -44,6 +47,7 @@ export function createListMemberBorrowings({ connection, businessClock }: Member
         items: pageRows.map(toView),
         nextCursor: hasMore && lastRow ? encodeHistoryCursor({ heldAt: lastRow.heldAt, id: lastRow._id }) : null,
       },
+      ...memberWaitlist,
     };
   };
 }
