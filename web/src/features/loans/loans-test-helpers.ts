@@ -22,7 +22,7 @@ export function borrowing(overrides: Partial<BorrowingView>): BorrowingView {
 }
 
 export function emptyBorrowings(overrides: Partial<MemberBorrowings> = {}): MemberBorrowings {
-  return { holds: [], loans: [], history: { items: [], nextCursor: null }, ...overrides };
+  return { holds: [], loans: [], waitlist: [], pastWaitlist: [], history: { items: [], nextCursor: null }, ...overrides };
 }
 
 export function stubLoans(borrowings: StubbedHandler, extra: Record<string, StubbedHandler> = {}) {

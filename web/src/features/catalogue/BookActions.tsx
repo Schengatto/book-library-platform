@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useMe } from "#src/api/auth";
 import { textButton } from "#src/components/ui-classes";
+import { WaitlistAction } from "#src/features/waitlist/WaitlistAction";
 import { HoldAction } from "./HoldAction";
 import type { ReferenceDetail } from "./references-api";
 
@@ -10,7 +11,12 @@ export function BookActions({ reference }: { reference: ReferenceDetail }) {
     return null;
   }
   if (me.data.role === "MEMBER") {
-    return <HoldAction reference={reference} me={me.data} />;
+    return (
+      <div className="space-y-4">
+        <HoldAction reference={reference} me={me.data} />
+        <WaitlistAction reference={reference} />
+      </div>
+    );
   }
   return (
     <div className="flex gap-4">

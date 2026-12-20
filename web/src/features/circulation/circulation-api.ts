@@ -1,6 +1,7 @@
 import { useInfiniteQuery, type InfiniteData, type UseInfiniteQueryResult } from "@tanstack/react-query";
 import type { ApiError } from "#src/api/api-error";
 import { apiRequest } from "#src/api/http-client";
+import type { ClosedWaitlistEntry, WaitlistEntry } from "#src/features/waitlist/waitlist-types";
 
 export const BORROWING_STATUSES = ["HELD", "ON_LOAN", "RETURNED", "PURCHASED", "CANCELLED", "EXPIRED"] as const;
 
@@ -43,6 +44,8 @@ export interface BorrowingHistoryPage {
 }
 
 export interface MemberBorrowings {
+  waitlist: WaitlistEntry[];
+  pastWaitlist: ClosedWaitlistEntry[];
   holds: BorrowingView[];
   loans: BorrowingView[];
   history: BorrowingHistoryPage;

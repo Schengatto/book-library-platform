@@ -14,6 +14,8 @@ const FIXED_MESSAGES: Record<string, string> = {
   LIMIT_REACHED: HOLD_REFUSAL_MESSAGES.limitReached,
   NO_COPY_AVAILABLE: "No copy available, you can join the waitlist",
   ALREADY_HAS_REFERENCE: HOLD_REFUSAL_MESSAGES.alreadyHasBook,
+  COPY_AVAILABLE: "A copy is available, place a hold instead",
+  ALREADY_WAITING: "You are already on this waitlist",
   HOLD_EXPIRED: "This hold has expired",
   LOAN_PURCHASED: "This book was purchased through late fees and belongs to the member",
 };

@@ -15,6 +15,7 @@ const AVAILABLE_BOOK: ReferenceDetail = {
   committed: 2,
   freeCopies: 2,
   myBorrowing: null,
+  myWaitlist: null,
 };
 
 const ELIGIBLE_MEMBER: CurrentUser = {

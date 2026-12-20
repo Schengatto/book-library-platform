@@ -4,7 +4,7 @@ import { historyItemsOf } from "./history-items";
 
 function pageOf(ids: string[]): MemberBorrowings {
   const items = ids.map((id) => ({ id }) as BorrowingView);
-  return { holds: [], loans: [], history: { items, nextCursor: null } };
+  return { holds: [], loans: [], waitlist: [], pastWaitlist: [], history: { items, nextCursor: null } };
 }
 
 describe("historyItemsOf", () => {

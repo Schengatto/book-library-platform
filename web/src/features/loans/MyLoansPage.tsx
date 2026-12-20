@@ -4,6 +4,7 @@ import { formErrorMessage } from "#src/components/form-error-message";
 import { pageHeading, pill } from "#src/components/ui-classes";
 import { MAX_COMMITMENTS } from "#src/features/circulation/commitment-limit";
 import { useMyBorrowings, type BorrowingView } from "#src/features/circulation/circulation-api";
+import { WaitlistSection } from "#src/features/waitlist/WaitlistSection";
 import { HistoryList } from "./HistoryList";
 import { HoldRow } from "./HoldRow";
 import { historyItemsOf } from "./history-items";
@@ -50,9 +51,14 @@ export function MyLoansPage() {
     return <p className="text-gray-500">Loading</p>;
   }
 
-  const { holds, loans } = firstPage;
+  const { holds, loans, waitlist, pastWaitlist } = firstPage;
   const historyItems = historyItemsOf(borrowings.data?.pages ?? []);
-  const isEmpty = holds.length === 0 && loans.length === 0 && historyItems.length === 0;
+  const isEmpty =
+    holds.length === 0 &&
+    loans.length === 0 &&
+    waitlist.length === 0 &&
+    pastWaitlist.length === 0 &&
+    historyItems.length === 0;
   const refreshFailed = borrowings.isError && !borrowings.isFetchNextPageError;
 
   return (
@@ -91,8 +97,10 @@ export function MyLoansPage() {
         )}
       />
       <Section title="Loans" items={loans} render={(loan) => <LoanRow key={loan.id} loan={loan} />} />
+      <WaitlistSection entries={waitlist} />
       <HistoryList
         items={historyItems}
+        pastWaitlist={pastWaitlist}
         hasMore={borrowings.hasNextPage}
         isLoadingMore={borrowings.isFetchingNextPage}
         loadMoreError={borrowings.isFetchNextPageError ? formErrorMessage(borrowings.error) : ""}
