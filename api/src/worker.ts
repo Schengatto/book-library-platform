@@ -1,6 +1,8 @@
 import { loadConfig } from "#src/config/env";
 import { registerHoldExpiry } from "#src/jobs/hold-expiry";
+import { registerNotificationJobs } from "#src/jobs/notification-jobs";
 import { registerWalletJobs } from "#src/jobs/wallet-jobs";
+import { createSmtpMailer } from "#src/modules/notifications/smtp-mailer";
 import { registerWaitlistSweep } from "#src/jobs/waitlist-sweep";
 import { createBusinessClock, systemRealClock } from "#src/shared/clock/business-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
@@ -22,9 +24,21 @@ async function main(): Promise<void> {
   registerModels(connection);
   const queue = new BullMqJobQueue(config.redisUrl, logger);
   const businessClock = createBusinessClock(systemRealClock, 0);
+  const mailer = createSmtpMailer({
+    host: config.smtpHost,
+    port: config.smtpPort,
+    requireTls: config.smtpRequireTls,
+  });
   await registerHoldExpiry(queue, { connection, businessClock, logger });
   await registerWaitlistSweep(queue, { connection, businessClock, logger });
   await registerWalletJobs(queue, { connection, businessClock, logger });
+  await registerNotificationJobs(queue, {
+    connection,
+    mailer,
+    realClock: systemRealClock,
+    logger,
+    appBaseUrl: config.appBaseUrl,
+  });
   await queue.startConsuming();
   logger.info("worker started");
   registerGracefulShutdown({

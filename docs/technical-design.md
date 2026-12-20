@@ -325,7 +325,7 @@ The indexes are { idempotencyKey: 1 } unique, { memberId: 1, createdAt: -1 } and
 }
 ```
 
-The attempts and the backoff live in BullMQ, so the row keeps only the delivery state (9), while claimedUntil is the lease that a worker takes before the send. The indexes are { eventKey: 1 } unique and { status: 1, enqueuedAt: 1 }.
+The attempts and the backoff live in BullMQ, so the row keeps only the delivery state (9), while claimedUntil is the lease that a worker takes before the send. The indexes are { eventKey: 1 } unique, { status: 1, enqueuedAt: 1 } for the re-add of the stale QUEUED rows and { status: 1, _id: 1 } for the relay, which reads the PENDING rows in order of creation.
 
 The data of PasswordResetRequested holds resetUrl, because the token is in clear only in the email. The field stays in the row until the delivery and it is erased when the row becomes SENT, DROPPED or FAILED (10).
 
@@ -855,7 +855,7 @@ Every rule is tested in one place only, and the levels are the following:
 | BDD | 15-25 scenarios from the functional design rules | Cucumber, tsx, mongodb-memory-server |
 | Concurrency | 20 concurrent holds on 1 copy give exactly 1 hold, limit of 3 under concurrency, join vs release, reconcile from the job vs hold, two email workers on the same row with a slow mailer give one send and one OutboxRowBusyError, two reminder runs at the same time give one row per loan | Jest, mongodb-memory-server |
 | HTTP | Auth flows, logout invalidation, role checks, validation errors | Supertest |
-| Queue | In-memory adapter of the queue port in every test, with the JobContext { attemptsMade, attempts }, one integration test with a real Redis | Jest |
+| Queue | In-memory adapter of the queue port in every test, with the JobContext { attemptsMade, attempts }, two integration tests with a real Redis: the adapter with the queue offline, and the email path from the relay to SENT with two worker instances | Jest |
 | Email | Worker with a RecordingMailer: send with the Message-ID, final states, claim and release, FAILED on the last attempt with one error log, drop of a deleted recipient, relay order and re-add after 10 minutes, templates with Brussels time | Jest, mongodb-memory-server |
 | Front-end | Search debounce and stale responses, hold button states, error mapping | Vitest, React Testing Library |
 

@@ -48,3 +48,4 @@ export const outboxSchema = new Schema<OutboxRecord>(outboxDefinition, {
 
 outboxSchema.index({ eventKey: 1 }, { unique: true });
 outboxSchema.index({ status: 1, enqueuedAt: 1 });
+outboxSchema.index({ status: 1, _id: 1 });
