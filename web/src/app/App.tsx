@@ -12,6 +12,7 @@ import { HistoryPage } from "#src/features/history/HistoryPage";
 import { MyLoansPage } from "#src/features/loans/MyLoansPage";
 import { ManageReferencesPage } from "#src/features/manage/ManageReferencesPage";
 import { ReferenceFormPage } from "#src/features/manage/ReferenceFormPage";
+import { WalletPage } from "#src/features/wallet/WalletPage";
 import { NotFoundPage } from "./NotFoundPage";
 import { RequireRole } from "./RequireRole";
 
@@ -35,6 +36,7 @@ export const appRoutes: RouteObject[] = [
         children: [
           { path: "account", element: <AccountPage /> },
           { path: "me/loans", element: <MyLoansPage /> },
+          { path: "wallet", element: <WalletPage /> },
         ],
       },
       {

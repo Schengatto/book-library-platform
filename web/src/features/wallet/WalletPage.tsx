@@ -1,0 +1,57 @@
+import { useWallet } from "#src/api/wallet";
+import { formErrorMessage } from "#src/components/form-error-message";
+import { formatEuros } from "#src/components/format-euros";
+import { pageHeading, roomyCard } from "#src/components/ui-classes";
+import { LoadMoreButton } from "./LoadMoreButton";
+import { TopUpForm } from "./TopUpForm";
+import { WalletLines } from "./WalletLines";
+
+export const NEGATIVE_BALANCE_NOTICE = "Your balance is negative: holds are blocked until a top-up";
+
+export function WalletPage() {
+  const wallet = useWallet();
+
+  if (wallet.isError && !wallet.data) {
+    return (
+      <div role="alert" className="space-y-2 text-red-700">
+        <p>{formErrorMessage(wallet.error)}</p>
+        <button type="button" className="font-semibold underline" onClick={() => void wallet.refetch()}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+  const firstPage = wallet.data?.pages[0];
+  if (!firstPage || !wallet.data) {
+    return <p className="text-gray-500">Loading</p>;
+  }
+
+  return (
+    <section className="space-y-6">
+      <h1 className={pageHeading}>Wallet</h1>
+      <div className={`space-y-4 ${roomyCard}`}>
+        <p>
+          <span className="font-semibold">Balance</span> <span className="text-2xl font-extrabold">{formatEuros(firstPage.balanceCents)}</span>
+        </p>
+        {firstPage.balanceCents < 0 ? (
+          <p role="status" className="font-semibold text-red-700">
+            {NEGATIVE_BALANCE_NOTICE}
+          </p>
+        ) : null}
+        <TopUpForm />
+      </div>
+      <h2 className="text-xl font-bold">Transactions</h2>
+      <WalletLines lines={wallet.data.pages.flatMap((page) => page.lines)} />
+      <LoadMoreButton
+        hasMore={wallet.hasNextPage}
+        isLoading={wallet.isFetchingNextPage}
+        onLoadMore={() => void wallet.fetchNextPage()}
+      />
+      {wallet.isFetchNextPageError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {formErrorMessage(wallet.error)}
+        </p>
+      ) : null}
+    </section>
+  );
+}
