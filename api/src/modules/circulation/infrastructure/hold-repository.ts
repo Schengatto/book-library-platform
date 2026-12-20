@@ -27,7 +27,7 @@ export interface HoldRepository {
   insertBorrowing(session: ClientSession, borrowing: BorrowingRecord): Promise<StoredBorrowing>;
   findMemberStanding(session: ClientSession, memberId: Types.ObjectId): Promise<MemberStandingRead | null>;
   referenceExists(session: ClientSession, referenceId: Types.ObjectId): Promise<boolean>;
-  hasFreeCopy(session: ClientSession, referenceId: Types.ObjectId): Promise<boolean>;
+  hasFreeCopyAndWaiters(session: ClientSession, referenceId: Types.ObjectId): Promise<boolean>;
   findActiveBorrowing(
     memberId: Types.ObjectId | string,
     referenceId: Types.ObjectId | string,
@@ -80,9 +80,9 @@ export function createHoldRepository(connection: Connection): HoldRepository {
       return (await references().exists({ _id: referenceId }).session(session)) !== null;
     },
 
-    async hasFreeCopy(session, referenceId) {
+    async hasFreeCopyAndWaiters(session, referenceId) {
       const free = await references()
-        .exists({ _id: referenceId, $expr: { $lt: ["$committed", "$copies"] } })
+        .exists({ _id: referenceId, waitingCount: { $gt: 0 }, $expr: { $lt: ["$committed", "$copies"] } })
         .session(session);
       return free !== null;
     },

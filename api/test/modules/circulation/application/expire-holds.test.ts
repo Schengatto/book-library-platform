@@ -1,4 +1,3 @@
-import { createLogger } from "#src/shared/logging/logger";
 import { Types, type Connection } from "mongoose";
 import { registerHoldExpiry } from "#src/jobs/hold-expiry";
 import { USER_MODEL } from "#src/modules/auth/user-model";
@@ -8,6 +7,7 @@ import { BORROWING_MODEL, type BorrowingRecord } from "#src/modules/circulation/
 import { OUTBOX_MODEL, type OutboxRecord } from "#src/modules/notifications/outbox-model";
 import { WALLET_TRANSACTION_MODEL } from "#src/modules/wallet/infrastructure/wallet-transaction-model";
 import { FakeClock } from "#src/shared/clock/fake-clock";
+import { createLogger } from "#src/shared/logging/logger";
 import { InMemoryJobQueue } from "#src/shared/queue/in-memory-job-queue";
 import { insertBorrowingRows } from "../../../support/borrowing-fixtures";
 import { FIXTURE_NOW, createMemberFixture, createReferenceFixture } from "../../../support/circulation-fixtures";

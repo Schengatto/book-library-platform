@@ -36,11 +36,13 @@ describe("joining a waitlist while the last copy is released", () => {
       .lean()
       .exec();
 
-  it("ends each round with a free copy and no waiter, or the waiter holding the copy", async () => {
+  it("keeps the waitlist and ledger invariants under any interleaving of a release and a join", async () => {
     const clock = new FakeClock(FIXTURE_NOW);
     const logger = createLogger("silent");
     const cancelHold = createCancelHold({ connection, businessClock: clock, logger });
     const joinWaitlist = createJoinWaitlist({ connection, businessClock: clock });
+
+    const branchCounts = { joinRefused: 0, joinPromoted: 0 };
 
     for (let round = 0; round < RACE_ROUNDS; round += 1) {
       const referenceId = await createReferenceFixture(connection, { copies: 1 });
@@ -56,10 +58,12 @@ describe("joining a waitlist while the last copy is released", () => {
       expect(cancelOutcome.status).toBe("fulfilled");
       const reference = await readReference(referenceId);
       if (joinOutcome.status === "rejected") {
+        branchCounts.joinRefused += 1;
         expect(joinOutcome.reason).toMatchObject({ code: "COPY_AVAILABLE", status: 409 });
         expect(reference.committed).toBe(0);
         expect(reference.waitingCount).toBe(0);
       } else {
+        branchCounts.joinPromoted += 1;
         const promoted = await activeHoldOf(joinerId, referenceId);
         expect(promoted).toMatchObject({ status: "HELD", source: "WAITLIST" });
         expect(reference.committed).toBe(1);
@@ -67,5 +71,6 @@ describe("joining a waitlist while the last copy is released", () => {
       await assertWaitlistConsistent(connection);
       await expectLedgerConsistent(connection);
     }
+    expect(branchCounts.joinRefused + branchCounts.joinPromoted).toBe(RACE_ROUNDS);
   }, 120_000);
 });
