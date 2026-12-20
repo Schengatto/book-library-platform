@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { Types } from "mongoose";
+import { runWaitlistSweep } from "#src/jobs/waitlist-sweep";
 import { USER_MODEL } from "#src/modules/auth/user-model";
 import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
 import { createJoinWaitlist } from "#src/modules/circulation/application/join-waitlist";
@@ -10,6 +11,7 @@ import { WAITLIST_MODEL, type WaitlistEntryRecord } from "#src/modules/circulati
 import { createWaitlistReads } from "#src/modules/circulation/infrastructure/waitlist-reads";
 import { OUTBOX_MODEL, type OutboxRecord } from "#src/modules/notifications/outbox-model";
 import { AppError } from "#src/shared/errors/app-error";
+import { createLogger } from "#src/shared/logging/logger";
 import { memberIdOf } from "../support/member-id";
 import type { LibraryWorld } from "../support/world";
 
@@ -43,7 +45,11 @@ When("{string} joins the waitlist", async function (this: LibraryWorld, name: st
   }
 });
 
-Then("the join is accepted", function (this: LibraryWorld) {
+When("the waitlist sweep runs", async function (this: LibraryWorld) {
+  await runWaitlistSweep({ connection: this.connection, businessClock: this.clock, logger: createLogger("silent") });
+});
+
+Then("the join is accepted",function (this: LibraryWorld) {
   assert.equal(this.lastError, null);
 });
 
