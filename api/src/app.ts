@@ -9,10 +9,15 @@ import { createPasswordResetService } from "#src/modules/auth/password-reset-ser
 import { createAuthService } from "#src/modules/auth/service";
 import { sessionCookie } from "#src/modules/auth/session-cookie";
 import { createCatalogueRouter } from "#src/modules/catalogue/routes";
+import { createBorrowingHistory } from "#src/modules/circulation/application/borrowing-history";
 import { createCancelHold } from "#src/modules/circulation/application/cancel-hold";
+import { createConfirmPickup } from "#src/modules/circulation/application/confirm-pickup";
+import { createDeskSearch } from "#src/modules/circulation/application/desk-search";
 import { createListMemberBorrowings } from "#src/modules/circulation/application/member-borrowings";
 import { createPlaceHold } from "#src/modules/circulation/application/place-hold";
+import { createRecordReturn } from "#src/modules/circulation/application/record-return";
 import { createViewerStatusLookup } from "#src/modules/circulation/application/viewer-status";
+import { createDeskRoutes } from "#src/modules/circulation/http/desk-routes";
 import { createHoldRoutes } from "#src/modules/circulation/http/hold-routes";
 import { createMemberBorrowingRoutes } from "#src/modules/circulation/http/member-borrowing-routes";
 import { createPrefixCatalogueSearch } from "#src/modules/catalogue/search/prefix-catalogue-search";
@@ -25,6 +30,7 @@ import { createAuthRateLimits, DEFAULT_RATE_LIMITS, type RateLimitSettings } fro
 import { assignRequestId } from "#src/shared/http/request-id";
 import { requireSameOrigin } from "#src/shared/http/require-same-origin";
 import type { Logger } from "#src/shared/logging/logger";
+import { omitQueryString } from "#src/shared/logging/omit-query-string";
 
 export interface AppDependencies {
   connection: Connection;
@@ -48,6 +54,7 @@ export function createApp(dependencies: AppDependencies): Express {
     pinoHttp({
       logger,
       genReqId: assignRequestId,
+      serializers: { req: omitQueryString },
       autoLogging: { ignore: (request) => request.url === "/api/v1/health" },
     }),
   );
@@ -75,6 +82,15 @@ export function createApp(dependencies: AppDependencies): Express {
     createMemberBorrowingRoutes({
       listMemberBorrowings: createListMemberBorrowings({ connection, businessClock }),
       cancelHold: createCancelHold({ connection, businessClock }),
+    }),
+  );
+  app.use(
+    "/api/v1",
+    createDeskRoutes({
+      deskSearch: createDeskSearch({ connection, businessClock }),
+      borrowingHistory: createBorrowingHistory({ connection, businessClock }),
+      confirmPickup: createConfirmPickup({ connection, businessClock }),
+      recordReturn: createRecordReturn({ connection, businessClock }),
     }),
   );
   app.use(notFoundHandler);
