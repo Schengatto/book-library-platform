@@ -12,6 +12,7 @@ export interface OutboxFixtureOptions {
   template?: string;
   data?: Record<string, unknown>;
   claimedUntil?: Date | null;
+  enqueuedAt?: Date | null;
   recipient?: "active" | "deleted" | "missing";
 }
 
@@ -30,6 +31,7 @@ export async function createOutboxFixture(
     template = "password-reset",
     data = { resetUrl: OUTBOX_FIXTURE_RESET_URL },
     claimedUntil = null,
+    enqueuedAt = null,
     recipient = "active",
   }: OutboxFixtureOptions = {},
 ): Promise<OutboxFixture> {
@@ -50,6 +52,7 @@ export async function createOutboxFixture(
     data,
     status,
     claimedUntil,
+    enqueuedAt,
     createdAt: OUTBOX_FIXTURE_NOW,
   });
   return { outboxId: outboxRow.id, eventKey, userId: user.id as string };

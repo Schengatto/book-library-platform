@@ -87,6 +87,7 @@ describe("registerModels", () => {
 
     expect(byName.eventKey_1).toMatchObject({ unique: true });
     expect(byName.status_1_enqueuedAt_1).toBeDefined();
+    expect(byName.status_1__id_1).toBeDefined();
   });
 
   it("creates the borrowing indexes with the partial unique active index", async () => {
