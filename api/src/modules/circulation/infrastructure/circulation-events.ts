@@ -1,6 +1,25 @@
 import type { ClientSession, Connection } from "mongoose";
 import { writeOutboxEvent } from "#src/modules/notifications/outbox-writer";
 import type { StoredBorrowing } from "./borrowing-model";
+import type { CancelledWaitlistEntry } from "./waitlist-repository";
+
+export function writeWaitlistCancelled(
+  connection: Connection,
+  session: ClientSession,
+  entry: CancelledWaitlistEntry,
+  memberEmail: string,
+  now: Date,
+): Promise<void> {
+  return writeOutboxEvent(connection, session, {
+    eventKey: `waitlist-cancelled:${entry._id.toHexString()}`,
+    event: "WaitlistCancelled",
+    userId: entry.memberId,
+    to: memberEmail,
+    template: "waitlist-cancelled",
+    data: { title: entry.title, author: entry.author },
+    createdAt: now,
+  });
+}
 
 export function writeHoldPlaced(
   connection: Connection,

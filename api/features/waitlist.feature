@@ -55,6 +55,44 @@ Feature: Waitlist
     Then the waitlist entry of "dora" is "WAITING"
     And the reference has 1 free copies
 
+  Scenario: Raising the copies serves the waitlist
+    Given the member "bob" has a balance of "5.00" euros
+    And the member "dana" has a balance of "5.00" euros
+    And "bob" joins the waitlist
+    And "dana" joins the waitlist
+    When the librarian sets the copies to 3
+    Then the change is accepted
+    And "bob" has a hold from the waitlist that expires 48 hours later
+    And "dana" has a hold from the waitlist that expires 48 hours later
+    And the reference has 0 members waiting
+    And the reference has 0 free copies
+
+  Scenario: Deleting a reference cancels its waitlist
+    Given the member "carl" has a balance of "1.00" euros
+    And the member "erin" has a balance of "1.00" euros
+    And "carl" joins the waitlist
+    And "erin" joins the waitlist
+    And "anna" cancels the hold
+    When the librarian deletes the reference
+    Then the change is accepted
+    And the waitlist entry of "carl" is "CANCELLED"
+    And the waitlist entry of "erin" is "CANCELLED"
+    And the waitlist entry of "carl" is closed at the business time
+    And a waitlist-cancelled email is queued for "carl"
+    And a waitlist-cancelled email is queued for "erin"
+
+  Scenario: Deleting an account leaves every waitlist
+    Given the member "carl" has a balance of "1.00" euros
+    And "carl" has a password
+    And "carl" joins the waitlist
+    And the reference "9780140449136" has 1 copies and a retail price of "20.00" euros
+    And "anna" holds the reference
+    And "carl" joins the waitlist
+    When "carl" deletes the account
+    Then the deletion is accepted
+    And "carl" has 2 waitlist entries, all "LEFT"
+    And no reference has members waiting
+
   Scenario: Joining is refused while a copy is free
     Given "anna" cancels the hold
     And the member "bob" has a balance of "5.00" euros

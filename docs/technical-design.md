@@ -191,6 +191,7 @@ Money is stored as integer euro cents everywhere, instants are stored as UTC Dat
   passwordHash: string | null,   // $argon2id$v=19$m=19456,t=2,p=1$salt$hash
   balanceCents: number,          // members only, cached sum of wallet transactions
   commitments: number,           // members only, active holds + active loans
+  waitlistJoins: number,         // members only, +1 on every waitlist join (5.5)
   deletedAt: Date | null,
   createdAt: Date
 }
@@ -463,7 +464,7 @@ references.findOneAndUpdate(
 
 If nothing matches the error is COPY_AVAILABLE, and the member should place a hold instead. Then the WAITING entry is inserted, where a duplicate key on the partial unique index gives the error ALREADY_WAITING and an active borrowing of the same member on the reference gives ALREADY_HAS_REFERENCE.
 
-The join and the release both write the reference document, which means that a concurrent join and release cause a write conflict and one of the two retries with fresh data. If the release commits first the join finds a free copy and answers COPY_AVAILABLE, while if the join commits first the release finds the new entry and serves it, so a member can never be left waiting while a copy is free. Leaving sets the entry to LEFT and decreases waitingCount by 1, in one transaction.
+The join and the release both write the reference document, which means that a concurrent join and release cause a write conflict and one of the two retries with fresh data. If the release commits first the join finds a free copy and answers COPY_AVAILABLE, while if the join commits first the release finds the new entry and serves it, so a member can never be left waiting while a copy is free. In the same way the join first increments waitlistJoins on the user, with the filter { _id, role: "MEMBER", deletedAt: null }, so that a join and an account deletion (5.6) write the same document and conflict: if the deletion commits first the join answers UNAUTHENTICATED, while if the join commits first the retried deletion finds the new entry and closes it as LEFT. The write must change the document, because an $inc of 0 does not cause a write conflict. Leaving sets the entry to LEFT and decreases waitingCount by 1, in one transaction.
 
 ### 5.6 Account deletion (F5.5)
 
