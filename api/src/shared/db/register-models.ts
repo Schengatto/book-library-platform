@@ -6,6 +6,7 @@ import { IMPORT_ANOMALY_MODEL, importAnomalySchema } from "#src/modules/catalogu
 import { IMPORT_RUN_MODEL, importRunSchema } from "#src/modules/catalogue/import/import-run-model";
 import { REFERENCE_MODEL, referenceSchema } from "#src/modules/catalogue/reference-model";
 import { BORROWING_MODEL, borrowingSchema } from "#src/modules/circulation/infrastructure/borrowing-model";
+import { WAITLIST_MODEL, waitlistSchema } from "#src/modules/circulation/infrastructure/waitlist-model";
 import { OUTBOX_MODEL, outboxSchema } from "#src/modules/notifications/outbox-model";
 import { PAYMENT_MODEL, paymentSchema } from "#src/modules/wallet/infrastructure/payment-model";
 import {
@@ -22,6 +23,7 @@ const MODEL_SCHEMAS: readonly (readonly [string, Schema])[] = [
   [IMPORT_RUN_MODEL, importRunSchema],
   [IMPORT_ANOMALY_MODEL, importAnomalySchema],
   [BORROWING_MODEL, borrowingSchema],
+  [WAITLIST_MODEL, waitlistSchema],
   [WALLET_TRANSACTION_MODEL, walletTransactionSchema],
   [PAYMENT_MODEL, paymentSchema],
 ];

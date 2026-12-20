@@ -110,6 +110,7 @@ describe("catalogue read routes", () => {
       committed: 1,
       freeCopies: 3,
       myBorrowing: null,
+      myWaitlist: null,
     });
   });
 

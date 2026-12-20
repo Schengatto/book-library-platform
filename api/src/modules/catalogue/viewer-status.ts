@@ -7,8 +7,13 @@ export interface MyBorrowingView {
   dueDate: string | null;
 }
 
+export interface MyWaitlistView {
+  position: number;
+}
+
 export interface ViewerStatus {
   myBorrowing: MyBorrowingView | null;
+  myWaitlist: MyWaitlistView | null;
 }
 
 export interface ViewerStatusLookup {
