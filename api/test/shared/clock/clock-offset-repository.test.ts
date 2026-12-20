@@ -15,6 +15,10 @@ describe("clock offset repository", () => {
     connection = database.connection;
   }, 120_000);
 
+  beforeEach(async () => {
+    await connection.collection("settings").deleteMany({});
+  });
+
   afterAll(async () => {
     await database.stop();
   });
@@ -37,10 +41,9 @@ describe("clock offset repository", () => {
 
   it("loses no advance under ten concurrent calls", async () => {
     const repository = createClockOffsetRepository(connection);
-    const before = await repository.readOffsetMs();
 
     await Promise.all(Array.from({ length: 10 }, () => repository.advanceOffsetMs(ONE_HOUR_MS)));
 
-    expect(await repository.readOffsetMs()).toBe(before + 10 * ONE_HOUR_MS);
+    expect(await repository.readOffsetMs()).toBe(36_000_000);
   });
 });

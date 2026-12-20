@@ -189,5 +189,6 @@ describe("dev clock routes", () => {
     const response = await call();
 
     expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("NOT_FOUND");
   });
 });

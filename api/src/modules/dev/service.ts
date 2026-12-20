@@ -1,5 +1,6 @@
 import type { RealClock } from "#src/shared/clock/business-clock";
 import type { ClockOffsetRepository } from "#src/shared/clock/clock-offset-repository";
+import { currentClockOffsetMs } from "#src/shared/clock/clock-offset-scope";
 import type { AdvanceClockBody } from "./schemas";
 
 const MILLISECONDS_PER_HOUR = 3_600_000;
@@ -30,7 +31,7 @@ export function createDevClockService({ clockOffsetRepository, realClock }: DevC
     businessTime: new Date(realClock.now().getTime() + offsetMs).toISOString(),
   });
   return {
-    readClock: async () => viewAt(await clockOffsetRepository.readOffsetMs()),
+    readClock: () => Promise.resolve(viewAt(currentClockOffsetMs())),
     advanceClock: async (body) => viewAt(await clockOffsetRepository.advanceOffsetMs(advanceDeltaMs(body))),
   };
 }
