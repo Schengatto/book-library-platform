@@ -174,4 +174,33 @@ describe("WaitlistAction", () => {
     expect(await screen.findByRole("button", { name: "Join waitlist" })).toBeInTheDocument();
     expect(screen.queryByText("You are already on this waitlist")).not.toBeInTheDocument();
   });
+
+  it("clears the message of COPY_AVAILABLE once the member places the hold", async () => {
+    let copyFreed = false;
+    let held = false;
+    const heldBorrowing = { id: "b1", status: "HELD" as const, holdExpiresAt: "2026-01-05T22:30:00.000Z", dueDate: null };
+    stubBook(FULL_BOOK, {
+      "GET /references/2": () => {
+        if (held) {
+          return Response.json({ ...FULL_BOOK, myBorrowing: heldBorrowing });
+        }
+        return Response.json(copyFreed ? { ...FULL_BOOK, freeCopies: 1 } : FULL_BOOK);
+      },
+      "POST /references/2/waitlist": () => {
+        copyFreed = true;
+        return errorResponse(409, "COPY_AVAILABLE", "A copy is available, place a hold instead");
+      },
+      "POST /references/2/holds": () => {
+        held = true;
+        return Response.json({ id: "b1" }, { status: 201 });
+      },
+    });
+    renderApp("/references/2");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Join waitlist" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hold (€3.00)" }));
+
+    expect(await screen.findByText("On hold for you until 5 Jan 23:30")).toBeInTheDocument();
+    expect(screen.queryByText("A copy is available, place a hold instead")).not.toBeInTheDocument();
+  });
 });

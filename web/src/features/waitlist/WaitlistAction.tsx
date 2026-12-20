@@ -46,7 +46,8 @@ export function WaitlistAction({ reference }: { reference: ReferenceDetail }) {
   const join = useJoinWaitlist(reference.id);
   const leave = useLeaveWaitlist(reference.id);
   const { myWaitlist } = reference;
-  const failure = [join, leave].find((mutation) => mutation.isError)?.error ?? null;
+  const hasActedElsewhere = reference.myBorrowing !== null;
+  const failure = hasActedElsewhere ? null : ([join, leave].find((mutation) => mutation.isError)?.error ?? null);
   const canJoin = myWaitlist === null && reference.freeCopies === 0;
 
   return (
