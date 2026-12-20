@@ -42,10 +42,11 @@ async function tryPromote(
     if (isSkippableHoldRefusal(error)) {
       return false;
     }
-    dependencies.logger.error(
-      { memberId: candidate.memberId.toHexString(), referenceId: referenceId.toHexString() },
-      "waitlist candidate refused for a non-skippable reason",
-    );
+    if (error instanceof HoldRefused) {
+      throw new Error(
+        `Waitlist candidate ${candidate.memberId.toHexString()} on reference ${referenceId.toHexString()} refused: ${error.refusal.reason}`,
+      );
+    }
     throw error;
   }
 }
@@ -56,13 +57,13 @@ async function promoteFirstEligible(
   referenceId: Types.ObjectId,
   batch: WaitingCandidate[],
   now: Date,
-): Promise<boolean> {
+): Promise<WaitingCandidate | null> {
   for (const candidate of batch) {
     if (await tryPromote(dependencies, session, referenceId, candidate, now)) {
-      return true;
+      return candidate;
     }
   }
-  return false;
+  return null;
 }
 
 export async function serveWaitlist(
@@ -70,18 +71,20 @@ export async function serveWaitlist(
   session: ClientSession,
   referenceId: Types.ObjectId,
   now: Date,
-): Promise<boolean> {
+  startAfter: BatchPosition | null = null,
+): Promise<BatchPosition | null> {
   const reads = createWaitlistReads(dependencies.connection);
-  let after: BatchPosition | null = null;
+  let after = startAfter;
 
   for (;;) {
     const batch = await reads.readBatch(session, nextBatchFilter(referenceId, after), SERVE_BATCH_SIZE);
-    if (await promoteFirstEligible(dependencies, session, referenceId, batch, now)) {
-      return true;
+    const promoted = await promoteFirstEligible(dependencies, session, referenceId, batch, now);
+    if (promoted) {
+      return { joinedAt: promoted.joinedAt, id: promoted._id };
     }
     const last = batch.at(-1);
     if (!last || batch.length < SERVE_BATCH_SIZE) {
-      return false;
+      return null;
     }
     after = { joinedAt: last.joinedAt, id: last._id };
   }
@@ -95,7 +98,12 @@ export async function serveFreeCopies(
 ): Promise<number> {
   const holds = createHoldRepository(dependencies.connection);
   let served = 0;
-  while ((await holds.hasFreeCopyAndWaiters(session, referenceId)) && (await serveWaitlist(dependencies, session, referenceId, now))) {
+  let lastServed: BatchPosition | null = null;
+  while (await holds.hasFreeCopyAndWaiters(session, referenceId)) {
+    lastServed = await serveWaitlist(dependencies, session, referenceId, now, lastServed);
+    if (!lastServed) {
+      return served;
+    }
     served += 1;
   }
   return served;

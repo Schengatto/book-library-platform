@@ -133,7 +133,7 @@ describe("serveWaitlist", () => {
         holderId,
         holder._id.toHexString(),
       ),
-    ).rejects.toMatchObject({ refusal: { reason: "MEMBER_NOT_ELIGIBLE", standing: null } });
+    ).rejects.toThrow("refused: MEMBER_NOT_ELIGIBLE");
 
     expect((await holdOf(holderId, referenceId))?.status).toBe("HELD");
     expect(await readReference(referenceId)).toMatchObject({ committed: 1, waitingCount: 1 });
