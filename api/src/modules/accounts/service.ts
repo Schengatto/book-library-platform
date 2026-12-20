@@ -1,4 +1,5 @@
 import { Types, type Connection } from "mongoose";
+import { leaveAllWaitlists } from "#src/modules/circulation/application/leave-all-waitlists";
 import { recordAccountClosure } from "#src/modules/wallet/application/record-account-closure";
 import { verifyPassword } from "#src/modules/auth/password-hasher";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
@@ -51,6 +52,7 @@ export function createAccountsService(dependencies: {
         return false;
       }
       await recordAccountClosure({ connection, logger }, session, id, memberBefore.balanceCents, now);
+      await leaveAllWaitlists(connection, session, id, now);
       await repository.deleteSessionsOfUser(id, session);
       await repository.deleteResetsOfUser(id, session);
       return true;

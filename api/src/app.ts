@@ -16,6 +16,7 @@ import { createDeskSearch } from "#src/modules/circulation/application/desk-sear
 import { createListMemberBorrowings } from "#src/modules/circulation/application/member-borrowings";
 import { createJoinWaitlist } from "#src/modules/circulation/application/join-waitlist";
 import { createLeaveWaitlist } from "#src/modules/circulation/application/leave-waitlist";
+import { createReferenceWaitlist } from "#src/modules/circulation/application/reference-waitlist-adapter";
 import { createPlaceHold } from "#src/modules/circulation/application/place-hold";
 import { createRecordReturn } from "#src/modules/circulation/application/record-return";
 import { createViewerStatusLookup } from "#src/modules/circulation/application/viewer-status";
@@ -102,6 +103,7 @@ export function createApp(dependencies: AppDependencies): Express {
       businessClock,
       catalogueSearch: createPrefixCatalogueSearch(connection),
       viewerStatusLookup: createViewerStatusLookup({ connection, businessClock }),
+      referenceWaitlist: createReferenceWaitlist({ connection, logger, businessClock }),
     }),
   );
   app.use("/api/v1/references", createHoldRoutes(createPlaceHold({ connection, businessClock, logger })));

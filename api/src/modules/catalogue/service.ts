@@ -1,6 +1,7 @@
 import { AppError } from "#src/shared/errors/app-error";
 import type { CreateReferenceInput, EditReferenceInput, SearchQuery } from "./schemas";
 import type { CatalogueRepository } from "./repository";
+import type { ReferenceWaitlist } from "./reference-waitlist";
 import { toReferenceView, type ReferenceView, type StoredReference } from "./reference-view";
 import { deriveSearchFields } from "./search-fields";
 import { isDuplicateKeyError } from "#src/shared/db/duplicate-key";
@@ -14,6 +15,7 @@ export interface CatalogueServiceOptions {
   repository: CatalogueRepository;
   catalogueSearch: CatalogueSearch;
   viewerStatusLookup: ViewerStatusLookup;
+  referenceWaitlist: ReferenceWaitlist;
 }
 
 export type ReferenceDetail = ReferenceView & ViewerStatus;
@@ -34,6 +36,7 @@ export function createCatalogueService({
   repository,
   catalogueSearch,
   viewerStatusLookup,
+  referenceWaitlist,
 }: CatalogueServiceOptions): CatalogueService {
   const findStored = async (id: string): Promise<StoredReference | null> =>
     isObjectIdString(id) ? repository.findById(id) : null;
@@ -107,8 +110,18 @@ export function createCatalogueService({
       if (!isObjectIdString(id)) {
         throw notFound();
       }
-      const searchFields = await searchFieldsOfChanges(id, changes);
-      if (!(await repository.updateById(id, { ...changes, ...searchFields }))) {
+      const update = { ...changes, ...(await searchFieldsOfChanges(id, changes)) };
+      const updated =
+        changes.copies === undefined
+          ? await repository.updateById(id, update)
+          : await referenceWaitlist.runInTransaction(async (session) => {
+              const matched = await repository.updateById(id, update, session);
+              if (matched) {
+                await referenceWaitlist.serveFreeCopies(session, id);
+              }
+              return matched;
+            });
+      if (!updated) {
         throw await explainRejectedEdit(id);
       }
       return toReferenceView(await requireStored(id));
@@ -117,7 +130,14 @@ export function createCatalogueService({
       if (!isObjectIdString(id)) {
         throw notFound();
       }
-      if (!(await repository.deleteUnusedById(id))) {
+      const deleted = await referenceWaitlist.runInTransaction(async (session) => {
+        if (!(await repository.deleteUnusedById(id, session))) {
+          return false;
+        }
+        await referenceWaitlist.cancelWaitlist(session, id);
+        return true;
+      });
+      if (!deleted) {
         throw await explainRejectedDelete(id);
       }
     },

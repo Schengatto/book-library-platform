@@ -1,5 +1,6 @@
 import { Types, type ClientSession, type Connection } from "mongoose";
 import { createHoldRepository } from "#src/modules/circulation/infrastructure/hold-repository";
+import { recordWaitlistJoin } from "#src/modules/circulation/infrastructure/member-waitlist-joins";
 import { createWaitingCountRepository } from "#src/modules/circulation/infrastructure/waiting-count";
 import { createWaitlistReads } from "#src/modules/circulation/infrastructure/waitlist-reads";
 import { createWaitlistRepository } from "#src/modules/circulation/infrastructure/waitlist-repository";
@@ -35,6 +36,9 @@ export function createJoinWaitlist({ connection, businessClock }: JoinWaitlistDe
 
     return connection.transaction(async (session) => {
       const joinedAt = businessClock.now();
+      if (!(await recordWaitlistJoin(connection, session, memberObjectId))) {
+        throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
+      }
       const reference = await counts.incrementWaitingIfNoFreeCopy(session, referenceObjectId);
       if (!reference) {
         throw await explainNoWaiting(session, referenceObjectId);

@@ -6,6 +6,7 @@ import { AppError } from "#src/shared/errors/app-error";
 import { requireRole } from "#src/shared/http/require-role";
 import { createCatalogueRepository } from "./repository";
 import { buildCreateReferenceSchema, buildEditReferenceSchema, searchQuerySchema } from "./schemas";
+import type { ReferenceWaitlist } from "./reference-waitlist";
 import { createCatalogueService } from "./service";
 import type { CatalogueSearch } from "./search/search-types";
 import type { ViewerStatusLookup } from "./viewer-status";
@@ -15,6 +16,7 @@ export interface CatalogueRouterDependencies {
   businessClock: BusinessClock;
   catalogueSearch: CatalogueSearch;
   viewerStatusLookup: ViewerStatusLookup;
+  referenceWaitlist: ReferenceWaitlist;
 }
 
 export function createCatalogueRouter({
@@ -22,12 +24,14 @@ export function createCatalogueRouter({
   businessClock,
   catalogueSearch,
   viewerStatusLookup,
+  referenceWaitlist,
 }: CatalogueRouterDependencies): Router {
   const router = Router();
   const service = createCatalogueService({
     repository: createCatalogueRepository(connection),
     catalogueSearch,
     viewerStatusLookup,
+    referenceWaitlist,
   });
   const currentYear = () => brusselsYear(businessClock.now());
 

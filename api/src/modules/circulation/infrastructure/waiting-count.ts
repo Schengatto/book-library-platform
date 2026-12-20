@@ -10,6 +10,7 @@ export interface WaitingReference {
 export interface WaitingCountRepository {
   incrementWaitingIfNoFreeCopy(session: ClientSession, referenceId: Types.ObjectId): Promise<WaitingReference | null>;
   decrementWaitingCount(session: ClientSession, referenceId: Types.ObjectId): Promise<void>;
+  decrementWaitingCounts(session: ClientSession, referenceIds: Types.ObjectId[]): Promise<void>;
 }
 
 export function createWaitingCountRepository(connection: Connection): WaitingCountRepository {
@@ -31,6 +32,18 @@ export function createWaitingCountRepository(connection: Connection): WaitingCou
       await references()
         .updateOne({ _id: referenceId, waitingCount: { $gt: 0 } }, { $inc: { waitingCount: -1 } }, { session })
         .exec();
+    },
+
+    async decrementWaitingCounts(session, referenceIds) {
+      if (referenceIds.length === 0) {
+        return;
+      }
+      await references().bulkWrite(
+        referenceIds.map((referenceId) => ({
+          updateOne: { filter: { _id: referenceId, waitingCount: { $gt: 0 } }, update: { $inc: { waitingCount: -1 } } },
+        })),
+        { session },
+      );
     },
   };
 }

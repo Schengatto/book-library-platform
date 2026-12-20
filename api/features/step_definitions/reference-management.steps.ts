@@ -4,7 +4,9 @@ import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/re
 import { createCatalogueRepository } from "#src/modules/catalogue/repository";
 import { createCatalogueService } from "#src/modules/catalogue/service";
 import { deriveSearchFields } from "#src/modules/catalogue/search-fields";
+import { createReferenceWaitlist } from "#src/modules/circulation/application/reference-waitlist-adapter";
 import { AppError } from "#src/shared/errors/app-error";
+import { createLogger } from "#src/shared/logging/logger";
 import type { LibraryWorld } from "../support/world";
 
 const REFERENCE = { isbn: "0439139600", title: "Harry Potter", author: "J.K. Rowling" };
@@ -16,6 +18,11 @@ function catalogueServiceOf(world: LibraryWorld) {
     repository: createCatalogueRepository(world.connection),
     catalogueSearch: search,
     viewerStatusLookup,
+    referenceWaitlist: createReferenceWaitlist({
+      connection: world.connection,
+      logger: createLogger("silent"),
+      businessClock: world.clock,
+    }),
   });
 }
 

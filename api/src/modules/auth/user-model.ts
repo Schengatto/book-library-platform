@@ -10,6 +10,7 @@ export interface UserRecord {
   passwordHash: string | null;
   balanceCents: number;
   commitments: number;
+  waitlistJoins?: number;
   deletedAt: Date | null;
   createdAt: Date;
 }
@@ -20,6 +21,7 @@ const userDefinition = {
   passwordHash: { type: String, default: null },
   balanceCents: { type: Number, default: 0 },
   commitments: { type: Number, default: 0 },
+  waitlistJoins: { type: Number, default: 0 },
   deletedAt: { type: Date, default: null },
 };
 
