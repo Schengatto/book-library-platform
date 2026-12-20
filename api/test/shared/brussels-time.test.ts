@@ -1,4 +1,11 @@
-import { addDays, brusselsDay, brusselsYear, lateDays } from "#src/shared/brussels-time";
+import {
+  addDays,
+  brusselsDay,
+  brusselsYear,
+  formatBrusselsDateTime,
+  formatBrusselsDay,
+  lateDays,
+} from "#src/shared/brussels-time";
 
 const itWithTemporal = typeof Temporal === "undefined" ? it.skip : it;
 
@@ -53,5 +60,26 @@ describe("addDays", () => {
 
   itWithTemporal("crosses a year end", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+describe("formatBrusselsDay", () => {
+  itWithTemporal("writes the day with the English month name and no leading zero", () => {
+    expect(formatBrusselsDay("2026-12-24")).toBe("24 December 2026");
+    expect(formatBrusselsDay("2027-03-05")).toBe("5 March 2027");
+  });
+});
+
+describe("formatBrusselsDateTime", () => {
+  itWithTemporal("uses UTC+1 in winter", () => {
+    expect(formatBrusselsDateTime(new Date("2026-12-21T13:05:00Z"))).toBe("Monday 21 December 2026, 14:05");
+  });
+
+  itWithTemporal("uses UTC+2 in summer", () => {
+    expect(formatBrusselsDateTime(new Date("2027-07-10T13:05:00Z"))).toBe("Saturday 10 July 2027, 15:05");
+  });
+
+  itWithTemporal("rolls over to the next Brussels day late in the evening UTC", () => {
+    expect(formatBrusselsDateTime(new Date("2027-03-10T23:09:00Z"))).toBe("Thursday 11 March 2027, 00:09");
   });
 });
