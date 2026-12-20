@@ -4,6 +4,12 @@ export const OUTBOX_MODEL = "EmailOutbox";
 
 export type OutboxStatus = "PENDING" | "QUEUED" | "SENT" | "FAILED" | "DROPPED";
 
+export const OPEN_OUTBOX_STATUSES: OutboxStatus[] = ["PENDING", "QUEUED"];
+
+export function isOpenOutboxStatus(status: OutboxStatus): boolean {
+  return OPEN_OUTBOX_STATUSES.includes(status);
+}
+
 export interface OutboxRecord {
   eventKey: string;
   event: string;
