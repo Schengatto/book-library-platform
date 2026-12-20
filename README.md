@@ -49,7 +49,7 @@ LIBRARIAN_EMAIL=librarian@library.local
 LIBRARIAN_PASSWORD=change-me
 ```
 
-To use other credentials, set the two variables in a `.env` file at the repository root (copy `.env.example`) before the first start, like in the next example, or export them in the shell that runs `docker compose`:
+These values are local defaults only, and they should be changed before any deploy shared with other people. To use other credentials, set the two variables in a `.env` file at the repository root (copy `.env.example`) before the first start, like in the next example, or export them in the shell that runs `docker compose`:
 
 ```
 $ cp .env.example .env
@@ -60,13 +60,13 @@ The librarian is created by `prepare-db`, which runs at every start of the stack
 
 ## API reference
 
-The api answers under the base path `/api/v1`, with JSON requests and responses. In the Docker Compose stack the browser, and every example of this chapter, reaches it through nginx at `http://localhost:8080/api/v1`, so the web app and the api share one origin. The signatures of the endpoints and the rules behind them are in [chapter 11 of the technical design](docs/technical-design.md#11-api), while this chapter shows how to call them.
+The api answers under the base path `/api/v1`, with JSON requests and responses. In the Docker Compose stack the browser, and every example of this chapter except the payment callback, reaches it through nginx at `http://localhost:8080/api/v1`, so the web app and the api share one origin, while the callback of the example was sent directly to the api. The signatures of the endpoints and the rules behind them are in [chapter 11 of the technical design](docs/technical-design.md#11-api), while this chapter shows how to call them.
 
 ### Session and same-origin rules
 
 Signup and login answer with a session cookie, named `sid` over http and `__Host-sid` when `APP_BASE_URL` is https, which is `HttpOnly` and `SameSite=Lax`. The session expires after 7 days without activity and 30 days after the login in any case, and logout, a password reset and an account deletion end it. In order to keep the cookie, the examples use a cookie jar of curl with `-c` to write it and `-b` to send it.
 
-Every request with a method other than GET, HEAD and OPTIONS should carry the header `Origin` equal to the origin of `APP_BASE_URL` (`http://localhost:8080` by default) and the header `Content-Type: application/json`, even when the body is empty. A wrong origin is answered with 403 `FORBIDDEN` and a wrong content type with 415 `UNSUPPORTED_MEDIA_TYPE`. The only endpoint outside this rule is `POST /payments/callback`, which is called by the payment provider and not by a browser, so it has no cookie and no origin, and it is authenticated by an HMAC instead. The signature is the SHA-256 HMAC, in hexadecimal, of the text `{timestamp}.{raw body}` with the key `PAYMENT_WEBHOOK_SECRET`, sent in the headers `X-Timestamp` (unix seconds, accepted within 5 minutes) and `X-Signature`, and a wrong one is answered with 401 `UNAUTHENTICATED`.
+Every request with a method other than GET, HEAD and OPTIONS should carry the header `Origin` equal to the origin of `APP_BASE_URL` (`http://localhost:8080` by default) and the header `Content-Type: application/json`, even when the body is empty. A wrong origin is answered with 403 `FORBIDDEN` and a wrong content type with 415 `UNSUPPORTED_MEDIA_TYPE`. The only endpoint outside this rule is `POST /payments/callback`, which is called by the payment provider and not by a browser, so it has no cookie and no origin, and it is authenticated by an HMAC instead. It still needs the header `Content-Type: application/json`, because the api reads the raw body for the signature only with that type. The signature is the SHA-256 HMAC, in hexadecimal, of the text `{timestamp}.{raw body}` with the key `PAYMENT_WEBHOOK_SECRET`, sent in the headers `X-Timestamp` (unix seconds, accepted within 5 minutes) and `X-Signature`, and a wrong one is answered with 401 `UNAUTHENTICATED`.
 
 The amounts are integer cents in the fields that end with `Cents`, the dates are ISO strings in UTC, except `dueDate`, which is a Brussels calendar day as `YYYY-MM-DD`. The lists that can be long (search, history, wallet) answer with `nextCursor`, which is `null` on the last page, and the next page is requested by sending it back in the query parameter `cursor`.
 
@@ -151,7 +151,7 @@ The roles are public (no session), any (member or librarian), member and librari
 | GET | `/dev/clock` | librarian, dev only | Current offset and business time |
 | POST | `/dev/clock` | librarian, dev only | Advance the business clock by days or hours |
 
-The examples come from a real run of the stack with `FEATURE_TIME_TRAVEL=true`, so the values are real and the ids will differ on another database. Long arrays are cut with `...` and nothing else is changed. The headers of a response that do not matter here are left out. The variable `$REFERENCE_ID` in the paths stands for the `id` of a reference taken from the search, and `$BORROWING_ID` for the `id` of a borrowing.
+The examples come from a real run of the stack with `FEATURE_TIME_TRAVEL=true`, so the values are real and the ids will differ on another database. Long arrays are cut with `...` and nothing else is changed. The headers of a response that do not matter here are left out.
 
 #### Health and session
 
@@ -404,10 +404,11 @@ POST /api/v1/mock-provider/pay/pay_82737d64f8dc5511986366ec
 {"outcomes":["CREDITED","REPEATED"]}
 ```
 
-`POST /payments/callback` is the endpoint of the provider. The next example is signed with the default secret of the stack, and it can be repeated with the same body, which answers `REPEATED` and does not credit again.
+`POST /payments/callback` is the endpoint of the provider. The next example is signed with the default secret of the stack, `local-payment-webhook-secret`, which is a placeholder for local development only, so a real deploy should set its own `PAYMENT_WEBHOOK_SECRET`, as described in [chapter 10 of the technical design](docs/technical-design.md#10-security). The same body can be sent again, which answers `REPEATED` and does not credit again, but the request should be signed again with a new `X-Timestamp`, since a timestamp more than 300 seconds away from the clock of the api is answered with 401 `UNAUTHENTICATED`.
 
 ```
 POST /api/v1/payments/callback
+Content-Type: application/json
 X-Timestamp: 1797798149
 X-Signature: 915d2ec9ea737d40e6211eff309fd1b4e1242ec859be798d614dad2010c526ed
 
@@ -428,7 +429,7 @@ GET /api/v1/me/wallet
 
 #### Time travel
 
-The two routes exist only when the stack runs with `FEATURE_TIME_TRAVEL=true`, otherwise they do not exist. They are used in the next chapter.
+The two routes exist only when the stack runs with `FEATURE_TIME_TRAVEL=true`, a flag for local demos that should never be set in production, as described in [chapter 7.2 of the technical design](docs/technical-design.md#72-time-travel). They are used in the next chapter.
 
 ```
 GET /api/v1/dev/clock
@@ -449,7 +450,7 @@ POST /api/v1/dev/clock
 
 ## Demo with time travel
 
-The time-driven rules (hold expiry, due dates, late fees, reminders and purchase) read the business clock, which can be moved forward when the stack runs with `FEATURE_TIME_TRAVEL=true`, as described in [chapter 7.2 of the technical design](docs/technical-design.md#72-time-travel). The flag is false by default, the routes are for the librarian only and the offset can only grow, so it is stored in the database and survives a restart. To start a demo from the real time, run `docker compose down -v` first. The api and the worker log the warning `Time travel is enabled: business time can be moved forward by librarians` at their start.
+The time-driven rules (hold expiry, due dates, late fees, reminders and purchase) read the business clock, which can be moved forward when the stack runs with `FEATURE_TIME_TRAVEL=true`, as described in [chapter 7.2 of the technical design](docs/technical-design.md#72-time-travel). The flag is false by default and serves only local demos, so it should never be set in production. The routes are for the librarian only, and the offset can only grow and is stored in the settings document, so it survives a restart. To start a demo from the real time, run `docker compose down -v` first. The api and the worker log the warning `Time travel is enabled: business time can be moved forward by librarians` at their start.
 
 In PowerShell the stack starts with the following commands:
 
@@ -458,7 +459,7 @@ $ $env:FEATURE_TIME_TRAVEL="true"
 $ docker compose up -d --build --wait
 ```
 
-In a POSIX shell the first line is `export FEATURE_TIME_TRAVEL=true`. The demo drives the clock with curl as the librarian. The first command logs in and keeps the cookie, and the second one is the first jump, which the steps below explain:
+In a POSIX shell the first line is `export FEATURE_TIME_TRAVEL=true`. The demo drives the clock with curl as the librarian, and the curl commands need Git Bash, WSL or another POSIX shell, since in PowerShell 5.1 curl is an alias of Invoke-WebRequest and also curl.exe loses the double quotes of the JSON between single quotes, so the api answers 400 `MALFORMED_JSON`. The first command logs in and keeps the cookie, and the second one is the first jump, which the steps below explain:
 
 ```
 $ curl -s -c .tmp/librarian.cookies -H "Content-Type: application/json" -H "Origin: http://localhost:8080" -d '{"email":"librarian@library.local","password":"change-me"}' http://localhost:8080/api/v1/auth/login
@@ -469,7 +470,11 @@ The folder `.tmp` must exist, and the same jump can be sent again with another n
 
 1. Open http://localhost:8080, sign up as a member, top up €10.00 from the Wallet page and place a hold on a book. The email hold ready is in Mailpit (http://localhost:8025) and the balance is €7.00.
 2. Jump `{"advanceDays":2}` and wait up to 30 seconds. The hold is expired in My loans, the email hold expired is in Mailpit, and the balance stays €7.00, because the fee of an expired hold is not refunded.
-3. Place a new hold on the same book (the balance goes to €4.00) and confirm the pickup as the librarian, from the Desk page or with `POST /api/v1/borrowings/$BORROWING_ID/pickup`. The due date is 21 days after the pickup.
+3. Place a new hold on the same book (the balance goes to €4.00) and confirm the pickup as the librarian, from the Desk page in a private window of the browser (the platform keeps one session cookie `sid` per browser) or with the following command, where `$BORROWING_ID` is the `id` of the hold returned by `GET /api/v1/me/borrowings` of the member. The due date is 21 days after the pickup.
+
+   ```
+   $ curl -s -b .tmp/librarian.cookies -X POST -H "Content-Type: application/json" -H "Origin: http://localhost:8080" -d '{}' http://localhost:8080/api/v1/borrowings/$BORROWING_ID/pickup
+   ```
 4. Jump `{"advanceDays":19}` and wait up to 5 minutes. The email due soon is in Mailpit.
 5. Jump `{"advanceDays":9}`, which is 7 days after the due date, and wait up to 5 minutes. The email overdue is in Mailpit, My loans shows €1.40 of late fees (7 days at €0.20) and the balance is €2.60.
 6. Jump `{"advanceDays":93}`, which is 100 days after the due date, and wait up to 5 minutes. The late fees reach the retail price of €20.00, the loan is PURCHASED in the history and the wallet shows the balance of -€16.00, which the member has to top up.
