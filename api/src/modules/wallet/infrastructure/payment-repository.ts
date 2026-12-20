@@ -7,7 +7,7 @@ export interface PaymentRepository {
   findByPaymentId(session: ClientSession, paymentId: string): Promise<StoredPayment | null>;
   findPendingOfMember(memberId: Types.ObjectId, paymentId: string): Promise<StoredPayment | null>;
   creditActiveMember(session: ClientSession, memberId: Types.ObjectId, amountCents: number): Promise<number | null>;
-  closePending(session: ClientSession, paymentId: string, status: "SUCCEEDED" | "ORPHANED", at: Date): Promise<boolean>;
+  closePendingAsSucceeded(session: ClientSession, paymentId: string, at: Date): Promise<boolean>;
   markOrphaned(session: ClientSession, paymentId: string): Promise<void>;
 }
 
@@ -37,10 +37,10 @@ export function createPaymentRepository(connection: Connection): PaymentReposito
       return member?.balanceCents ?? null;
     },
 
-    async closePending(session, paymentId, status, at) {
+    async closePendingAsSucceeded(session, paymentId, at) {
       const result = await payments().updateOne(
         { paymentId, status: "PENDING" },
-        { $set: { status, succeededAt: status === "SUCCEEDED" ? at : null } },
+        { $set: { status: "SUCCEEDED", succeededAt: at } },
         { session },
       );
       return result.modifiedCount === 1;

@@ -42,6 +42,8 @@ describe("recordAccountClosure", () => {
 
     await expect(record(memberId, 500)).rejects.toThrow();
 
-    expect(await closureRows(memberId)).toHaveLength(1);
+    const rows = await closureRows(memberId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ cause: { kind: "USER", id: memberId }, createdAt: FIXTURE_NOW });
   });
 });

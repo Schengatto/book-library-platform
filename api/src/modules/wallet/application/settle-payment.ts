@@ -19,7 +19,7 @@ export async function settlePayment(
     return judgement.verdict;
   }
 
-  if (!(await payments.closePending(session, paymentId, "SUCCEEDED", now))) {
+  if (!(await payments.closePendingAsSucceeded(session, paymentId, now))) {
     return "REPEATED";
   }
   const { memberId } = judgement.payment;
