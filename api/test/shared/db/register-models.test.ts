@@ -100,4 +100,11 @@ describe("registerModels", () => {
     expect(byName.idempotencyKey_1).toMatchObject({ unique: true });
     expect(byName["memberId_1_createdAt_-1"]).toBeDefined();
   });
+
+  it("creates the payment indexes", async () => {
+    const indexes = await indexesOf("payments");
+    const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
+
+    expect(byName.paymentId_1).toMatchObject({ unique: true });
+  });
 });
