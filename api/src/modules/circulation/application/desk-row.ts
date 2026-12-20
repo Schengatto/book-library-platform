@@ -1,8 +1,9 @@
+import { lateDays } from "#src/shared/brussels-time";
 import type { StoredBorrowing } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { toBorrowingView, type BorrowingView } from "#src/modules/circulation/infrastructure/borrowing-view";
 import type { DeskRepository } from "#src/modules/circulation/infrastructure/desk-repository";
 
-export type DeskRow = BorrowingView & { memberEmail: string | null };
+export type DeskRow = BorrowingView & { memberEmail: string | null; lateDays: number };
 
 export async function toDeskRows(
   desk: Pick<DeskRepository, "findMemberEmails">,
@@ -17,5 +18,6 @@ export async function toDeskRows(
   return rows.map((row) => ({
     ...toBorrowingView(row, now),
     memberEmail: emails.get(row.memberId.toHexString()) ?? null,
+    lateDays: row.dueDate === null ? 0 : lateDays(row.dueDate, now),
   }));
 }

@@ -28,11 +28,13 @@ export interface BorrowingView {
   pickedUpAt: string | null;
   dueDate: string | null;
   closedAt: string | null;
+  lateDaysPosted: number;
   lateFeesCents: number;
 }
 
 export interface DeskBorrowing extends BorrowingView {
   memberEmail: string | null;
+  lateDays: number;
 }
 
 export interface BorrowingHistoryPage {

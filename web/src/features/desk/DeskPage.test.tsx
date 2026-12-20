@@ -7,7 +7,7 @@ import { errorResponse, LIBRARIAN, renderApp, sessionOf, stubApi, type StubbedHa
 import type { DeskResult } from "./desk-api";
 
 function deskRow(overrides: Partial<DeskBorrowing>): DeskBorrowing {
-  return { ...borrowing({}), memberEmail: "anna@example.com", ...overrides };
+  return { ...borrowing({}), memberEmail: "anna@example.com", lateDays: 0, ...overrides };
 }
 
 function stubDesk(desk: () => DeskResult, extra: Record<string, StubbedHandler> = {}) {
@@ -70,6 +70,23 @@ describe("Desk page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Confirm pickup of Clara Callan" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Clara Callan: This hold has expired");
+  });
+
+  it("shows the days late from the server next to the late fees of a loan", async () => {
+    stubDesk(() => ({
+      holds: [],
+      loans: [
+        deskRow({ id: "l1", title: "Decision in Normandy", status: "ON_LOAN", dueDate: "2026-01-02", lateDays: 15, lateFeesCents: 300 }),
+        deskRow({ id: "l2", title: "Clara Callan", status: "ON_LOAN", dueDate: "2026-01-20" }),
+      ],
+    }));
+    renderApp("/desk");
+
+    await searchByEmail("anna@example.com");
+
+    expect(await screen.findByText("15 days late")).toBeInTheDocument();
+    expect(screen.getByText("late fees €3.00")).toBeInTheDocument();
+    expect(screen.getAllByText(/days? late$/)).toHaveLength(1);
   });
 
   it("shows the final late fees after recording a return", async () => {
