@@ -78,6 +78,15 @@ describe("loadConfig", () => {
     expect(config.port).toBe(3000);
   });
 
+  it("reads the SMTP endpoint and leaves it optional", () => {
+    expect(loadConfig({ ...baseEnv, SMTP_HOST: "mailpit", SMTP_PORT: "1025" })).toMatchObject({
+      smtpHost: "mailpit",
+      smtpPort: 1025,
+    });
+    expect(loadConfig({ ...baseEnv }).smtpHost).toBeUndefined();
+    expect(() => loadConfig({ ...baseEnv, SMTP_PORT: "abc" })).toThrow("SMTP_PORT");
+  });
+
   it("parses FEATURE_TIME_TRAVEL as a strict boolean", () => {
     expect(loadConfig({ ...baseEnv, FEATURE_TIME_TRAVEL: "true" }).featureTimeTravel).toBe(true);
     expect(loadConfig({ ...baseEnv, FEATURE_TIME_TRAVEL: "false" }).featureTimeTravel).toBe(false);

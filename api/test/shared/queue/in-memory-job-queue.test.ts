@@ -24,7 +24,7 @@ describe("InMemoryJobQueue", () => {
 
     expect(await queue.drain()).toBe(1);
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler).toHaveBeenCalledWith({ n: 1 });
+    expect(handler).toHaveBeenCalledWith({ n: 1 }, expect.anything());
   });
 
   it("ignores a re-enqueue of a jobId that already completed", async () => {
@@ -93,7 +93,20 @@ describe("InMemoryJobQueue", () => {
     await queue.tick("hold-expiry");
 
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler).toHaveBeenCalledWith(undefined);
+    expect(handler).toHaveBeenCalledWith(undefined, expect.anything());
+  });
+
+  it("gives the handler the attempt context of the queue", async () => {
+    const handler = jest.fn().mockResolvedValue(undefined);
+    queue.handle("emails", "send", handler);
+    queue.handle("scheduled", "beat", handler);
+    await queue.enqueue("emails", "send", {});
+    await queue.enqueue("scheduled", "beat", {});
+
+    await queue.drain();
+
+    expect(handler).toHaveBeenNthCalledWith(1, {}, { attemptsMade: 0, attempts: 8 });
+    expect(handler).toHaveBeenNthCalledWith(2, {}, { attemptsMade: 0, attempts: 5 });
   });
 
   it("rejects a tick of an unknown scheduler", async () => {

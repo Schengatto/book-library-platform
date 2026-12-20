@@ -15,6 +15,9 @@ async function main(): Promise<void> {
   if (config.redisUrl === undefined) {
     throw new Error("Invalid configuration: REDIS_URL is required by the worker");
   }
+  if (config.smtpHost === undefined || config.smtpPort === undefined) {
+    throw new Error("Invalid configuration: SMTP_HOST and SMTP_PORT are required by the worker");
+  }
   const connection = await connectMongo(config.mongoUrl);
   registerModels(connection);
   const queue = new BullMqJobQueue(config.redisUrl, logger);

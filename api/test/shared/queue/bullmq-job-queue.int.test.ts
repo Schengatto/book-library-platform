@@ -1,7 +1,10 @@
+import { setTimeout } from "node:timers/promises";
 import { Queue } from "bullmq";
 import IORedis from "ioredis";
 import { createLogger } from "#src/shared/logging/logger";
 import { BullMqJobQueue } from "#src/shared/queue/bullmq-job-queue";
+import { startTcpProxy } from "../../support/tcp-proxy";
+import type { JobContext } from "#src/shared/queue/job-queue";
 
 const redisUrl = process.env.REDIS_URL;
 const testPrefix = `test-${String(process.pid)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -22,6 +25,9 @@ function waitForPayload(): { handler: (payload: unknown) => Promise<void>; recei
   };
   return { handler, received };
 }
+
+const FAIL_AT_ONCE_MS = 2000;
+const CONNECTION_LOSS_DETECTION_MS = 200;
 
 describeWithRedis("BullMqJobQueue against a real Redis", () => {
   let inspectionConnection: IORedis;
@@ -63,7 +69,7 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
 
     expect(job?.opts).toMatchObject({
       attempts: 8,
-      backoff: { type: "exponential", delay: 30000 },
+      backoff: { type: "exponential", delay: 660000 },
       removeOnComplete: { age: 86400 },
       removeOnFail: { age: 604800 },
     });
@@ -92,6 +98,38 @@ describeWithRedis("BullMqJobQueue against a real Redis", () => {
 
     expect(keys.some((key) => key.startsWith(`${testPrefix}:emails:`))).toBe(true);
     expect(keys.some((key) => key.startsWith(`${testPrefix}:scheduled:`))).toBe(true);
+  });
+
+  it("gives the handler the attempt context and stores the email retry policy", async () => {
+    const { promise: received, resolve } = Promise.withResolvers<JobContext | undefined>();
+    jobQueue.handle("emails", "with-context", (_payload, context) => {
+      resolve(context);
+      return Promise.resolve();
+    });
+
+    await jobQueue.enqueue("emails", "with-context", {}, { jobId: "with-context-1" });
+
+    await expect(received).resolves.toEqual({ attemptsMade: 0, attempts: 8 });
+    const job = await inspectedEmails.getJob("with-context-1");
+    expect(job?.opts.attempts).toBe(8);
+    expect(job?.opts.backoff).toEqual({ type: "exponential", delay: 660000 });
+  });
+
+  it("fails at once when Redis becomes unreachable", async () => {
+    const { hostname, port } = new URL(requireRedisUrl());
+    const proxy = await startTcpProxy({ host: hostname, port: Number(port) });
+    const proxiedQueue = new BullMqJobQueue(`redis://127.0.0.1:${String(proxy.port)}`, createLogger("silent"), {
+      prefix: testPrefix,
+    });
+    await proxiedQueue.enqueue("emails", "ping", {}, { jobId: "online-1" });
+    await proxy.sever();
+    await setTimeout(CONNECTION_LOSS_DETECTION_MS);
+    const startedAt = performance.now();
+
+    await expect(proxiedQueue.enqueue("emails", "ping", {}, { jobId: "offline-1" })).rejects.toThrow();
+
+    expect(performance.now() - startedAt).toBeLessThan(FAIL_AT_ONCE_MS);
+    await proxiedQueue.close();
   });
 
   it("rejects a jobId containing a colon", async () => {

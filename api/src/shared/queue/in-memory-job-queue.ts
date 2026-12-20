@@ -1,4 +1,11 @@
-import { assertValidJobId, type EnqueueOptions, type JobHandler, type JobQueue, type QueueName } from "./job-queue";
+import {
+  assertValidJobId,
+  jobAttemptsByQueue,
+  type EnqueueOptions,
+  type JobHandler,
+  type JobQueue,
+  type QueueName,
+} from "./job-queue";
 
 interface PendingJob {
   queue: QueueName;
@@ -82,6 +89,6 @@ export class InMemoryJobQueue implements JobQueue {
     if (handler === undefined) {
       throw new Error(`No handler registered for job "${job.jobName}" on queue "${job.queue}"`);
     }
-    await handler(job.payload);
+    await handler(job.payload, { attemptsMade: 0, attempts: jobAttemptsByQueue[job.queue] });
   }
 }
