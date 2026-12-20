@@ -1,4 +1,4 @@
-import { LATE_FEE_CENTS_PER_DAY } from "#src/modules/wallet/domain/fees";
+import { maxLateDays } from "#src/modules/wallet/domain/late-fees";
 import { addDays, brusselsDay } from "#src/shared/brussels-time";
 
 const HOLD_DURATION_MILLISECONDS = 48 * 3_600_000;
@@ -13,5 +13,5 @@ export function dueDate(pickedUpAt: Date): string {
 }
 
 export function purchaseDay(loanDueDate: string, retailPriceCents: number): string {
-  return addDays(loanDueDate, Math.ceil(retailPriceCents / LATE_FEE_CENTS_PER_DAY));
+  return addDays(loanDueDate, maxLateDays(retailPriceCents));
 }

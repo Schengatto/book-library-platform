@@ -14,6 +14,10 @@ export function transitionNotFound(action: TransitionAction): AppError {
   return new AppError("NOT_FOUND", 404, NOT_FOUND_MESSAGE[action]);
 }
 
+export function loanPurchasedError(): AppError {
+  return new AppError("LOAN_PURCHASED", 409, "This book was purchased through late fees and belongs to the member");
+}
+
 export function explainMissedTransition(
   action: TransitionAction,
   borrowing: StoredBorrowing | null,
@@ -27,7 +31,7 @@ export function explainMissedTransition(
     return new AppError("HOLD_EXPIRED", 409, "This hold has expired");
   }
   if (action === "RETURN" && status === "PURCHASED") {
-    return new AppError("LOAN_PURCHASED", 409, "This book was purchased through late fees and belongs to the member");
+    return loanPurchasedError();
   }
   return transitionNotFound(action);
 }

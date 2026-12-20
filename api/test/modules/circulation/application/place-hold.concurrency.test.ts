@@ -3,6 +3,7 @@ import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/re
 import { createPlaceHold, type PlaceHold } from "#src/modules/circulation/application/place-hold";
 import { USER_MODEL, type UserRecord } from "#src/modules/auth/user-model";
 import { FakeClock } from "#src/shared/clock/fake-clock";
+import { createLogger } from "#src/shared/logging/logger";
 import { FIXTURE_NOW, createMemberFixture, createReferenceFixture } from "../../../support/circulation-fixtures";
 import { expectLedgerConsistent } from "../../../support/ledger-check";
 import { startReplicaSetDatabase, type TestDatabase } from "../../../support/replica-set-database";
@@ -15,7 +16,7 @@ describe("placeHold under concurrency", () => {
   beforeAll(async () => {
     database = await startReplicaSetDatabase();
     connection = database.connection;
-    placeHold = createPlaceHold({ connection, businessClock: new FakeClock(FIXTURE_NOW) });
+    placeHold = createPlaceHold({ connection, businessClock: new FakeClock(FIXTURE_NOW), logger: createLogger("silent") });
   }, 120_000);
 
   afterAll(async () => {

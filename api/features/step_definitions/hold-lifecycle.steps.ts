@@ -7,6 +7,7 @@ import { createCancelHold } from "#src/modules/circulation/application/cancel-ho
 import { createPlaceHold } from "#src/modules/circulation/application/place-hold";
 import { BORROWING_MODEL, type BorrowingRecord } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { AppError } from "#src/shared/errors/app-error";
+import { createLogger } from "#src/shared/logging/logger";
 import { fundMember } from "../../test/support/fund-member";
 import { eurosToCents } from "../support/euros";
 import type { LibraryWorld } from "../support/world";
@@ -36,7 +37,10 @@ Given("{string} placed a hold on {string}", async function (this: LibraryWorld, 
     .model(REFERENCE_MODEL)
     .create({ isbn, ...REFERENCE_DETAILS, copies: 1, committed: 0, ...deriveSearchFields({ isbn, ...REFERENCE_DETAILS }) });
   this.referenceId = reference.id as string;
-  await createPlaceHold({ connection: this.connection, businessClock: this.clock })(memberIdOf(this, name), this.referenceId);
+  await createPlaceHold({ connection: this.connection, businessClock: this.clock, logger: createLogger("silent") })(
+    memberIdOf(this, name),
+    this.referenceId,
+  );
 });
 
 When("{string} cancels the hold", async function (this: LibraryWorld, name: string) {

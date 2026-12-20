@@ -11,12 +11,16 @@ import {
   type WalletTransactionRecord,
 } from "#src/modules/wallet/infrastructure/wallet-transaction-model";
 import { AppError } from "#src/shared/errors/app-error";
+import { createLogger } from "#src/shared/logging/logger";
 import type { LibraryWorld } from "../support/world";
 
 async function placeHoldOf(world: LibraryWorld, referenceId: string): Promise<void> {
   world.lastError = null;
   try {
-    await createPlaceHold({ connection: world.connection, businessClock: world.clock })(world.memberId, referenceId);
+    await createPlaceHold({ connection: world.connection, businessClock: world.clock, logger: createLogger("silent") })(
+      world.memberId,
+      referenceId,
+    );
   } catch (error) {
     world.lastError = error;
   }

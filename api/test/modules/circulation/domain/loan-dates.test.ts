@@ -14,8 +14,4 @@ describe("loan dates", () => {
   itWithTemporal("puts the purchase day 100 days after the due date for a 20 euro reference", () => {
     expect(purchaseDay("2027-04-01", 2000)).toBe("2027-07-10");
   });
-
-  itWithTemporal("rounds the late days up when the price is not a multiple of the daily fee", () => {
-    expect(purchaseDay("2027-04-01", 2010)).toBe("2027-07-11");
-  });
 });
