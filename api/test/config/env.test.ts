@@ -26,11 +26,17 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ MONGO_URL: mongoUrl })).toThrow("Invalid configuration: PAYMENT_WEBHOOK_SECRET");
   });
 
-  it("refuses the placeholder PAYMENT_WEBHOOK_SECRET in production only", () => {
-    const placeholderEnv = { ...baseEnv, PAYMENT_WEBHOOK_SECRET: "change-me", APP_BASE_URL: "https://library.example" };
+  it("refuses a PAYMENT_WEBHOOK_SECRET shorter than 16 characters", () => {
+    expect(() => loadConfig({ ...baseEnv, PAYMENT_WEBHOOK_SECRET: "a".repeat(15) })).toThrow(
+      "Invalid configuration: PAYMENT_WEBHOOK_SECRET",
+    );
+    expect(loadConfig({ ...baseEnv, PAYMENT_WEBHOOK_SECRET: "a".repeat(16) }).paymentWebhookSecret).toBe("a".repeat(16));
+  });
 
-    expect(() => loadConfig({ ...placeholderEnv, NODE_ENV: "production" })).toThrow("Invalid configuration: PAYMENT_WEBHOOK_SECRET");
-    expect(loadConfig({ ...placeholderEnv, NODE_ENV: "development" }).paymentWebhookSecret).toBe("change-me");
+  it("refuses the placeholder PAYMENT_WEBHOOK_SECRET in production", () => {
+    const productionEnv = { ...baseEnv, PAYMENT_WEBHOOK_SECRET: "change-me", APP_BASE_URL: "https://library.example" };
+
+    expect(() => loadConfig({ ...productionEnv, NODE_ENV: "production" })).toThrow("Invalid configuration: PAYMENT_WEBHOOK_SECRET");
   });
 
   it("reads port, log level, environment and redis url", () => {

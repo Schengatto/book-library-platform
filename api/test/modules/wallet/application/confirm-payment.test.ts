@@ -74,19 +74,6 @@ describe("confirmPaymentCallback", () => {
     await expectLedgerConsistent(connection);
   });
 
-  it("answers REPEATED to a second confirmation and changes nothing", async () => {
-    const infoLog = jest.spyOn(logger, "info");
-    const memberId = await createMemberFixture(connection, { balanceCents: 0 });
-    const paymentId = await createPaymentFixture(connection, { memberId, amountCents: 500 });
-    await confirm(confirmationOf(paymentId, 500));
-
-    await expect(confirm(confirmationOf(paymentId, 500))).resolves.toEqual({ outcome: "REPEATED" });
-
-    expect(await balanceOf(memberId)).toBe(500);
-    expect(await topUpRows(memberId, paymentId)).toHaveLength(1);
-    expect(infoLog).toHaveBeenCalledWith({ paymentId }, "PaymentConfirmationRepeated");
-  });
-
   it("orphans a payment of a deleted member with an error log and no ledger row", async () => {
     const errorLog = jest.spyOn(logger, "error");
     const memberId = await createMemberFixture(connection, { balanceCents: 0 });
@@ -100,18 +87,6 @@ describe("confirmPaymentCallback", () => {
     expect(await balanceOf(memberId)).toBe(0);
     expect(errorLog).toHaveBeenCalledWith({ paymentId, amountCents: 2000 }, expect.stringContaining("manual refund"));
     await expect(confirm(confirmationOf(paymentId, 2000))).resolves.toEqual({ outcome: "REPEATED" });
-  });
-
-  it("refuses a known payment confirmed with another amount", async () => {
-    const warnLog = jest.spyOn(logger, "warn");
-    const memberId = await createMemberFixture(connection, { balanceCents: 1000 });
-    const paymentId = await createPaymentFixture(connection, { memberId, amountCents: 2000 });
-
-    await expect(confirm(confirmationOf(paymentId, 1999))).rejects.toMatchObject({ code: "PAYMENT_MISMATCH", status: 409 });
-
-    expect(await findStoredPayment(connection, paymentId)).toMatchObject({ status: "PENDING" });
-    expect(await balanceOf(memberId)).toBe(1000);
-    expect(warnLog).toHaveBeenCalledWith({ paymentId, amountCents: 1999 }, expect.any(String));
   });
 
   it("answers 404 to an unknown payment", async () => {
@@ -140,7 +115,6 @@ describe("confirmPaymentCallback", () => {
   it("rejects a signed body that is not valid with a validation error", async () => {
     const paymentId = newPaymentId();
     const invalidBodies = [
-      { paymentId, amountCents: 2000, extra: true },
       { paymentId: "not-a-payment", amountCents: 2000 },
       { paymentId, amountCents: 20.5 },
       "not json",

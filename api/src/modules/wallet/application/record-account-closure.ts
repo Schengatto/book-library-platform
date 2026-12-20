@@ -1,10 +1,10 @@
 import type { ClientSession, Types } from "mongoose";
 import { closureKey } from "#src/modules/wallet/domain/idempotency-keys";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
-import type { LateFeeDependencies } from "./late-fee-dependencies";
+import type { WalletDependencies } from "./wallet-dependencies";
 
 export async function recordAccountClosure(
-  { connection, logger }: LateFeeDependencies,
+  { connection, logger }: WalletDependencies,
   session: ClientSession,
   memberId: Types.ObjectId,
   forfeitedCents: number,

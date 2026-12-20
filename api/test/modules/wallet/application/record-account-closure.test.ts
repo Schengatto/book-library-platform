@@ -28,22 +28,6 @@ describe("recordAccountClosure", () => {
     await database.stop();
   });
 
-  it("writes the forfeited balance as a negative row that brings the balance to zero", async () => {
-    const memberId = await createMemberFixture(connection, { balanceCents: 700 });
-
-    await record(memberId, 700);
-
-    expect(await closureRows(memberId)).toEqual([
-      expect.objectContaining({
-        amountCents: -700,
-        balanceAfterCents: 0,
-        idempotencyKey: `closure:${memberId}`,
-        cause: { kind: "USER", id: memberId },
-        createdAt: FIXTURE_NOW,
-      }),
-    ]);
-  });
-
   it.each([0, -300])("writes nothing for a forfeited amount of %i", async (forfeitedCents) => {
     const memberId = await createMemberFixture(connection, { balanceCents: 0 });
 

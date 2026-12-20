@@ -2,22 +2,10 @@ import type { ClientSession, Connection } from "mongoose";
 import { topUpKey } from "#src/modules/wallet/domain/idempotency-keys";
 import { judgeConfirmation, type PaymentOutcome } from "#src/modules/wallet/domain/payment-outcome";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
-import { createPaymentRepository, type PaymentRepository } from "#src/modules/wallet/infrastructure/payment-repository";
+import { createPaymentRepository } from "#src/modules/wallet/infrastructure/payment-repository";
 import type { ConfirmationBody } from "./confirmation-body";
 
 export type Settlement = PaymentOutcome | "UNKNOWN" | "MISMATCH";
-
-async function closePendingOrFail(
-  payments: PaymentRepository,
-  session: ClientSession,
-  paymentId: string,
-  status: "SUCCEEDED" | "ORPHANED",
-  now: Date,
-): Promise<void> {
-  if (!(await payments.closePending(session, paymentId, status, now))) {
-    throw new Error("Payment is not pending anymore while closing it");
-  }
-}
 
 export async function settlePayment(
   connection: Connection,
@@ -31,14 +19,17 @@ export async function settlePayment(
     return judgement.verdict;
   }
 
-  const balanceAfterCents = await payments.creditActiveMember(session, judgement.payment.memberId, amountCents);
+  if (!(await payments.closePending(session, paymentId, "SUCCEEDED", now))) {
+    return "REPEATED";
+  }
+  const { memberId } = judgement.payment;
+  const balanceAfterCents = await payments.creditActiveMember(session, memberId, amountCents);
   if (balanceAfterCents === null) {
-    await closePendingOrFail(payments, session, paymentId, "ORPHANED", now);
+    await payments.markOrphaned(session, paymentId);
     return "ORPHANED";
   }
-  await closePendingOrFail(payments, session, paymentId, "SUCCEEDED", now);
   await createLedgerRepository(connection).insertTransaction(session, {
-    memberId: judgement.payment.memberId,
+    memberId,
     type: "TOP_UP",
     amountCents,
     balanceAfterCents,

@@ -106,4 +106,11 @@ describe("payment callback", () => {
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
   });
+
+  it("answers 413 PAYLOAD_TOO_LARGE for a body above 10 kB", async () => {
+    const response = await postCallback("x".repeat(11 * 1024), { "X-Timestamp": "1", "X-Signature": "a" });
+
+    expect(response.status).toBe(413);
+    expect(response.body.error.code).toBe("PAYLOAD_TOO_LARGE");
+  });
 });

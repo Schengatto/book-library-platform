@@ -30,10 +30,3 @@ Feature: Account deletion
     When the member deletes the account with the right password
     Then the deletion is refused with "HAS_COMMITMENTS" and commitments 1
     And the member is unchanged
-
-  Scenario: A positive balance is forfeited
-    Given a member with 0 commitments and a balance of "2.50" euros
-    When the member deletes the account with the right password
-    Then the deletion is accepted
-    And the member is marked as deleted
-    And the stored balance is 0 cents

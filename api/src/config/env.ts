@@ -4,6 +4,8 @@ export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "s
 
 const DEFAULT_APP_BASE_URL = "http://localhost:8080";
 
+const MIN_PAYMENT_WEBHOOK_SECRET_LENGTH = 16;
+
 const envObject = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -13,7 +15,7 @@ const envObject = z.object({
   FEATURE_TIME_TRAVEL: z.enum(["true", "false"]).default("false"),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
   APP_BASE_URL: z.url().optional(),
-  PAYMENT_WEBHOOK_SECRET: z.string().min(1),
+  PAYMENT_WEBHOOK_SECRET: z.string().min(MIN_PAYMENT_WEBHOOK_SECRET_LENGTH),
 });
 
 const PLACEHOLDER_PAYMENT_WEBHOOK_SECRET = "change-me";
