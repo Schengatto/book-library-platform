@@ -8,6 +8,8 @@ import { FIXTURE_NOW } from "../../../support/circulation-fixtures";
 import { createLoanFixture, findStoredBorrowing } from "../../../support/loan-fixtures";
 import { startReplicaSetDatabase, type TestDatabase } from "../../../support/replica-set-database";
 
+const itWithTemporal = typeof Temporal === "undefined" ? it.skip : it;
+
 describe("purchaseLoan", () => {
   let database: TestDatabase;
   let connection: Connection;
@@ -29,7 +31,7 @@ describe("purchaseLoan", () => {
     await database.stop();
   });
 
-  it("closes the loan, takes the copy out of the stock and releases the commitment", async () => {
+  itWithTemporal("closes the loan, takes the copy out of the stock and releases the commitment", async () => {
     const infoLog = jest.spyOn(logger, "info");
     const { memberId, referenceId, borrowingId } = await createLoanFixture(connection, clock, { copies: 4 });
 
@@ -48,7 +50,7 @@ describe("purchaseLoan", () => {
     expect(infoLog).toHaveBeenCalledWith({ borrowingId }, "LoanPurchased");
   });
 
-  it("refuses a loan that is not on loan anymore", async () => {
+  itWithTemporal("refuses a loan that is not on loan anymore", async () => {
     const { borrowingId } = await createLoanFixture(connection, clock);
     await purchase(borrowingId);
 

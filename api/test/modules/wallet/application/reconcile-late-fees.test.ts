@@ -125,7 +125,7 @@ describe("reconcileLateFees", () => {
     await expectLedgerConsistent(connection);
   });
 
-  it("posts nothing before the due date", async () => {
+  itWithTemporal("posts nothing before the due date", async () => {
     const { memberId, borrowingId } = await createLoanFixture(connection, clock);
     clock.set(new Date("2027-03-22T21:00:00Z"));
 
@@ -135,7 +135,7 @@ describe("reconcileLateFees", () => {
     expect(await lateFeeRows(memberId)).toHaveLength(0);
   });
 
-  it("ignores a loan that is not on loan", async () => {
+  itWithTemporal("ignores a loan that is not on loan", async () => {
     const { memberId, borrowingId } = await createLoanFixture(connection, clock);
     clock.set(new Date("2027-03-25T12:00:00Z"));
     await connection.transaction(async (session) => {

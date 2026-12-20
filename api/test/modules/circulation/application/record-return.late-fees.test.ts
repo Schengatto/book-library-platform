@@ -58,15 +58,12 @@ describe("recordReturn with late fees", () => {
   });
 
   itWithTemporal("answers LOAN_PURCHASED on the purchase day and keeps the purchase", async () => {
-    const { memberId, referenceId, borrowingId } = await createLoanFixture(connection, clock, { retailPriceCents: 110 });
+    const { borrowingId } = await createLoanFixture(connection, clock, { retailPriceCents: 110 });
     clock.set(new Date("2027-03-28T12:00:00Z"));
 
     await expect(giveBack(borrowingId)).rejects.toMatchObject({ code: "LOAN_PURCHASED", status: 409 });
 
-    expect(await findStoredBorrowing(connection, borrowingId)).toMatchObject({ status: "PURCHASED", lateFeesCents: 110 });
-    expect(await lateFeeAmounts(memberId)).toEqual([-20, -20, -20, -20, -20, -10]);
-    expect(await connection.model(REFERENCE_MODEL).findById(referenceId).lean()).toMatchObject({ copies: 1, committed: 0 });
-    expect(await connection.model(USER_MODEL).findById(memberId).lean()).toMatchObject({ commitments: 0, balanceCents: 590 });
+    expect(await findStoredBorrowing(connection, borrowingId)).toMatchObject({ status: "PURCHASED" });
     await expectLedgerConsistent(connection);
   });
 

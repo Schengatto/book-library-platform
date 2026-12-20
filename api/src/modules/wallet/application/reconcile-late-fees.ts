@@ -56,20 +56,16 @@ export async function reconcileLateFees(
   }
   const balanceCents = await lateFees.debitMember(session, loan.memberId, totalCents);
 
-  let balanceBeforeRowCents = balanceCents + totalCents;
   const borrowingId = loan._id.toHexString();
-  const rows = entries.map(({ day, amountCents }) => {
-    balanceBeforeRowCents -= amountCents;
-    return {
-      memberId: loan.memberId,
-      type: "LATE_FEE" as const,
-      amountCents: -amountCents,
-      balanceAfterCents: balanceBeforeRowCents,
-      idempotencyKey: lateFeeKey(borrowingId, day),
-      cause: { kind: "BORROWING" as const, id: borrowingId, day },
-      createdAt: now,
-    };
-  });
+  const rows = entries.map(({ day, amountCents }, index) => ({
+    memberId: loan.memberId,
+    type: "LATE_FEE" as const,
+    amountCents: -amountCents,
+    balanceAfterCents: balanceCents + sumCents(entries.slice(index + 1).map((later) => later.amountCents)),
+    idempotencyKey: lateFeeKey(borrowingId, day),
+    cause: { kind: "BORROWING" as const, id: borrowingId, day },
+    createdAt: now,
+  }));
   await createLedgerRepository(dependencies.connection).insertTransactions(session, rows);
 
   const lateFeesCents = loan.lateFeesCents + totalCents;
