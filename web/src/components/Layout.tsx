@@ -1,9 +1,24 @@
 import { Link, Outlet } from "react-router";
-import { useMe } from "#src/api/auth";
+import { useMe, type CurrentUser } from "#src/api/auth";
+import { formatEuros } from "#src/components/format-euros";
 import { secondaryButton, textButton } from "#src/components/ui-classes";
 import { useLogOut } from "./session-hooks";
 
-function Navigation({ isLibrarian }: { isLibrarian: boolean }) {
+function MemberLinks({ balanceCents }: { balanceCents: number }) {
+  return (
+    <>
+      <Link to="/me/loans" className={textButton}>
+        My loans
+      </Link>
+      <span className="font-semibold text-gray-700">Balance {formatEuros(balanceCents)}</span>
+      <Link to="/account" className={textButton}>
+        Account
+      </Link>
+    </>
+  );
+}
+
+function Navigation({ user }: { user: CurrentUser }) {
   const logOut = useLogOut();
 
   return (
@@ -11,14 +26,12 @@ function Navigation({ isLibrarian }: { isLibrarian: boolean }) {
       <Link to="/" className={textButton}>
         Catalogue
       </Link>
-      {isLibrarian ? (
+      {user.role === "LIBRARIAN" ? (
         <Link to="/manage/references" className={textButton}>
           Manage references
         </Link>
       ) : (
-        <Link to="/account" className={textButton}>
-          Account
-        </Link>
+        <MemberLinks balanceCents={user.balanceCents} />
       )}
       <button type="button" className={secondaryButton} onClick={logOut}>
         Log out
@@ -33,7 +46,7 @@ export function Layout() {
     <div className="min-h-screen bg-white text-gray-900">
       <header className="flex items-center justify-between border-b border-brand-100 bg-white px-6 py-3">
         <span className="text-xl font-extrabold tracking-tight text-ink">Book Library</span>
-        {me.data && <Navigation isLibrarian={me.data.role === "LIBRARIAN"} />}
+        {me.data && <Navigation user={me.data} />}
       </header>
       <main className="mx-auto max-w-6xl px-6 py-8">
         <Outlet />

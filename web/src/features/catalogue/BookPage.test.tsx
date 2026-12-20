@@ -14,6 +14,7 @@ const GOBLET: ReferenceDetail = {
   copies: 4,
   committed: 4,
   freeCopies: 0,
+  myBorrowing: null,
 };
 
 function stubCatalogue(user: typeof MEMBER) {

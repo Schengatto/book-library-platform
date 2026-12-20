@@ -14,6 +14,7 @@ const CLARA: ReferenceDetail = {
   copies: 4,
   committed: 3,
   freeCopies: 1,
+  myBorrowing: null,
 };
 
 function stubLibrarian(handlers: Record<string, StubbedHandler> = {}) {

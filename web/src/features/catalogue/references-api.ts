@@ -1,4 +1,5 @@
 import { apiRequest } from "#src/api/http-client";
+import type { BorrowingStatus } from "#src/features/circulation/circulation-api";
 import { normaliseFilters, writeFilters, type SearchFilters } from "./search-filters";
 
 export interface SearchItem {
@@ -16,10 +17,18 @@ export interface SearchPage {
   nextCursor: string | null;
 }
 
+export interface MyBorrowing {
+  id: string;
+  status: BorrowingStatus;
+  holdExpiresAt: string;
+  dueDate: string | null;
+}
+
 export interface ReferenceDetail extends SearchItem {
   publisher: string | null;
   retailPriceCents: number;
   committed: number;
+  myBorrowing: MyBorrowing | null;
 }
 
 export const referencesKeys = {
