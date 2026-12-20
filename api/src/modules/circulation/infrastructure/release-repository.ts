@@ -16,6 +16,7 @@ export interface ExpiryPosition {
 }
 
 export interface ReleaseRepository {
+  findBorrowing(session: ClientSession, borrowingId: Types.ObjectId): Promise<StoredBorrowing | null>;
   findMemberBorrowing(
     session: ClientSession,
     borrowingId: Types.ObjectId,
@@ -39,6 +40,10 @@ export function createReleaseRepository(connection: Connection): ReleaseReposito
   const borrowings = () => connection.model<BorrowingRecord>(BORROWING_MODEL);
 
   return {
+    findBorrowing(session, borrowingId) {
+      return borrowings().findById(borrowingId).session(session).lean().exec();
+    },
+
     findMemberBorrowing(session, borrowingId, memberId) {
       return borrowings().findOne({ _id: borrowingId, memberId }).session(session).lean().exec();
     },
