@@ -23,9 +23,11 @@ import { createMemberBorrowingRoutes } from "#src/modules/circulation/http/membe
 import { createConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
 import { createCreateTopUp } from "#src/modules/wallet/application/create-top-up";
 import { createPayWithMockProvider } from "#src/modules/wallet/application/mock-provider";
+import { createWalletQuery } from "#src/modules/wallet/application/wallet-query";
 import { createMockProviderRoutes } from "#src/modules/wallet/http/mock-provider-routes";
 import { createPaymentCallbackRoutes } from "#src/modules/wallet/http/payment-callback-routes";
 import { createTopUpRoutes } from "#src/modules/wallet/http/top-up-routes";
+import { createWalletRoutes } from "#src/modules/wallet/http/wallet-routes";
 import { createPrefixCatalogueSearch } from "#src/modules/catalogue/search/prefix-catalogue-search";
 import type { BusinessClock, RealClock } from "#src/shared/clock/business-clock";
 import { authenticate } from "#src/shared/http/authenticate";
@@ -117,6 +119,7 @@ export function createApp(dependencies: AppDependencies): Express {
     }),
   );
   app.use("/api/v1/me/wallet", createTopUpRoutes(createCreateTopUp({ connection, businessClock })));
+  app.use("/api/v1/me/wallet", createWalletRoutes(createWalletQuery({ connection })));
   app.use(
     "/api/v1/mock-provider",
     createMockProviderRoutes(

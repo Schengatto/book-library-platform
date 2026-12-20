@@ -16,6 +16,7 @@ export interface BorrowingView {
   pickedUpAt: string | null;
   dueDate: string | null;
   closedAt: string | null;
+  lateDaysPosted: number;
   lateFeesCents: number;
 }
 
@@ -37,6 +38,7 @@ export function toBorrowingView(borrowing: StoredBorrowing, now: Date): Borrowin
     pickedUpAt: toIso(borrowing.pickedUpAt),
     dueDate: borrowing.dueDate,
     closedAt: toIso(borrowing.closedAt),
+    lateDaysPosted: borrowing.lateDaysPosted,
     lateFeesCents: borrowing.lateFeesCents,
   };
 }
