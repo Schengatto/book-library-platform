@@ -44,6 +44,10 @@ describe("wallet jobs", () => {
     await connection.model(BORROWING_MODEL).deleteMany({});
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   afterAll(async () => {
     await database.stop();
   });
@@ -77,7 +81,6 @@ describe("wallet jobs", () => {
       { job: "reconcile-late-fees", today: "2027-03-24", loans: 0, postedDays: 0, purchasedLoans: 0, failures: 0 },
       "late fee job finished",
     );
-    info.mockRestore();
     expect(await lateFeeRows(memberId)).toHaveLength(2);
     expect(await findStoredBorrowing(connection, borrowingId)).toMatchObject({ lateDaysPosted: 2, lateFeesCents: 40 });
     expect(await findMember(memberId)).toMatchObject({ balanceCents: 660 });
@@ -94,7 +97,6 @@ describe("wallet jobs", () => {
 
     expect(await findStoredBorrowing(connection, borrowingId)).toMatchObject({ status: "PURCHASED" });
     expect(info).toHaveBeenCalledWith(expect.objectContaining({ job: "purchase-loans", purchasedLoans: 1 }), expect.any(String));
-    info.mockRestore();
   });
 
   itWithTemporal("keeps posting the other loans and rejects with AggregateError when one loan fails", async () => {
@@ -102,13 +104,12 @@ describe("wallet jobs", () => {
     const postedLoan = await createLoanFixture(connection, clock);
     clock.set(new Date("2027-03-24T12:00:00Z"));
     const failure = new Error("transaction aborted");
-    const transaction = jest.spyOn(connection, "transaction").mockRejectedValueOnce(failure);
+    jest.spyOn(connection, "transaction").mockRejectedValueOnce(failure);
 
     const run = createLateFeeJobs({ connection, businessClock: clock, logger }).reconcileOverdueLoans();
 
     await expect(run).rejects.toBeInstanceOf(AggregateError);
     await expect(run).rejects.toMatchObject({ errors: [failure] });
-    transaction.mockRestore();
     expect(await findStoredBorrowing(connection, failedLoan.borrowingId)).toMatchObject({ lateDaysPosted: 0 });
     expect(await findStoredBorrowing(connection, postedLoan.borrowingId)).toMatchObject({ lateDaysPosted: 2 });
     expect(await lateFeeRows(postedLoan.memberId)).toHaveLength(2);

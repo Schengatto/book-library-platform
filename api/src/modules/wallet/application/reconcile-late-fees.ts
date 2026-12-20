@@ -4,6 +4,7 @@ import { lateFeeKey } from "#src/modules/wallet/domain/idempotency-keys";
 import { lateFeeEntries, maxLateDays } from "#src/modules/wallet/domain/late-fees";
 import { createLateFeeRepository } from "#src/modules/wallet/infrastructure/late-fee-repository";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
+import type { WalletTransactionRecord } from "#src/modules/wallet/infrastructure/wallet-transaction-model";
 import { lateDays } from "#src/shared/brussels-time";
 import { sumCents } from "#src/shared/domain/money";
 import type { LateFeeDependencies } from "./late-fee-dependencies";
@@ -57,15 +58,22 @@ export async function reconcileLateFees(
   const balanceCents = await lateFees.debitMember(session, loan.memberId, totalCents);
 
   const borrowingId = loan._id.toHexString();
-  const rows = entries.map(({ day, amountCents }, index) => ({
-    memberId: loan.memberId,
-    type: "LATE_FEE" as const,
-    amountCents: -amountCents,
-    balanceAfterCents: balanceCents + sumCents(entries.slice(index + 1).map((later) => later.amountCents)),
-    idempotencyKey: lateFeeKey(borrowingId, day),
-    cause: { kind: "BORROWING" as const, id: borrowingId, day },
-    createdAt: now,
-  }));
+  const { rowsNewestFirst } = entries.reduceRight(
+    (walk, { day, amountCents }) => {
+      walk.rowsNewestFirst.push({
+        memberId: loan.memberId,
+        type: "LATE_FEE",
+        amountCents: -amountCents,
+        balanceAfterCents: walk.balanceAfterCents,
+        idempotencyKey: lateFeeKey(borrowingId, day),
+        cause: { kind: "BORROWING", id: borrowingId, day },
+        createdAt: now,
+      });
+      return { balanceAfterCents: walk.balanceAfterCents + amountCents, rowsNewestFirst: walk.rowsNewestFirst };
+    },
+    { balanceAfterCents: balanceCents, rowsNewestFirst: [] as WalletTransactionRecord[] },
+  );
+  const rows = rowsNewestFirst.reverse();
   await createLedgerRepository(dependencies.connection).insertTransactions(session, rows);
 
   const lateFeesCents = loan.lateFeesCents + totalCents;
