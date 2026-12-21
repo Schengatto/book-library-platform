@@ -156,6 +156,7 @@ api/
         infrastructure/  Mongoose repositories
         http/            Express routes, Zod schemas
       notifications/ outbox relay, email worker, templates
+      imports/       read only routes over the import runs and anomalies written by the seed
       dev/           time travel routes, mounted only with FEATURE_TIME_TRAVEL
     jobs/            job schedulers and their handlers
   features/          Gherkin scenarios and step definitions (section 14)
@@ -352,7 +353,7 @@ The collection holds one document with the time travel offset (7.2). The documen
 }
 ```
 
-The seed inserts the document with status RUNNING before the first row and updates it at the end of every path, success or error, so a document that stays RUNNING belongs to a crashed run. Both writes are best effort: a failure is logged with the level error and it never stops the import and never hides the original error. The index is { startedAt: -1 }, since the operator reads the latest run first. Every run adds its own document and nothing updates or deletes the old ones. The collection is read by the person who runs the platform from mongosh and it has no API and no screen.
+The seed inserts the document with status RUNNING before the first row and updates it at the end of every path, success or error, so a document that stays RUNNING belongs to a crashed run. Both writes are best effort: a failure is logged with the level error and it never stops the import and never hides the original error. The index is { startedAt: -1 }, since the operator reads the latest run first. Every run adds its own document and nothing updates or deletes the old ones. The collection is read through the librarian endpoints GET /imports and GET /imports/:runId (section 11) and the screen S14 of the functional design, and the person who runs the platform can still read it from mongosh. The api only reads it, and the seed is the only writer.
 
 ### 4.10 importAnomalies
 
@@ -369,7 +370,7 @@ The seed inserts the document with status RUNNING before the first row and updat
 }
 ```
 
-The collection is insert only and its index is { runId: 1, kind: 1 }, so the anomalies of a run grouped by kind come from the index. The kinds are the following:
+The collection is insert only and its index is { runId: 1, kind: 1, _id: 1 }, so the anomalies of a run grouped by kind and the pages of one kind in the order of _id come from the index. The anomalies endpoint filters on runId and kind and pages with a cursor on _id, 50 per page. The kinds are the following:
 
 - INVALID_ISBN, EMPTY_TITLE, EMPTY_AUTHOR: the row is skipped, and the first failing check in this order wins
 - DUPLICATE_IN_FILE: the row is skipped because its normalised isbn was already accepted in the run, ex: 002542730X and 002542730x, and the detail holds the normalised isbn
@@ -782,6 +783,9 @@ The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 41
 | POST | /borrowings/:id/pickup | librarian | Confirm pickup |
 | POST | /borrowings/:id/return | librarian | Record return |
 | GET | /borrowings | librarian | Everyone's history, filters email, isbn, status, cursor |
+| GET | /imports | librarian | Import runs, newest first, 20 per page, cursor. Errors: 400, 401, 403 |
+| GET | /imports/:runId | librarian | One import run with its counters. Errors: 401, 403, 404 |
+| GET | /imports/:runId/anomalies | librarian | Anomalies of one run, kind required, 50 per page in the order of _id, cursor. Errors: 400, 401, 403, 404 (a runId that is not an id answers 404) |
 | GET | /me/wallet | member | Balance and lines, late fees grouped per loan; lateFeesOf=:borrowingId for the daily rows |
 | POST | /me/wallet/top-ups | member | Create a payment, returns paymentId |
 | POST | /payments/callback | provider (HMAC) | Payment succeeded, idempotent on paymentId |

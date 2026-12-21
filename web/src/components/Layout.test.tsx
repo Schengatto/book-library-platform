@@ -37,7 +37,7 @@ describe("Layout navigation", () => {
     await screen.findByRole("link", { name: "Desk" });
 
     const names = within(screen.getByRole("navigation")).getAllByRole("link").map((link) => link.textContent);
-    expect(names).toEqual(["Catalogue", "Manage references", "Desk", "History"]);
+    expect(names).toEqual(["Catalogue", "Manage references", "Desk", "History", "Imports"]);
   });
 
   it("marks the link of the current page", async () => {

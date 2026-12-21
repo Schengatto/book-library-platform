@@ -1,0 +1,17 @@
+import { pageHeading } from "#src/components/ui-classes";
+import { ImportRunsTable } from "./ImportRunsTable";
+import { useImportRuns } from "./imports-api";
+import { PagedResult } from "./PagedResult";
+
+export function ImportsPage() {
+  const runs = useImportRuns();
+
+  return (
+    <section className="space-y-6">
+      <h1 className={pageHeading}>Imports</h1>
+      <PagedResult query={runs} emptyText="No import run recorded yet">
+        {(items) => <ImportRunsTable runs={items} />}
+      </PagedResult>
+    </section>
+  );
+}
