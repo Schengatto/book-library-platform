@@ -9,6 +9,12 @@ export type OpenApiDocument = Record<string, unknown>;
 const documentInfo = {
   title: "Book Library Platform API",
   version: "0.1.0",
+  description: [
+    "Try it out works only when this page is opened from the web origin (http://localhost:8080/api/docs/): from the api port 3000 the Origin check answers 403 FORBIDDEN to every write.",
+    "Authorize is not needed: POST /auth/login on this page sets the session cookie, which the browser then sends on every call.",
+    "The rate limits apply to Try it out like to any other client.",
+    "The payment callback can not be called from this page: it needs the HMAC signature of the payment provider.",
+  ].join("\n\n"),
 };
 
 const securitySchemes = {

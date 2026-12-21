@@ -157,13 +157,16 @@ The BullMQ integration test runs only when REDIS_URL is set, example after docke
 
 The api answers under /api/v1 with JSON. [docs/api-reference.md](docs/api-reference.md) has the session and origin rules, the error envelope, the table of every endpoint and one real request and response for each one, while the signatures and the rules behind them are in [chapter 11 of the technical design](docs/technical-design.md#11-api).
 
-The same endpoints are described by an OpenAPI 3.1 document generated from the routes, [docs/openapi.json](docs/openapi.json), which CI regenerates and compares with the committed file. It can be opened in any Swagger viewer, for example by importing it in https://editor.swagger.io, or with Swagger UI in Docker at http://localhost:8081:
+The same endpoints are described by an OpenAPI 3.1 document generated from the routes, [docs/openapi.json](docs/openapi.json), which CI regenerates and compares with the committed file.
 
-```
-docker run --rm -p 8081:8080 -e SWAGGER_JSON=/docs/openapi.json -v "$(pwd)/docs:/docs" swaggerapi/swagger-ui
-```
+The local stack starts with FEATURE_API_DOCS=true, so the api serves the document at http://localhost:8080/api/v1/openapi.json and a Swagger UI page over it at http://localhost:8080/api/docs/. The page is served by the api itself, with no CDN, and it follows these rules:
 
-In PowerShell the volume is written "${PWD}/docs:/docs", and in Git Bash the command needs MSYS_NO_PATHCONV=1 in front, or the paths are rewritten for Windows. The running api also serves the document at http://localhost:8080/api/v1/openapi.json when the stack starts with FEATURE_API_DOCS=true.
+- Try it out works only from port 8080, the web origin: from the api port 3000 the Origin check answers 403 FORBIDDEN to every write
+- a member or librarian session is opened with POST /auth/login on the page itself, and the cookie is then sent by the browser on every call
+- the rate limits apply to Try it out like to any other client
+- the payment callback can not be called from the page, since it needs the HMAC signature of the provider
+
+With FEATURE_API_DOCS=false both paths answer 404 NOT_FOUND.
 
 ## Design decisions
 
@@ -193,7 +196,7 @@ The delivery plan of [chapter 15 of the technical design](docs/technical-design.
 
 ## With more time
 
-The stack would serve a Swagger UI page over the OpenAPI document on the same origin as the api, so the endpoints can be tried from the browser, and the wallet would get the following:
+The wallet would get the following:
 
 - CSV export of the wallet transactions for members and librarians
 - A scheduled reconciliation job that alerts when a cached balance differs from the ledger

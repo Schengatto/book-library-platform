@@ -5,6 +5,9 @@
     "api",
     "web"
   ],
+  "scarfSettings": {
+    "enabled": false
+  },
   "engines": {
     "node": ">=26"
   },

@@ -417,4 +417,4 @@ POST /api/v1/dev/clock
 {"offsetMs":172800000,"businessTime":"2026-12-22T20:23:00.084Z"}
 ```
 
-The same endpoints are described by the OpenAPI 3.1 document [openapi.json](openapi.json), generated from the routes. The chapter [API reference](../README.md#api-reference) of the README shows how to open it in Swagger.
+The same endpoints are described by the OpenAPI 3.1 document [openapi.json](openapi.json), generated from the routes. The local stack also serves it as a Swagger UI page at http://localhost:8080/api/docs/, described in the chapter [API reference](../README.md#api-reference) of the README.

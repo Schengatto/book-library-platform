@@ -3,6 +3,8 @@ import helmet from "helmet";
 import type { Connection } from "mongoose";
 import { pinoHttp } from "pino-http";
 import { createAuthService } from "#src/modules/auth/service";
+import { apiDocsBasePath } from "#src/modules/docs/operations";
+import { apiDocsRoutes } from "#src/modules/docs/routes";
 import { sessionCookie } from "#src/modules/auth/session-cookie";
 import { createConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
 import { createPaymentCallbackRoutes } from "#src/modules/wallet/http/payment-callback-routes";
@@ -86,6 +88,7 @@ export function createApp(dependencies: AppDependencies): Express {
   mountRouteSet(app, healthManifest.basePath, healthRoutes(connection));
   if (featureApiDocs) {
     mountRouteSet(app, openApiDocumentBasePath, openApiRoutes(buildOpenApiDocument(apiManifests({ featureTimeTravel }))));
+    mountRouteSet(app, apiDocsBasePath, apiDocsRoutes());
   }
   if (featureTimeTravel) {
     app.use("/api/v1", clockOffsetPerRequest);
