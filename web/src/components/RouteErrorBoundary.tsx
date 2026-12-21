@@ -33,17 +33,17 @@ interface RouteErrorBoundaryState {
 }
 
 export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBoundaryState> {
-  state: RouteErrorBoundaryState = { hasError: false };
+  override state: RouteErrorBoundaryState = { hasError: false };
 
   static getDerivedStateFromError(): RouteErrorBoundaryState {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+  override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error("Route render failed", error, errorInfo.componentStack);
   }
 
-  componentDidUpdate(previousProps: RouteErrorBoundaryProps): void {
+  override componentDidUpdate(previousProps: RouteErrorBoundaryProps): void {
     if (this.state.hasError && previousProps.resetKey !== this.props.resetKey) {
       this.reset();
     }
@@ -53,7 +53,7 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
     this.setState({ hasError: false });
   };
 
-  render(): ReactNode {
+  override render(): ReactNode {
     if (this.state.hasError) {
       return <RouteErrorFallback onRetry={this.reset} />;
     }
