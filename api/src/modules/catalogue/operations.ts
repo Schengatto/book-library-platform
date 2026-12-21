@@ -6,7 +6,7 @@ import {
 } from "#src/modules/circulation/http/reference-operations";
 import { defineOperation } from "#src/shared/http/route-set/operation";
 import type { ModuleManifest } from "#src/shared/http/route-set/route-set";
-import { emptyBodySchema, objectIdParamsSchema } from "#src/shared/http/route-set/shared-schemas";
+import { emptyBodySchema, emptyQuerySchema, objectIdParamsSchema } from "#src/shared/http/route-set/shared-schemas";
 import { createReferenceSchema, editReferenceSchema, MIN_YEAR, searchQuerySchema } from "./schemas";
 
 const YEAR_RULE = `The year, when given, goes from ${String(MIN_YEAR)} to the current year in Brussels; a later year answers VALIDATION_ERROR on the year field.`;
@@ -22,6 +22,18 @@ export const searchReferencesOperation = defineOperation({
   success: { status: 200, description: "A page of references" },
   errorStatuses: [400, 422],
   businessCodes: ["REFINE_SEARCH"],
+});
+
+export const latestPublicationsOperation = defineOperation({
+  method: "get",
+  path: "/latest-publications",
+  summary: "Latest publications",
+  description:
+    "Lists the 20 most recent publications, newest year first and then by title. References with an unknown year are left out. It is not a search: it takes no filter and has no next page.",
+  access: "signed-in",
+  query: emptyQuerySchema,
+  success: { status: 200, description: "The latest publications" },
+  errorStatuses: [400],
 });
 
 export const getReferenceOperation = defineOperation({
@@ -80,6 +92,7 @@ export const catalogueManifest: ModuleManifest = {
   basePath: "/api/v1/references",
   operations: [
     searchReferencesOperation,
+    latestPublicationsOperation,
     getReferenceOperation,
     addReferenceOperation,
     editReferenceOperation,

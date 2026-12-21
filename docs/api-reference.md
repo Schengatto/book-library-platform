@@ -216,6 +216,15 @@ GET /api/v1/references?title=harry%20potter&yearFrom=1998&yearTo=2005
 {"items":[{"id":"6b26a797b25666fce3e3f3be","isbn":"0439064864","title":"Harry Potter and the Chamber of Secrets (Book 2)","author":"J. K. Rowling","year":1999,"copies":4,"freeCopies":4},{"id":"6b26a796b25666fce3e3ea22","isbn":"0439064872","title":"Harry Potter and the Chamber of Secrets (Book 2)","author":"J. K. Rowling","year":2000,"copies":4,"freeCopies":4},...],"nextCursor":null}
 ```
 
+`GET /references/latest-publications` returns the 20 most recent references, by year from the newest and then by title, without the ones that have an unknown year. It takes no parameter, so an unknown query parameter answers `VALIDATION_ERROR` (400), and it has no `nextCursor`.
+
+```
+GET /api/v1/references/latest-publications
+
+200 OK
+{"items":[{"id":"6b2838df8c62a0dbb8d1bdc5","isbn":"9780000000002","title":"The Pragmatic Reader","author":"Jane Doe","year":2020,"copies":1,"freeCopies":1},...]}
+```
+
 `GET /references/:id` returns the details of a reference with the free copies and the holds or waitlist entry of the caller on it (`myBorrowing` and `myWaitlist`).
 
 ```

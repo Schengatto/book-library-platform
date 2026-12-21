@@ -28,6 +28,7 @@ export interface SearchPage {
 
 export interface CatalogueSearch {
   search(filters: SearchFilters, cursor: SearchCursor | null): Promise<SearchPage>;
+  latestPublications(): Promise<SearchItem[]>;
 }
 
 export interface SearchQueryPlan {

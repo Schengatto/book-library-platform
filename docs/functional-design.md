@@ -133,6 +133,8 @@ Members and librarians search with three optional filters, title, author and pub
 
 The results are ordered by title, then ISBN, while a search with only the year range is ordered by year, then title, and each result shows title, author, year and whether a copy is free. The results load 20 at a time with Load more and without the total count, because counting millions of matches is slow and not useful. Load more continues right after the last result shown and not from a page number, which means that a reference added or deleted in the meantime never makes a result appear twice or go missing between two pages. The search must stay fast at 100M references, so no full scan of the catalogue is allowed, and how this is done is described in the technical design.
 
+The catalogue page also shows the latest publications before any search. They are a separate read and not a search, so they take no filter, they are not paginated and the rule of at least one filter stays as it is for the search. The list holds at most 20 references, ordered by year from the newest, then by title from A to Z, and each one shows the same fields of a search result. The references with an unknown year are not in the list.
+
 ### 6.4 Seed
 
 On start the platform loads the file books_sample.csv (10,000 rows, 9,998 references after the cleaning) and one librarian, and running the seed again creates no duplicates because a reference is identified by its ISBN. An existing reference is left as it is, so the librarian edits survive a restart.

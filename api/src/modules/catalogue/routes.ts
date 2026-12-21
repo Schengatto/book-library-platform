@@ -6,6 +6,7 @@ import {
   deleteReferenceOperation,
   editReferenceOperation,
   getReferenceOperation,
+  latestPublicationsOperation,
   searchReferencesOperation,
 } from "./operations";
 import { createCatalogueRepository } from "./repository";
@@ -40,6 +41,10 @@ export function createCatalogueRouter({
 
   routes.route(searchReferencesOperation, async ({ query }, _request, response) => {
     response.json(await service.searchReferences(query));
+  });
+
+  routes.route(latestPublicationsOperation, async (_input, _request, response) => {
+    response.json(await service.latestPublications());
   });
 
   routes.route(getReferenceOperation, async ({ params, currentUser }, _request, response) => {

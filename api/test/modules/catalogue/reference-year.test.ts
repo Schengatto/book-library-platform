@@ -24,7 +24,7 @@ function catalogueServiceAt(instant: Date) {
   };
   const service = createCatalogueService({
     repository: repository as unknown as CatalogueRepository,
-    catalogueSearch: { search: jest.fn() },
+    catalogueSearch: { search: jest.fn(), latestPublications: jest.fn() },
     viewerStatusLookup: { findViewerStatus: jest.fn() },
     referenceWaitlist: { runInTransaction: jest.fn(), serveFreeCopies: jest.fn(), cancelWaitlist: jest.fn() },
     businessClock: new FakeClock(instant),

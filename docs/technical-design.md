@@ -510,8 +510,11 @@ The query removes the same stop-words from every word, the last typed one includ
 | { titlePrefixes: 1, sortKey: 1 } | title, with or without author and year |
 | { authorPrefixes: 1, sortKey: 1 } | author only, with or without year |
 | { year: 1, sortKey: 1 } | year range only |
+| { year: -1, sortKey: 1 } | latest publications |
 
 The sortKey is copied into every prefix entry of the index, so it is kept short, with the first 40 characters of titleNorm and then the isbn as tie-breaker.
+
+The latest publications (F6.3) are not a search and they do not go through the query plan above: the query filters the references with a year different from null, sorts by year descending then sortKey ascending and reads the first 20 from the index { year: -1, sortKey: 1 }. The index has the descending year because the year range index is ascending in both fields, and a sort that mixes the two directions would not use it. Like the search, the query uses hint on that index and maxTimeMS of 2000 ms, it reads at most 20 documents of the index and it has no cursor. When the maxTimeMS expires the query answers 500 INTERNAL_ERROR and it is not mapped to REFINE_SEARCH, because there is no filter to refine.
 
 ### 6.3 Query plan
 
@@ -764,6 +767,7 @@ The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 41
 | POST | /auth/password-reset/confirm | public | Set new password |
 | DELETE | /account | member | Delete own account (password in body) |
 | GET | /references | any | Search: title, author, yearFrom, yearTo, cursor |
+| GET | /references/latest-publications | any | Latest 20 by year and title, no params, no cursor. Errors: 400, 401 |
 | GET | /references/:id | any | Details, free copies, my status on it |
 | POST | /references | librarian | Add |
 | PATCH | /references/:id | librarian | Edit |
@@ -856,12 +860,15 @@ The styling uses Tailwind utility classes, with no component library. The query 
 ```
 ["me"]
 ["references", "search", filters]
+["references", "search", "latest"]
 ["references", "detail", id]
 ["borrowings"]
 ["wallet"]
 ["desk", query]
 ["history", filters]
 ```
+
+The key of the latest publications sits under the prefix ["references", "search"], so the mutations and the desk refresh it together with the searches.
 
 The librarian history uses the key history, which pickup and return invalidate.
 
