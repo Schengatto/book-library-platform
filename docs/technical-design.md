@@ -73,6 +73,7 @@ The configuration is passed through a .env file read by Compose, and the variabl
 - SMTP_PORT: port of the SMTP server, 1025 locally
 - SMTP_REQUIRE_TLS: refuse to send without STARTTLS, true by default, false locally for Mailpit
 - FEATURE_TIME_TRAVEL: mounts the dev clock routes (section 7.2), default false
+- FEATURE_API_DOCS: serves the OpenAPI document at GET /api/v1/openapi.json (section 11), default false
 - TRUST_PROXY_HOPS: number of proxies in front of the api, passed to the trust proxy setting of Express, default 1
 
 Example:

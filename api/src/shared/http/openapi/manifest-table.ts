@@ -12,7 +12,7 @@ import { healthManifest } from "#src/shared/http/health-operations";
 import type { ModuleManifest } from "#src/shared/http/route-set/route-set";
 import { openApiDocumentBasePath } from "./openapi-routes";
 
-export const undocumentedBasePaths: readonly string[] = [openApiDocumentBasePath, "/api/docs"];
+export const undocumentedBasePaths: readonly string[] = [openApiDocumentBasePath];
 
 const documentedManifests: readonly ModuleManifest[] = [
   { ...healthManifest, tag: "health" },

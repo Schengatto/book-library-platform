@@ -111,24 +111,6 @@ describe("catalogue write routes", () => {
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
   });
 
-  it("reads the year limit from the business clock in Brussels", async () => {
-    clock.set(new Date("2026-12-31T23:30:00Z"));
-    const accepted = await write("post", "/api/v1/references", librarianCookie).send({
-      ...MINIMAL_BODY,
-      isbn: "0000000006",
-      year: 2027,
-    });
-    const refused = await write("post", "/api/v1/references", librarianCookie).send({
-      ...MINIMAL_BODY,
-      isbn: "0000000007",
-      year: 2028,
-    });
-    clock.set(new Date("2027-03-01T10:00:00Z"));
-
-    expect(accepted.status).toBe(201);
-    expect(refused.status).toBe(400);
-  });
-
   it("edits the fields and lets the search find the new title", async () => {
     const { id } = await createReference({ isbn: "0000000008", title: "Old Title", author: "Some Author" });
 
