@@ -879,7 +879,7 @@ The work is split in vertical slices, each one usable end to end with its screen
 
 | Epic | Slice |
 |---|---|
-| E1 | Scaffolding, CI and AI setup: workspaces, Docker Compose (replica set, Redis, Mailpit), API and web skeletons, local agent setup |
+| E1 | Scaffolding and CI: workspaces, Docker Compose (replica set, Redis, Mailpit), API and web skeletons |
 | E2 | Catalogue, seed and search with its screen, plus the login core: login, logout, me, roles and the screen S1 |
 | E3 | Sign-up, password reset, account deletion and rate limits, with the screens S2, S3, S4 and S9 |
 | E4 | Holds, loans and desk, with their screens |
