@@ -36,6 +36,7 @@ async function main(): Promise<void> {
     logger,
     businessClock: buildBusinessClock(config.featureTimeTravel, systemRealClock),
     featureTimeTravel: config.featureTimeTravel,
+    featureApiDocs: config.featureApiDocs,
     realClock: systemRealClock,
     appBaseUrl: config.appBaseUrl,
     paymentWebhookSecret: config.paymentWebhookSecret,

@@ -25,9 +25,10 @@ export function buildOpenApiDocument(manifests: readonly ModuleManifest[]): Open
   convertResponseSchema(errorEnvelopeSchema, componentSchemas);
   const paths: Record<string, Record<string, unknown>> = {};
   for (const manifest of manifests) {
+    const tags = manifest.tag === undefined ? {} : { tags: [manifest.tag] };
     for (const operation of manifest.operations) {
       const path = toOpenApiPath(manifest.basePath + operation.path);
-      paths[path] = { ...paths[path], [operation.method]: operationObjectOf(operation, componentSchemas) };
+      paths[path] = { ...paths[path], [operation.method]: { ...tags, ...operationObjectOf(operation, componentSchemas) } };
     }
   }
   return {

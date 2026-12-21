@@ -39,6 +39,7 @@ export interface RouteSet {
 
 export interface ModuleManifest {
   basePath: string;
+  tag?: string;
   operations: readonly Operation[];
 }
 

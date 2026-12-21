@@ -17,6 +17,9 @@ import { errorHandler } from "#src/shared/http/error-handler";
 import { healthManifest } from "#src/shared/http/health-operations";
 import { healthRoutes } from "#src/shared/http/health-routes";
 import { notFoundHandler } from "#src/shared/http/not-found-handler";
+import { buildOpenApiDocument } from "#src/shared/http/openapi/build-document";
+import { apiManifests } from "#src/shared/http/openapi/manifest-table";
+import { openApiDocumentBasePath, openApiRoutes } from "#src/shared/http/openapi/openapi-routes";
 import { DEFAULT_RATE_LIMITS, type RateLimitSettings } from "#src/shared/http/rate-limits";
 import { assignRequestId } from "#src/shared/http/request-id";
 import { requireSameOrigin } from "#src/shared/http/require-same-origin";
@@ -34,6 +37,7 @@ export interface AppDependencies {
   trustProxyHops?: number;
   rateLimits?: RateLimitSettings;
   featureTimeTravel?: boolean;
+  featureApiDocs?: boolean;
   clockOffsetRepository?: ClockOffsetRepository;
 }
 
@@ -48,6 +52,7 @@ export function createApp(dependencies: AppDependencies): Express {
     trustProxyHops = 1,
     rateLimits = DEFAULT_RATE_LIMITS,
     featureTimeTravel = false,
+    featureApiDocs = false,
     clockOffsetRepository = createClockOffsetRepository(connection),
   } = dependencies;
   const clockOffsetPerRequest = readClockOffsetPerRequest(clockOffsetRepository);
@@ -79,6 +84,9 @@ export function createApp(dependencies: AppDependencies): Express {
   );
   app.use(express.json({ limit: "100kb" }));
   mountRouteSet(app, healthManifest.basePath, healthRoutes(connection));
+  if (featureApiDocs) {
+    mountRouteSet(app, openApiDocumentBasePath, openApiRoutes(buildOpenApiDocument(apiManifests({ featureTimeTravel }))));
+  }
   if (featureTimeTravel) {
     app.use("/api/v1", clockOffsetPerRequest);
   }
