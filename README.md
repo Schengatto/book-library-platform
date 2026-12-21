@@ -1,43 +1,19 @@
 # Book Library Platform
 
-Interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk.
+Interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk. The brief describes the rules of the library and leaves several of them open, it needs a catalogue search that holds at 100M references, and it allows AI tools while asking how they were used, so this README gives the assumptions taken on the open rules, the main design decisions and the steps to run the platform.
 
 - Brief: [resources/interview-case-book-library-platform.pdf](resources/interview-case-book-library-platform.pdf)
 - Functional design: [docs/functional-design.md](docs/functional-design.md)
 - Technical design: [docs/technical-design.md](docs/technical-design.md)
+- API reference: [docs/api-reference.md](docs/api-reference.md)
+- Demo with time travel: [docs/demo-time-travel.md](docs/demo-time-travel.md)
+- AI usage: [docs/ai-usage.md](docs/ai-usage.md)
 
-## Run
+## How we worked
 
-`docker compose up -d --build --wait` starts the whole stack. The web app is at http://localhost:8080 and Mailpit at http://localhost:8025, both bound to 127.0.0.1. No `.env` file is needed, as the defaults work; `.env.example` lists the variables. The catalogue fills a few seconds after the start: the API is usable as soon as `prepare-db` has finished, while `seed` imports the CSV in parallel and then stays idle. If the import fails before the stack is healthy, `up --wait` reports it; if it fails later, `docker compose ps -a` shows `seed` as exited and `docker compose logs seed` carries the error. To import the CSV again, run `docker compose restart seed`. To run them locally, run `npm run prepare-db -w api` first (indexes and librarian) and then `npm run seed -w api` (CSV import). `docker compose down` stops the stack and `docker compose down -v` also removes the data.
+The work started from a brainstorm on the brief, in order to list the rules it leaves open and the choices to make before writing any code. The answers went into the functional design, which fixes the business rules and the screens, and the open points closed there are the assumptions of the next chapter. Once the functional design was stable the technical design was built on it, with the architecture, the data model, the concurrency rules, the API, the security checklist, the tests and a delivery plan, and from that point the code follows the two documents, so a disagreement between code and document stops the task and is reported instead of being fixed silently.
 
-For local development with `npm run dev -w web`, the browser sends the origin `http://localhost:5173`, while the api accepts only `APP_BASE_URL`, which defaults to `http://localhost:8080`. Start the api with `APP_BASE_URL=http://localhost:5173`, or login and writes answer 403.
-
-## Import anomalies
-
-The seed never stops on a bad row. Every anomaly is logged with the level warn and recorded in the collection importAnomalies, and every run has one document in importRuns, so the person who runs the platform sees where the anomalies are and of which kind and decides what to do. There is no API and no screen for them, they are read with mongosh. Example:
-
-```
-$ docker compose exec mongo mongosh library
-> const run = db.importRuns.find().sort({ startedAt: -1 }).limit(1).next()
-> run
-> db.importAnomalies.aggregate([{ $match: { runId: run._id } }, { $group: { _id: "$kind", rows: { $sum: 1 } } }])
-> db.importAnomalies.find({ runId: run._id, kind: "INVALID_ISBN" }).limit(20)
-```
-
-The run shows status, recordsRead, inserted, existing, skipped and anomaliesByKind, and every anomaly shows the line where the record starts in the CSV file, the row id (the first unnamed column of the file), the raw isbn and a detail. The kinds are described in the technical design, section 4.10. A few checks help to trust the run:
-
-- recordsRead should be close to the number of rows of the file, a large gap means that a malformed record swallowed the rows after it
-- fewer documents in importAnomalies than the counters of anomaliesByKind mean that an anomaly write failed, and the log of the seed has the error
-- a run that is still RUNNING after a minute is a crashed run
-- on a database that is not reachable the error line in the log is the only record of the run
-
-Every run adds its own run and its own anomalies, so a second seed on the same file records the same anomalies again under a new runId.
-
-## Test
-
-From the repository root: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:guards`, `npm run test:bdd` and `npm run build`. The BullMQ integration test runs only when `REDIS_URL` is set, for example after `docker run -d -p 6379:6379 redis:8.12.2-alpine` with `REDIS_URL=redis://localhost:6379`.
-
-The API reference and the use of AI tools are added as the implementation lands.
+The implementation is split in epics on a private project board, and every epic goes through the same steps: brainstorm of the open choices, spec with pros and cons, plan split in tasks with their Definition of Done, execution task by task by AI subagents, review of each task, of the whole branch and of the security, and one pull request per GitHub issue merged on green CI. The agents work with the project instructions, the skills and the sub-agents kept in the local .claude folder, which is not committed. Every agent output that was challenged, corrected or rejected is logged on the board task, and [docs/ai-usage.md](docs/ai-usage.md) collects these cases with the setup and the workflow in detail.
 
 ## Assumptions
 
@@ -51,7 +27,7 @@ The brief leaves several rules open. The table lists each choice made to close t
 | 4 | Sign-up | No email verification. | Not asked by the brief; listed as out of scope. | [5.1](docs/functional-design.md#51-sign-up-member) |
 | 5 | Session | Expires after 7 days without activity, and 30 days after the login in any case. | Survives reloads and restarts, as asked, without living forever. | [5.2](docs/functional-design.md#52-login-session-and-logout) |
 | 6 | Password reset | Link valid 1 hour, single use; a new request invalidates older links; a reset ends all sessions. | Limits the damage of a leaked link or a stolen session. | [5.3](docs/functional-design.md#53-password-reset) |
-| 7 | Librarians | One librarian is seeded, credentials in this README; no screen to create more. | The brief only asks for one seeded librarian. | [5.4](docs/functional-design.md#54-librarians) |
+| 7 | Librarians | One librarian is seeded, credentials in the chapter [Librarian account](#librarian-account); no screen to create more. | The brief only asks for one seeded librarian. | [5.4](docs/functional-design.md#54-librarians) |
 | 8 | Account deletion | Refused with an active hold or loan, or a negative balance. The check and the deletion happen in one step, so a hold placed at the same moment cannot slip through. | The library must get its books and its money back first. | [5.5](docs/functional-design.md#55-account-deletion-member) |
 | 9 | Account deletion | Personal data erased, waitlist entries removed, history kept anonymised. | Stock and money history must stay consistent; a waitlist entry reserves nothing, so it does not block the deletion. | [5.5](docs/functional-design.md#55-account-deletion-member) |
 | 10 | Account deletion | A positive balance is forfeited and recorded as a transaction. | There is no real payment provider to refund to; a production system would refund it. | [5.5](docs/functional-design.md#55-account-deletion-member) |
@@ -85,8 +61,101 @@ The brief leaves several rules open. The table lists each choice made to close t
 | 38 | Reminders | Due soon is sent on the Brussels calendar day 2 days before the due date, overdue on the day 7 days after it, and only if the loan is still active. | "2 days before" and "7 days after" need a time zone and a rule for loans already closed. | [9.1](docs/functional-design.md#91-emails) |
 | 39 | Emails | Up to 8 attempts with growing delays, then marked failed. | "Retry sends that fail" needs a limit. | [9.2](docs/functional-design.md#92-delivery-rules) |
 | 40 | Emails | An email not yet sent when the member deletes the account is dropped. | The address is erased with the account. | [9.2](docs/functional-design.md#92-delivery-rules) |
-| 41 | Time travel | A development-only switch moves the business clock, so a reviewer can see hold expiry, reminders, late fees and purchase. It is disabled by default and sessions, reset links and expiring records keep the real time. | Waiting 48 hours or 100 days is not possible during a review. | [Technical design 7](docs/technical-design.md#7-time) |
+| 41 | Time travel | A development-only switch moves the business clock, so a reviewer can see hold expiry, reminders, late fees and purchase, as the page [Demo with time travel](docs/demo-time-travel.md) shows. It is disabled by default and sessions, reset links and expiring records keep the real time. | Waiting 48 hours or 100 days is not possible during a review. | [Technical design 7](docs/technical-design.md#7-time) |
 | 42 | Forgot password | When the request is rate limited, the screen says "Too many attempts, retry later" instead of the usual neutral message. | The limits count requests per network address and per typed email, whether the account exists or not, so the message reveals nothing about the account, and the member knows that no email is on its way. | [10.2](docs/functional-design.md#102-s1-login-s2-sign-up-s3-forgot-password-s4-reset-password) |
+
+## Run
+
+The prerequisites are the following:
+
+- Docker with Docker Compose
+- Node 26 (see .nvmrc), only to run the tests or the apps outside Docker
+
+From the repository root the whole stack (api, worker, web, MongoDB replica set, Redis and Mailpit) starts with the following command, and no .env file is needed because the defaults work (.env.example lists the variables):
+
+```
+$ docker compose up -d --build --wait
+```
+
+Once the command returns the platform is reachable at the following addresses, all bound to 127.0.0.1:
+
+- web app: http://localhost:8080
+- api: http://localhost:8080/api/v1 (through nginx, same origin as the web app)
+- Mailpit, where every email of the platform is read: http://localhost:8025
+
+The api is usable as soon as prepare-db has created the indexes and the librarian, while the seed imports the CSV of resources in parallel, so the catalogue fills a few seconds after the start. To stop the stack, or to stop it and remove the data, run the following commands:
+
+```
+$ docker compose down
+$ docker compose down -v
+```
+
+### Librarian account
+
+The platform has no screen to create a librarian, so prepare-db creates one at the first start, as described in [chapter 5.4 of the functional design](docs/functional-design.md#54-librarians). Without a .env file the credentials are the following, and they are local defaults only, which should be changed before any deploy shared with other people:
+
+```
+LIBRARIAN_EMAIL=librarian@library.local
+LIBRARIAN_PASSWORD=change-me
+```
+
+To use other credentials, set the two variables in a .env file before the first start:
+
+```
+$ cp .env.example .env
+$ docker compose up -d --build --wait
+```
+
+The account is inserted only when its email does not exist yet, so on a database already started once a new password has no effect and a new email adds a second librarian. In that case run docker compose down -v first, or change the password with the Forgot password link. The librarian logs in from the same page as the members and then sees the desk, the history and the catalogue management in the menu.
+
+### Import anomalies
+
+The seed never stops on a bad row: every anomaly is logged with the level warn and recorded in the collection importAnomalies, and every run has one document in importRuns with its counters. There is no screen for them, they are read with mongosh, and the kinds are described in [chapter 4.10 of the technical design](docs/technical-design.md#410-importanomalies). Example:
+
+```
+$ docker compose exec mongo mongosh library
+> const run = db.importRuns.find().sort({ startedAt: -1 }).limit(1).next()
+> run
+> db.importAnomalies.aggregate([{ $match: { runId: run._id } }, { $group: { _id: "$kind", rows: { $sum: 1 } } }])
+> db.importAnomalies.find({ runId: run._id, kind: "INVALID_ISBN" }).limit(20)
+```
+
+If the import fails before the stack is healthy the up command reports it, while a later failure shows the seed as exited in docker compose ps -a, with the error in docker compose logs seed. To import the CSV again run docker compose restart seed. Every run records its anomalies again under a new runId.
+
+### Local development
+
+To run the apps outside Docker, prepare the database and import the CSV with the following commands:
+
+```
+$ npm ci
+$ npm run prepare-db -w api
+$ npm run seed -w api
+```
+
+With npm run dev -w web the browser sends the origin http://localhost:5173, while the api accepts only APP_BASE_URL, which defaults to http://localhost:8080, so the api should be started with APP_BASE_URL=http://localhost:5173 or login and writes answer 403.
+
+### Demo
+
+The time-driven rules (hold expiry, reminders, late fees and purchase) can be seen in a few minutes by moving the business clock forward, as described in [docs/demo-time-travel.md](docs/demo-time-travel.md), which also lists the emails sent by the platform.
+
+## Test
+
+From the repository root the gates run with the following commands:
+
+```
+$ npm run lint
+$ npm run typecheck
+$ npm test
+$ npm run test:guards
+$ npm run test:bdd
+$ npm run build
+```
+
+The BullMQ integration test runs only when REDIS_URL is set, example after docker run -d -p 6379:6379 redis:8.12.2-alpine with REDIS_URL=redis://localhost:6379.
+
+## API reference
+
+The api answers under /api/v1 with JSON. [docs/api-reference.md](docs/api-reference.md) has the session and origin rules, the error envelope, the table of every endpoint and one real request and response for each one, while the signatures and the rules behind them are in [chapter 11 of the technical design](docs/technical-design.md#11-api).
 
 ## Design decisions
 
@@ -105,11 +174,18 @@ The main technical choices. The technical design describes each one in the linke
 | [Payments](docs/technical-design.md#10-security) | Top-up callback signed with HMAC on the raw body and a timestamp, and a payments collection with a unique payment id. | Without the signature the public callback credits any wallet. The payments collection makes repeated calls harmless and records orphaned payments of deleted accounts. | Unsigned callback with idempotency on the wallet transaction only (anyone could credit any wallet, and an orphaned payment would leave no record). |
 | [Code structure](docs/technical-design.md#3-repository-layout) | DDD light: full domain, application and infrastructure layers only in circulation and wallet. | The business rules live in those two modules. The other modules are mostly CRUD and full layers there would add code without value. | Full layers in every module (ceremony around CRUD). Flat controllers and services everywhere (the circulation rules scattered across handlers). |
 | [Tests](docs/technical-design.md#14-testing) | Jest with ts-jest on CommonJS, Cucumber scenarios for the business rules, fast-check property-based tests for the money maths, concurrency tests on a real replica set. | The scenarios read like the functional design, the money maths needs more cases than hand-written examples, and the races show up only on a real database. | ESM in Jest (still experimental). jest-cucumber (not maintained since 2024). Mocked database for the races (hides them). |
-| AI-assisted development | Agent instructions, skills and sub-agents stay local and are not committed. docs/ai-usage.md, added with the implementation, describes them and how they were used. | The brief allows AI tools and asks how they were used. | None. |
+| AI-assisted development | Agent instructions, skills and sub-agents stay local and are not committed. [docs/ai-usage.md](docs/ai-usage.md) describes them and how they were used. | The brief allows AI tools and asks how they were used. | None. |
+
+## Left out
+
+The delivery plan of [chapter 15 of the technical design](docs/technical-design.md#15-delivery-plan) names five items that are dropped first if the time runs out. Three of them were delivered (the waitlist-cancelled email, the rate limiting of the auth routes and of the account deletion, the history filters of the librarian), while two are not:
+
+- the mongodb-atlas-local search profile of Docker Compose, which would show the production search adapter (MongoDB Search with mongot) locally, described as the production path in [chapter 6.4](docs/technical-design.md#64-limits-and-the-production-path)
+- the end-to-end browser tests, since the flows are covered below the browser by the component tests of the front-end and the HTTP, integration and BDD tests of the api
 
 ## With more time
 
-The wallet would get the following:
+The api would get a Swagger UI page over an OpenAPI document generated from the routes, so the endpoints can be tried from the browser, and the wallet would get the following:
 
 - CSV export of the wallet transactions for members and librarians
 - A scheduled reconciliation job that alerts when a cached balance differs from the ledger
