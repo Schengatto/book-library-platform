@@ -26,6 +26,7 @@ function useCancelHold({ hold, onCancelError, onCancelled }: HoldRowProps) {
         queryClient.invalidateQueries({ queryKey: borrowingsKeys.all }),
         queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: referencesKeys.detail(hold.referenceId) }),
+        queryClient.invalidateQueries({ queryKey: referencesKeys.searches }),
       ]),
   });
 }
