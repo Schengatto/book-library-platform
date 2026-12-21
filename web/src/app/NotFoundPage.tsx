@@ -4,20 +4,20 @@ import { CLOTH_COLOURS } from "#src/components/book-spine-colour";
 import { pageHeading, textButton } from "#src/components/ui-classes";
 
 const SHELF_SPINES = [
-  { height: "h-16", tilt: "" },
-  { height: "h-[72px]", tilt: "" },
-  { height: "h-[58px]", tilt: "" },
-  { height: "h-[70px]", tilt: "ml-2.5 origin-bottom-left -rotate-[14deg]" },
+  { isbn: "not-found-0", height: "h-16", tilt: "" },
+  { isbn: "not-found-1", height: "h-[72px]", tilt: "" },
+  { isbn: "not-found-2", height: "h-[58px]", tilt: "" },
+  { isbn: "not-found-3", height: "h-[70px]", tilt: "ml-2.5 origin-bottom-left -rotate-[14deg]" },
 ];
 
 export function NotFoundPage() {
   return (
     <section className="space-y-4">
       <div aria-hidden="true" className="flex w-max items-end gap-1 border-b-[3px] border-line-strong pb-1.5">
-        {SHELF_SPINES.map(({ height, tilt }, index) => (
+        {SHELF_SPINES.map(({ isbn, height, tilt }, index) => (
           <BookSpine
-            key={height}
-            isbn={`not-found-${String(index)}`}
+            key={isbn}
+            isbn={isbn}
             colour={CLOTH_COLOURS[index]}
             className={`w-[18px] ${height} ${tilt}`}
           />

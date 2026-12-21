@@ -20,4 +20,15 @@ describe("AnomaliesTable", () => {
     expect(screen.getByRole("cell", { name: "12" })).toBeInTheDocument();
     expect(screen.getAllByRole("cell", { name: "none" })).toHaveLength(3);
   });
+
+  it("marks as none an ISBN and a detail that are empty strings", () => {
+    render(
+      <AnomaliesTable
+        kind="MALFORMED_ROW"
+        anomalies={[{ id: "a2", kind: "MALFORMED_ROW", line: 5, rowId: "3", isbn: "", detail: "" }]}
+      />,
+    );
+
+    expect(screen.getAllByRole("cell", { name: "none" })).toHaveLength(2);
+  });
 });

@@ -24,7 +24,7 @@ export function ImportDropZone({ file, inputRef, onFileChange }: ImportDropZoneP
         }}
       />
       <span className={secondaryButton}>Choose a CSV file</span>
-      <span className="font-mono text-sm text-muted">{file === null ? "No file chosen" : file.name}</span>
+      <span className="font-mono text-sm text-ink-2">{file === null ? "No file chosen" : file.name}</span>
     </div>
   );
 }
