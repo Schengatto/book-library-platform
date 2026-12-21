@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Types, type Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../../support/create-test-app";
 import { BORROWING_MODEL } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { createLogger } from "#src/shared/logging/logger";
@@ -16,7 +16,7 @@ const HOUR_MS = 3_600_000;
 describe("member borrowing routes", () => {
   let database: TestDatabase;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
   const clock = new FakeClock(FIXTURE_NOW);
 
   const postCancel = (borrowingId: string, cookie?: string, body: object = {}) => {
@@ -59,7 +59,7 @@ describe("member borrowing routes", () => {
   beforeAll(async () => {
     database = await startReplicaSetDatabase();
     connection = database.connection;
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

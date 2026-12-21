@@ -1,24 +1,29 @@
 import type { Types } from "mongoose";
-import type { BorrowingSource, BorrowingStatus } from "#src/modules/circulation/domain/borrowing-status";
+import { z } from "zod";
+import { BORROWING_SOURCES, BORROWING_STATUSES } from "#src/modules/circulation/domain/borrowing-status";
 import { effectiveStatus } from "#src/modules/circulation/domain/effective-status";
 import type { StoredBorrowing } from "./borrowing-model";
 
-export interface BorrowingView {
-  id: string;
-  referenceId: string;
-  isbn: string;
-  title: string;
-  author: string;
-  status: BorrowingStatus;
-  source: BorrowingSource;
-  heldAt: string;
-  holdExpiresAt: string;
-  pickedUpAt: string | null;
-  dueDate: string | null;
-  closedAt: string | null;
-  lateDaysPosted: number;
-  lateFeesCents: number;
-}
+export const borrowingViewShape = {
+  id: z.string(),
+  referenceId: z.string(),
+  isbn: z.string(),
+  title: z.string(),
+  author: z.string(),
+  status: z.enum(BORROWING_STATUSES),
+  source: z.enum(BORROWING_SOURCES),
+  heldAt: z.iso.datetime(),
+  holdExpiresAt: z.iso.datetime(),
+  pickedUpAt: z.iso.datetime().nullable(),
+  dueDate: z.iso.date().nullable(),
+  closedAt: z.iso.datetime().nullable(),
+  lateDaysPosted: z.int(),
+  lateFeesCents: z.int(),
+};
+
+export const borrowingViewSchema = z.strictObject(borrowingViewShape).meta({ id: "Borrowing" });
+
+export type BorrowingView = z.infer<typeof borrowingViewSchema>;
 
 const toIso = (instant: Date | null): string | null => (instant === null ? null : instant.toISOString());
 

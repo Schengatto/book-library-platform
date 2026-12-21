@@ -25,6 +25,7 @@ import { openApiDocumentBasePath, openApiRoutes } from "#src/shared/http/openapi
 import { DEFAULT_RATE_LIMITS, type RateLimitSettings } from "#src/shared/http/rate-limits";
 import { assignRequestId } from "#src/shared/http/request-id";
 import { requireSameOrigin } from "#src/shared/http/require-same-origin";
+import { responseContractCheck } from "#src/shared/http/route-set/response-contract";
 import { mountRouteSet } from "#src/shared/http/route-set/route-set";
 import type { Logger } from "#src/shared/logging/logger";
 import { omitQueryString } from "#src/shared/logging/omit-query-string";
@@ -41,6 +42,7 @@ export interface AppDependencies {
   featureTimeTravel?: boolean;
   featureApiDocs?: boolean;
   clockOffsetRepository?: ClockOffsetRepository;
+  validateResponses?: boolean;
 }
 
 export function createApp(dependencies: AppDependencies): Express {
@@ -56,6 +58,7 @@ export function createApp(dependencies: AppDependencies): Express {
     featureTimeTravel = false,
     featureApiDocs = false,
     clockOffsetRepository = createClockOffsetRepository(connection),
+    validateResponses = false,
   } = dependencies;
   const clockOffsetPerRequest = readClockOffsetPerRequest(clockOffsetRepository);
   const confirmPaymentCallback = createConfirmPaymentCallback({
@@ -67,6 +70,9 @@ export function createApp(dependencies: AppDependencies): Express {
   });
   const authService = createAuthService({ connection, realClock });
   const app = express();
+  if (validateResponses) {
+    app.use(responseContractCheck());
+  }
   app.set("trust proxy", trustProxyHops);
   app.use(helmet());
   app.use(

@@ -1,4 +1,5 @@
 import { Types, type Connection } from "mongoose";
+import { z } from "zod";
 import { AppError } from "#src/shared/errors/app-error";
 import type { StoredWalletTransaction } from "#src/modules/wallet/infrastructure/ledger-repository";
 import { decodeWalletCursor, encodeWalletCursor } from "#src/modules/wallet/infrastructure/wallet-cursor";
@@ -15,30 +16,35 @@ import {
   toWalletLine,
   type RawLateFeeGroup,
   type RawTransactionLine,
-  type WalletLine,
+  walletLineSchema,
 } from "./wallet-lines";
 
 export interface WalletQueryDependencies {
   connection: Connection;
 }
 
-export interface WalletPage {
-  balanceCents: number;
-  lines: WalletLine[];
-  nextCursor: string | null;
-}
+const walletPageSchema = z
+  .strictObject({ balanceCents: z.int(), lines: z.array(walletLineSchema), nextCursor: z.string().nullable() })
+  .meta({ id: "WalletPage" });
 
-export interface LateFeeRow {
-  id: string;
-  amountCents: number;
-  day: string | undefined;
-  createdAt: string;
-}
+export type WalletPage = z.infer<typeof walletPageSchema>;
 
-export interface LateFeeRowsPage {
-  rows: LateFeeRow[];
-  nextCursor: string | null;
-}
+const lateFeeRowSchema = z.strictObject({
+  id: z.string(),
+  amountCents: z.int(),
+  day: z.iso.date().optional(),
+  createdAt: z.iso.datetime(),
+});
+
+type LateFeeRow = z.infer<typeof lateFeeRowSchema>;
+
+const lateFeeRowsPageSchema = z
+  .strictObject({ rows: z.array(lateFeeRowSchema), nextCursor: z.string().nullable() })
+  .meta({ id: "LateFeeRowsPage" });
+
+export type LateFeeRowsPage = z.infer<typeof lateFeeRowsPageSchema>;
+
+export const walletAnswerSchema = z.union([walletPageSchema, lateFeeRowsPageSchema]);
 
 export interface WalletQuery {
   getWalletPage: (memberId: string, cursor?: string) => Promise<WalletPage>;

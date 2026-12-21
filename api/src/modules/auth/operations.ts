@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { currentUserSchema } from "#src/shared/http/current-user";
 import { defineOperation } from "#src/shared/http/route-set/operation";
 import type { ModuleManifest } from "#src/shared/http/route-set/route-set";
 import { emptyBodySchema } from "#src/shared/http/route-set/shared-schemas";
@@ -15,7 +17,7 @@ export const signUpOperation = defineOperation({
   description: "Creates a member account and opens a session through the session cookie.",
   access: "public",
   body: signUpBodySchema,
-  success: { status: 201, description: "The new member, signed in" },
+  success: { status: 201, description: "The new member, signed in", schema: currentUserSchema },
   errorStatuses: [400, 403, 409, 415, 429],
   businessCodes: ["EMAIL_TAKEN", "RATE_LIMITED"],
 });
@@ -27,7 +29,7 @@ export const loginOperation = defineOperation({
   description: "Opens a session through the session cookie.",
   access: "public",
   body: loginBodySchema,
-  success: { status: 200, description: "The signed-in user" },
+  success: { status: 200, description: "The signed-in user", schema: currentUserSchema },
   errorStatuses: [400, 401, 403, 415, 429],
   businessCodes: ["INVALID_CREDENTIALS", "RATE_LIMITED"],
 });
@@ -50,7 +52,7 @@ export const passwordResetRequestOperation = defineOperation({
   description: "Answers the same way whether the email is registered or not.",
   access: "public",
   body: passwordResetRequestBodySchema,
-  success: { status: 202, description: "A reset link is sent if the email is registered" },
+  success: { status: 202, description: "A reset link is sent if the email is registered", schema: z.strictObject({}) },
   errorStatuses: [400, 403, 415, 429],
   businessCodes: ["RATE_LIMITED"],
 });
@@ -71,7 +73,7 @@ export const currentUserOperation = defineOperation({
   path: "/me",
   summary: "Read the signed-in user",
   access: "signed-in",
-  success: { status: 200, description: "The signed-in user" },
+  success: { status: 200, description: "The signed-in user", schema: currentUserSchema },
   errorStatuses: [],
 });
 

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../../support/create-test-app";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { createLogger } from "#src/shared/logging/logger";
 import { FIXTURE_NOW, createMemberFixture } from "../../../support/circulation-fixtures";
@@ -12,7 +12,7 @@ import { startReplicaSetDatabase, type TestDatabase } from "../../../support/rep
 describe("top-up and mock provider routes", () => {
   let database: TestDatabase;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
 
   const post = (path: string, cookie: string) =>
     request(app).post(path).set("Origin", TEST_APP_BASE_URL).set("Content-Type", "application/json").set("Cookie", cookie);
@@ -27,7 +27,7 @@ describe("top-up and mock provider routes", () => {
     database = await startReplicaSetDatabase();
     connection = database.connection;
     const clock = new FakeClock(FIXTURE_NOW);
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

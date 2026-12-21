@@ -2,7 +2,9 @@ export const PAYMENT_STATUSES = ["PENDING", "SUCCEEDED", "ORPHANED"] as const;
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export type PaymentOutcome = "CREDITED" | "REPEATED" | "ORPHANED";
+export const PAYMENT_OUTCOMES = ["CREDITED", "REPEATED", "ORPHANED"] as const;
+
+export type PaymentOutcome = (typeof PAYMENT_OUTCOMES)[number];
 
 export interface ConfirmablePayment {
   amountCents: number;

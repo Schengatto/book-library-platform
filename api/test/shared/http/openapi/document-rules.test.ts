@@ -6,8 +6,11 @@ import { toOpenApiPath } from "#src/shared/http/openapi/parameters";
 import type { Operation } from "#src/shared/http/route-set/operation";
 import { emptyBodySchema } from "#src/shared/http/route-set/shared-schemas";
 
+type SchemaNode = Record<string, unknown>;
+
 interface OperationObject {
   tags?: string[];
+  responses?: Record<string, { content?: Record<string, { schema: SchemaNode }> }>;
   parameters?: { name: string; in: string; required: boolean }[];
   requestBody?: { required: boolean; content: Record<string, { schema: { properties?: Record<string, object> } }> };
 }
@@ -43,6 +46,25 @@ function convertsForOutput(schema: ZodType): boolean {
 }
 
 const paymentCallbackKey = "POST /api/v1/payments/callback";
+
+const componentPrefix = "#/components/schemas/";
+
+function componentSchemasOf(featureTimeTravel: boolean): Record<string, SchemaNode> {
+  const { components } = buildOpenApiDocument(apiManifests({ featureTimeTravel })) as { components: { schemas: Record<string, SchemaNode> } };
+  return components.schemas;
+}
+
+function isClosedSchema(node: SchemaNode, components: Record<string, SchemaNode>): boolean {
+  const schema = typeof node.$ref === "string" ? (components[node.$ref.replace(componentPrefix, "")] ?? {}) : node;
+  const members = (schema.anyOf ?? schema.oneOf) as SchemaNode[] | undefined;
+  if (members) return members.every((member) => isClosedSchema(member, components));
+  return schema.additionalProperties === false;
+}
+
+function hasClosedSuccessSchema({ operation, documented }: DocumentedOperation, components: Record<string, SchemaNode>): boolean {
+  const schema = documented?.responses?.[String(operation.success.status)]?.content?.["application/json"]?.schema;
+  return schema !== undefined && isClosedSchema(schema, components);
+}
 
 describe.each([true, false])("document rules with featureTimeTravel %s", (featureTimeTravel) => {
   const documentedOperations = documentedOperationsOf(featureTimeTravel);
@@ -88,6 +110,16 @@ describe.each([true, false])("document rules with featureTimeTravel %s", (featur
       .map(({ key }) => key);
 
     expect(withTransform).toEqual([]);
+  });
+
+  it("gives every 200 and 201 answer a schema without additional properties", () => {
+    const components = componentSchemasOf(featureTimeTravel);
+    const openAnswers = documentedOperations
+      .filter(({ operation }) => operation.success.status === 200 || operation.success.status === 201)
+      .filter((entry) => !hasClosedSuccessSchema(entry, components))
+      .map(({ key }) => key);
+
+    expect(openAnswers).toEqual([]);
   });
 
   it("tags every operation with its module", () => {

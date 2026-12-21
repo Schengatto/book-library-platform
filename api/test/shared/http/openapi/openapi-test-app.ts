@@ -1,6 +1,6 @@
 import { createConnection } from "mongoose";
 import pino from "pino";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../../support/create-test-app";
 import { systemRealClock } from "#src/shared/clock/business-clock";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 
@@ -10,7 +10,7 @@ export interface OpenApiTestAppFlags {
 }
 
 export function createOpenApiTestApp({ featureTimeTravel, featureApiDocs }: OpenApiTestAppFlags) {
-  return createApp({
+  return createTestApp({
     connection: createConnection(),
     logger: pino({ level: "silent" }),
     businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),

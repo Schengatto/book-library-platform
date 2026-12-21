@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { RealClock } from "#src/shared/clock/business-clock";
 import type { ClockOffsetRepository } from "#src/shared/clock/clock-offset-repository";
 import { currentClockOffsetMs } from "#src/shared/clock/clock-offset-scope";
@@ -6,10 +7,11 @@ import type { AdvanceClockBody } from "./schemas";
 const MILLISECONDS_PER_HOUR = 3_600_000;
 const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
 
-export interface DevClockView {
-  offsetMs: number;
-  businessTime: string;
-}
+export const devClockViewSchema = z
+  .strictObject({ offsetMs: z.int(), businessTime: z.iso.datetime() })
+  .meta({ id: "DevClock" });
+
+export type DevClockView = z.infer<typeof devClockViewSchema>;
 
 export interface DevClockService {
   readClock(): Promise<DevClockView>;

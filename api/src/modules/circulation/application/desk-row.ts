@@ -1,10 +1,15 @@
+import { z } from "zod";
 import { lateDays } from "#src/shared/brussels-time";
 import { chargeableLateDays } from "#src/modules/wallet/domain/late-fees";
 import type { StoredBorrowing } from "#src/modules/circulation/infrastructure/borrowing-model";
-import { toBorrowingView, type BorrowingView } from "#src/modules/circulation/infrastructure/borrowing-view";
+import { borrowingViewShape, toBorrowingView } from "#src/modules/circulation/infrastructure/borrowing-view";
 import type { DeskRepository } from "#src/modules/circulation/infrastructure/desk-repository";
 
-export type DeskRow = BorrowingView & { memberEmail: string | null; lateDays: number };
+export const deskRowSchema = z
+  .strictObject({ ...borrowingViewShape, memberEmail: z.string().nullable(), lateDays: z.int() })
+  .meta({ id: "DeskRow" });
+
+export type DeskRow = z.infer<typeof deskRowSchema>;
 
 function openLoanLateDays(row: StoredBorrowing, now: Date): number {
   if (row.status !== "ON_LOAN" || row.dueDate === null) {

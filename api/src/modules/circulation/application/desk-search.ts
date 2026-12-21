@@ -1,9 +1,10 @@
 import type { Connection } from "mongoose";
+import { z } from "zod";
 import type { StoredBorrowing } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { createDeskRepository, type DeskRepository } from "#src/modules/circulation/infrastructure/desk-repository";
 import { createMemberBorrowingRepository } from "#src/modules/circulation/infrastructure/member-borrowing-repository";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
-import { toDeskRows, type DeskRow } from "./desk-row";
+import { deskRowSchema, toDeskRows } from "./desk-row";
 
 export interface DeskSearchDependencies {
   connection: Connection;
@@ -12,10 +13,11 @@ export interface DeskSearchDependencies {
 
 export type DeskSearchQuery = { email: string } | { isbn: string };
 
-export interface DeskSearchResult {
-  holds: DeskRow[];
-  loans: DeskRow[];
-}
+export const deskSearchResultSchema = z
+  .strictObject({ holds: z.array(deskRowSchema), loans: z.array(deskRowSchema) })
+  .meta({ id: "DeskSearchResult" });
+
+export type DeskSearchResult = z.infer<typeof deskSearchResultSchema>;
 
 export type DeskSearch = (query: DeskSearchQuery) => Promise<DeskSearchResult>;
 

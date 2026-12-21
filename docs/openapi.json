@@ -73,7 +73,14 @@
         },
         "responses": {
           "201": {
-            "description": "The new member, signed in"
+            "description": "The new member, signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUser"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -163,7 +170,14 @@
         },
         "responses": {
           "200": {
-            "description": "The signed-in user"
+            "description": "The signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUser"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -305,7 +319,16 @@
         },
         "responses": {
           "202": {
-            "description": "A reset link is sent if the email is registered"
+            "description": "A reset link is sent if the email is registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -453,7 +476,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The signed-in user"
+            "description": "The signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUser"
+                }
+              }
+            }
           },
           "401": {
             "description": "Not signed in or wrong credentials",
@@ -630,7 +660,14 @@
         ],
         "responses": {
           "200": {
-            "description": "A page of references"
+            "description": "A page of references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -742,7 +779,14 @@
         },
         "responses": {
           "201": {
-            "description": "The new reference"
+            "description": "The new reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reference"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -811,7 +855,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The latest publications"
+            "description": "The latest publications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestPublications"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -861,7 +912,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The reference with the viewer status"
+            "description": "The reference with the viewer status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceDetail"
+                }
+              }
+            }
           },
           "401": {
             "description": "Not signed in or wrong credentials",
@@ -964,7 +1022,14 @@
         },
         "responses": {
           "200": {
-            "description": "The edited reference"
+            "description": "The edited reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reference"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1168,7 +1233,14 @@
         },
         "responses": {
           "201": {
-            "description": "The new hold"
+            "description": "The new hold",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Borrowing"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1271,7 +1343,14 @@
         },
         "responses": {
           "201": {
-            "description": "The waitlist entry with its position"
+            "description": "The waitlist entry with its position",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistEntry"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1453,7 +1532,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The member's borrowings"
+            "description": "The member's borrowings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberBorrowings"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1526,7 +1612,14 @@
         },
         "responses": {
           "200": {
-            "description": "The cancelled borrowing"
+            "description": "The cancelled borrowing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Borrowing"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1626,7 +1719,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The open holds and loans found"
+            "description": "The open holds and loans found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskSearchResult"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1722,7 +1822,14 @@
         ],
         "responses": {
           "200": {
-            "description": "A page of borrowings"
+            "description": "A page of borrowings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorrowingHistoryPage"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1795,7 +1902,14 @@
         },
         "responses": {
           "200": {
-            "description": "The new loan"
+            "description": "The new loan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Borrowing"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1898,7 +2012,14 @@
         },
         "responses": {
           "200": {
-            "description": "The returned borrowing"
+            "description": "The returned borrowing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Borrowing"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -1996,7 +2117,21 @@
         ],
         "responses": {
           "200": {
-            "description": "The wallet page, or the late fee rows of one loan"
+            "description": "The wallet page, or the late fee rows of one loan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WalletPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LateFeeRowsPage"
+                    }
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -2076,7 +2211,14 @@
         },
         "responses": {
           "201": {
-            "description": "The pending payment"
+            "description": "The pending payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingTopUp"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -2159,7 +2301,14 @@
         },
         "responses": {
           "200": {
-            "description": "The outcomes of the two confirmations"
+            "description": "The outcomes of the two confirmations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockPaymentOutcomes"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -2270,7 +2419,14 @@
         },
         "responses": {
           "200": {
-            "description": "The outcome of the confirmation"
+            "description": "The outcome of the confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentConfirmationOutcome"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
@@ -2358,6 +2514,957 @@
         },
         "required": [
           "error"
+        ],
+        "additionalProperties": false
+      },
+      "CurrentUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "MEMBER",
+              "LIBRARIAN"
+            ]
+          },
+          "balanceCents": {
+            "type": "integer"
+          },
+          "commitments": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "balanceCents",
+          "commitments"
+        ],
+        "additionalProperties": false
+      },
+      "SearchPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "SearchItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "copies": {
+            "type": "integer"
+          },
+          "freeCopies": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "isbn",
+          "title",
+          "author",
+          "year",
+          "copies",
+          "freeCopies"
+        ],
+        "additionalProperties": false
+      },
+      "LatestPublications": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchItem"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "ReferenceDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publisher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retailPriceCents": {
+            "type": "integer"
+          },
+          "copies": {
+            "type": "integer"
+          },
+          "committed": {
+            "type": "integer"
+          },
+          "freeCopies": {
+            "type": "integer"
+          },
+          "myBorrowing": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "HELD",
+                      "ON_LOAN",
+                      "RETURNED",
+                      "PURCHASED",
+                      "CANCELLED",
+                      "EXPIRED"
+                    ]
+                  },
+                  "holdExpiresAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "dueDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "status",
+                  "holdExpiresAt",
+                  "dueDate"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "myWaitlist": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "position": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "position"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "isbn",
+          "title",
+          "author",
+          "year",
+          "publisher",
+          "retailPriceCents",
+          "copies",
+          "committed",
+          "freeCopies",
+          "myBorrowing",
+          "myWaitlist"
+        ],
+        "additionalProperties": false
+      },
+      "Reference": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publisher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retailPriceCents": {
+            "type": "integer"
+          },
+          "copies": {
+            "type": "integer"
+          },
+          "committed": {
+            "type": "integer"
+          },
+          "freeCopies": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "isbn",
+          "title",
+          "author",
+          "year",
+          "publisher",
+          "retailPriceCents",
+          "copies",
+          "committed",
+          "freeCopies"
+        ],
+        "additionalProperties": false
+      },
+      "Borrowing": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "HELD",
+              "ON_LOAN",
+              "RETURNED",
+              "PURCHASED",
+              "CANCELLED",
+              "EXPIRED"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "WAITLIST"
+            ]
+          },
+          "heldAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "holdExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickedUpAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lateDaysPosted": {
+            "type": "integer"
+          },
+          "lateFeesCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "referenceId",
+          "isbn",
+          "title",
+          "author",
+          "status",
+          "source",
+          "heldAt",
+          "holdExpiresAt",
+          "pickedUpAt",
+          "dueDate",
+          "closedAt",
+          "lateDaysPosted",
+          "lateFeesCents"
+        ],
+        "additionalProperties": false
+      },
+      "WaitlistEntry": {
+        "type": "object",
+        "properties": {
+          "referenceId": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "WAITING",
+              "PROMOTED",
+              "LEFT",
+              "CANCELLED"
+            ]
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "position": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "referenceId",
+          "isbn",
+          "title",
+          "author",
+          "status",
+          "joinedAt",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "MemberBorrowings": {
+        "type": "object",
+        "properties": {
+          "waitlist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitlistEntry"
+            }
+          },
+          "pastWaitlist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClosedWaitlistEntry"
+            }
+          },
+          "holds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Borrowing"
+            }
+          },
+          "loans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Borrowing"
+            }
+          },
+          "history": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Borrowing"
+                }
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "nextCursor"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "waitlist",
+          "pastWaitlist",
+          "holds",
+          "loans",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "ClosedWaitlistEntry": {
+        "type": "object",
+        "properties": {
+          "referenceId": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "WAITING",
+              "PROMOTED",
+              "LEFT",
+              "CANCELLED"
+            ]
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "referenceId",
+          "isbn",
+          "title",
+          "author",
+          "status",
+          "joinedAt",
+          "closedAt"
+        ],
+        "additionalProperties": false
+      },
+      "DeskSearchResult": {
+        "type": "object",
+        "properties": {
+          "holds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeskRow"
+            }
+          },
+          "loans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeskRow"
+            }
+          }
+        },
+        "required": [
+          "holds",
+          "loans"
+        ],
+        "additionalProperties": false
+      },
+      "DeskRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "HELD",
+              "ON_LOAN",
+              "RETURNED",
+              "PURCHASED",
+              "CANCELLED",
+              "EXPIRED"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "WAITLIST"
+            ]
+          },
+          "heldAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "holdExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickedUpAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lateDaysPosted": {
+            "type": "integer"
+          },
+          "lateFeesCents": {
+            "type": "integer"
+          },
+          "memberEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lateDays": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "referenceId",
+          "isbn",
+          "title",
+          "author",
+          "status",
+          "source",
+          "heldAt",
+          "holdExpiresAt",
+          "pickedUpAt",
+          "dueDate",
+          "closedAt",
+          "lateDaysPosted",
+          "lateFeesCents",
+          "memberEmail",
+          "lateDays"
+        ],
+        "additionalProperties": false
+      },
+      "BorrowingHistoryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeskRow"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "WalletPage": {
+        "type": "object",
+        "properties": {
+          "balanceCents": {
+            "type": "integer"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/WalletTransactionLine"
+                },
+                {
+                  "$ref": "#/components/schemas/WalletLateFeeGroupLine"
+                }
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "balanceCents",
+          "lines",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "WalletTransactionLine": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "TRANSACTION"
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TOP_UP",
+              "HOLD_FEE",
+              "HOLD_FEE_REFUND",
+              "LATE_FEE",
+              "ACCOUNT_CLOSURE"
+            ]
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "cause": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "PAYMENT",
+                  "BORROWING",
+                  "USER"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "day": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "type",
+          "amountCents",
+          "cause",
+          "title",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "WalletLateFeeGroupLine": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "LATE_FEES"
+          },
+          "borrowingId": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "days": {
+            "type": "integer"
+          },
+          "totalCents": {
+            "type": "integer"
+          },
+          "lastAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "borrowingId",
+          "title",
+          "days",
+          "totalCents",
+          "lastAt"
+        ],
+        "additionalProperties": false
+      },
+      "LateFeeRowsPage": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "amountCents": {
+                  "type": "integer"
+                },
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "amountCents",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rows",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "PendingTopUp": {
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "const": "PENDING"
+          }
+        },
+        "required": [
+          "paymentId",
+          "amountCents",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "MockPaymentOutcomes": {
+        "type": "object",
+        "properties": {
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CREDITED",
+                "REPEATED",
+                "ORPHANED"
+              ]
+            }
+          }
+        },
+        "required": [
+          "outcomes"
+        ],
+        "additionalProperties": false
+      },
+      "PaymentConfirmationOutcome": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "CREDITED",
+              "REPEATED",
+              "ORPHANED"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
         ],
         "additionalProperties": false
       }

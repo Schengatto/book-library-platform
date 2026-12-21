@@ -4,12 +4,12 @@ import { AppError } from "#src/shared/errors/app-error";
 import { yearUpToSchema, type CreateReferenceInput, type EditReferenceInput, type SearchQuery } from "./schemas";
 import type { CatalogueRepository } from "./repository";
 import type { ReferenceWaitlist } from "./reference-waitlist";
-import { toReferenceView, type ReferenceView, type StoredReference } from "./reference-view";
+import { toReferenceView, type ReferenceDetail, type ReferenceView, type StoredReference } from "./reference-view";
 import { deriveSearchFields } from "./search-fields";
 import { isDuplicateKeyError } from "#src/shared/db/duplicate-key";
 import { decodeCursor } from "./search/cursor";
 import type { CatalogueSearch, SearchItem, SearchPage } from "./search/search-types";
-import type { ViewerStatus, ViewerStatusLookup } from "./viewer-status";
+import type { ViewerStatusLookup } from "./viewer-status";
 import type { CurrentUser } from "#src/shared/http/current-user";
 import { isObjectIdString } from "#src/shared/db/object-id";
 
@@ -20,8 +20,6 @@ export interface CatalogueServiceOptions {
   referenceWaitlist: ReferenceWaitlist;
   businessClock: BusinessClock;
 }
-
-export type ReferenceDetail = ReferenceView & ViewerStatus;
 
 export interface CatalogueService {
   searchReferences(query: SearchQuery): Promise<SearchPage>;

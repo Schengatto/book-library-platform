@@ -1,5 +1,6 @@
 import { Types, type Connection } from "mongoose";
-import type { PaymentOutcome } from "#src/modules/wallet/domain/payment-outcome";
+import { z } from "zod";
+import { PAYMENT_OUTCOMES } from "#src/modules/wallet/domain/payment-outcome";
 import { createPaymentRepository } from "#src/modules/wallet/infrastructure/payment-repository";
 import type { RealClock } from "#src/shared/clock/business-clock";
 import { AppError } from "#src/shared/errors/app-error";
@@ -13,7 +14,14 @@ export interface MockProviderDependencies {
   confirmPaymentCallback: ConfirmPaymentCallback;
 }
 
-export type PayWithMockProvider = (memberId: string, paymentId: string) => Promise<{ outcomes: PaymentOutcome[] }>;
+export const mockPaymentOutcomesSchema = z
+  .strictObject({ outcomes: z.array(z.enum(PAYMENT_OUTCOMES)) })
+  .meta({ id: "MockPaymentOutcomes" });
+
+export type PayWithMockProvider = (
+  memberId: string,
+  paymentId: string,
+) => Promise<z.infer<typeof mockPaymentOutcomesSchema>>;
 
 export function createPayWithMockProvider(dependencies: MockProviderDependencies): PayWithMockProvider {
   const { connection, realClock, paymentWebhookSecret, confirmPaymentCallback } = dependencies;

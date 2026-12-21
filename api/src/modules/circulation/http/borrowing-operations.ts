@@ -1,3 +1,7 @@
+import { borrowingHistoryPageSchema } from "#src/modules/circulation/application/borrowing-history";
+import { deskSearchResultSchema } from "#src/modules/circulation/application/desk-search";
+import { memberBorrowingsSchema } from "#src/modules/circulation/application/member-borrowings";
+import { borrowingViewSchema } from "#src/modules/circulation/infrastructure/borrowing-view";
 import { defineOperation } from "#src/shared/http/route-set/operation";
 import type { ModuleManifest } from "#src/shared/http/route-set/route-set";
 import { emptyBodySchema, objectIdParamsSchema } from "#src/shared/http/route-set/shared-schemas";
@@ -14,7 +18,7 @@ export const listMemberBorrowingsOperation = defineOperation({
     "Answers the holds, loans and waitlist entries of the signed-in member, with one page of past borrowings through the cursor.",
   access: "member",
   query: memberBorrowingsQuerySchema,
-  success: { status: 200, description: "The member's borrowings" },
+  success: { status: 200, description: "The member's borrowings", schema: memberBorrowingsSchema },
   errorStatuses: [400],
 });
 
@@ -27,7 +31,7 @@ export const cancelHoldOperation = defineOperation({
   params: objectIdParamsSchema,
   notFoundMessage: NO_ACTIVE_HOLD,
   body: emptyBodySchema,
-  success: { status: 200, description: "The cancelled borrowing" },
+  success: { status: 200, description: "The cancelled borrowing", schema: borrowingViewSchema },
   errorStatuses: [400, 404, 409, 415],
   businessCodes: ["HOLD_EXPIRED"],
 });
@@ -39,7 +43,7 @@ export const deskSearchOperation = defineOperation({
   description: "Finds the open holds and loans of a member by email, or of a reference by ISBN. Exactly one of the two is given.",
   access: "librarian",
   query: deskSearchQuerySchema,
-  success: { status: 200, description: "The open holds and loans found" },
+  success: { status: 200, description: "The open holds and loans found", schema: deskSearchResultSchema },
   errorStatuses: [400],
 });
 
@@ -50,7 +54,7 @@ export const borrowingHistoryOperation = defineOperation({
   description: "Lists borrowings filtered by member email, ISBN and status, one page at a time through the cursor.",
   access: "librarian",
   query: historyQuerySchema,
-  success: { status: 200, description: "A page of borrowings" },
+  success: { status: 200, description: "A page of borrowings", schema: borrowingHistoryPageSchema },
   errorStatuses: [400],
 });
 
@@ -63,7 +67,7 @@ export const confirmPickupOperation = defineOperation({
   params: objectIdParamsSchema,
   notFoundMessage: NO_ACTIVE_HOLD,
   body: emptyBodySchema,
-  success: { status: 200, description: "The new loan" },
+  success: { status: 200, description: "The new loan", schema: borrowingViewSchema },
   errorStatuses: [400, 404, 409, 415],
   businessCodes: ["HOLD_EXPIRED"],
 });
@@ -77,7 +81,7 @@ export const recordReturnOperation = defineOperation({
   params: objectIdParamsSchema,
   notFoundMessage: NO_ACTIVE_LOAN,
   body: emptyBodySchema,
-  success: { status: 200, description: "The returned borrowing" },
+  success: { status: 200, description: "The returned borrowing", schema: borrowingViewSchema },
   errorStatuses: [400, 404, 409, 415],
   businessCodes: ["LOAN_PURCHASED"],
 });

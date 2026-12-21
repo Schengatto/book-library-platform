@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request, { type Response } from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../support/create-test-app";
 import { systemRealClock } from "#src/shared/clock/business-clock";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
@@ -14,7 +14,7 @@ import { uniformRateLimits } from "../../support/rate-limits";
 describe("rate limits on account deletion", () => {
   let replicaSet: MongoMemoryReplSet;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
   let addressCounter = 0;
 
   beforeAll(async () => {
@@ -22,7 +22,7 @@ describe("rate limits on account deletion", () => {
     connection = await connectMongo(replicaSet.getUri());
     registerModels(connection);
     await syncAllIndexes(connection);
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: new FakeClock(new Date("2027-03-01T10:00:00Z")),

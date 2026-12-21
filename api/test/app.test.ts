@@ -20,6 +20,7 @@ function createTestApp(logLines: string[] = []) {
     realClock: systemRealClock,
     appBaseUrl: "http://localhost:8080",
     paymentWebhookSecret: "test-webhook-secret",
+    validateResponses: true,
   });
 }
 
