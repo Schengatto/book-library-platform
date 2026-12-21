@@ -3,7 +3,7 @@ import { ReferenceSearch } from "./ReferenceSearch";
 
 export function CataloguePage() {
   return (
-    <section className="space-y-4">
+    <section className="space-y-6">
       <h1 className={pageHeading}>Catalogue</h1>
       <ReferenceSearch />
     </section>

@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { Layout } from "#src/components/Layout";
 import { AccountPage } from "#src/features/account/AccountPage";
+import { AuthScene } from "#src/features/auth/AuthScene";
 import { ForgotPasswordPage } from "#src/features/auth/ForgotPasswordPage";
 import { LoginPage } from "#src/features/auth/LoginPage";
 import { ResetPasswordPage } from "#src/features/auth/ResetPasswordPage";
@@ -18,12 +19,17 @@ import { RequireRole } from "./RequireRole";
 
 export const appRoutes: RouteObject[] = [
   {
-    element: <Layout />,
+    element: <AuthScene />,
     children: [
       { path: "login", element: <LoginPage /> },
       { path: "signup", element: <SignUpPage /> },
       { path: "forgot-password", element: <ForgotPasswordPage /> },
       { path: "reset-password", element: <ResetPasswordPage /> },
+    ],
+  },
+  {
+    element: <Layout />,
+    children: [
       {
         element: <RequireRole roles={["MEMBER", "LIBRARIAN"]} />,
         children: [

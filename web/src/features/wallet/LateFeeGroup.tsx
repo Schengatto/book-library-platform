@@ -24,7 +24,7 @@ function LateFeeRows({ borrowingId }: { borrowingId: string }) {
   }
   return (
     <div className="space-y-2">
-      <ul className="divide-y divide-brand-100">
+      <ul className="divide-y divide-line">
         {rows.data.pages
           .flatMap((page) => page.rows)
           .map((row) => (

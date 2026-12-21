@@ -1,12 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type SubmitEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { login, startSession, useMe } from "#src/api/auth";
 import { formErrorMessage } from "#src/components/form-error-message";
-import { input, pageHeading, primaryButton, roomyCard, textButton } from "#src/components/ui-classes";
+import { fieldLabel, focusRing, input, primaryButton } from "#src/components/ui-classes";
+import { authHeading, authLead, authLink, authSecondaryLink } from "./auth-classes";
 import { safeReturnPath } from "./return-path";
 
 export function LoginPage() {
+  const emailId = useId();
+  const passwordId = useId();
   const queryClient = useQueryClient();
   const me = useMe();
   const [searchParams] = useSearchParams();
@@ -32,12 +35,16 @@ export function LoginPage() {
   }
 
   return (
-    <section className={`mx-auto max-w-sm space-y-4 ${roomyCard}`}>
-      <h1 className={pageHeading}>Log in</h1>
-      <form className="space-y-4" onSubmit={(event) => void submit(event)}>
-        <label className="block space-y-1">
-          <span>Email</span>
+    <section>
+      <h1 className={authHeading}>Log in</h1>
+      <p className={authLead}>Search the catalogue, hold a copy and collect it at the front desk</p>
+      <form className="mt-7 grid gap-5" onSubmit={(event) => void submit(event)}>
+        <div className="grid gap-1.5">
+          <label htmlFor={emailId} className={fieldLabel}>
+            Email
+          </label>
           <input
+            id={emailId}
             type="email"
             value={email}
             onChange={(event) => {
@@ -47,10 +54,13 @@ export function LoginPage() {
             required
             className={input}
           />
-        </label>
-        <label className="block space-y-1">
-          <span>Password</span>
+        </div>
+        <div className="grid gap-1.5">
+          <label htmlFor={passwordId} className={fieldLabel}>
+            Password
+          </label>
           <input
+            id={passwordId}
             type="password"
             value={password}
             onChange={(event) => {
@@ -60,24 +70,28 @@ export function LoginPage() {
             required
             className={input}
           />
-        </label>
+          <Link
+            to="/forgot-password"
+            className={`justify-self-end text-[13px] text-ink-2 underline underline-offset-3 hover:text-ink ${focusRing}`}
+          >
+            Forgot password?
+          </Link>
+        </div>
         {errorMessage !== null && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-sm text-red-700">
             {errorMessage}
           </p>
         )}
-        <button type="submit" disabled={submitting} className={primaryButton}>
+        <button type="submit" disabled={submitting} className={`w-full ${primaryButton}`}>
           Log in
         </button>
       </form>
-      <div className="flex justify-between text-sm">
-        <Link to="/signup" className={textButton}>
+      <p className={authSecondaryLink}>
+        New member?{" "}
+        <Link to="/signup" className={authLink}>
           Create an account
         </Link>
-        <Link to="/forgot-password" className={textButton}>
-          Forgot password?
-        </Link>
-      </div>
+      </p>
     </section>
   );
 }

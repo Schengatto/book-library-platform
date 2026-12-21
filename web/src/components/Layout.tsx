@@ -1,22 +1,25 @@
-import { Link, Outlet } from "react-router";
+import { NavLink, Outlet } from "react-router";
 import { useMe, type CurrentUser } from "#src/api/auth";
 import { formatEuros } from "#src/components/format-euros";
-import { secondaryButton, textButton } from "#src/components/ui-classes";
+import { focusRing } from "#src/components/ui-classes";
 import { useLogOut } from "./session-hooks";
+import { Wordmark } from "./Wordmark";
+
+const navLink = `rounded-lg px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-raised hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink ${focusRing}`;
 
 function MemberLinks({ balanceCents }: { balanceCents: number }) {
   return (
     <>
-      <Link to="/me/loans" className={textButton}>
+      <NavLink to="/me/loans" className={navLink}>
         My loans
-      </Link>
-      <Link to="/wallet" className={textButton}>
+      </NavLink>
+      <NavLink to="/wallet" className={navLink}>
         Wallet
-      </Link>
-      <span className="font-semibold text-gray-700">Balance {formatEuros(balanceCents)}</span>
-      <Link to="/account" className={textButton}>
+      </NavLink>
+      <span className="px-3 py-1.5 text-sm text-ink-2 tabular-nums">Balance {formatEuros(balanceCents)}</span>
+      <NavLink to="/account" className={navLink}>
         Account
-      </Link>
+      </NavLink>
     </>
   );
 }
@@ -24,15 +27,15 @@ function MemberLinks({ balanceCents }: { balanceCents: number }) {
 function LibrarianLinks() {
   return (
     <>
-      <Link to="/manage/references" className={textButton}>
+      <NavLink to="/manage/references" className={navLink}>
         Manage references
-      </Link>
-      <Link to="/desk" className={textButton}>
+      </NavLink>
+      <NavLink to="/desk" className={navLink}>
         Desk
-      </Link>
-      <Link to="/history" className={textButton}>
+      </NavLink>
+      <NavLink to="/history" className={navLink}>
         History
-      </Link>
+      </NavLink>
     </>
   );
 }
@@ -41,16 +44,16 @@ function Navigation({ user }: { user: CurrentUser }) {
   const logOut = useLogOut();
 
   return (
-    <nav className="flex items-center gap-6">
-      <Link to="/" className={textButton}>
+    <nav aria-label="Main" className="flex w-full flex-wrap items-center gap-1 md:w-auto">
+      <NavLink to="/" end className={navLink}>
         Catalogue
-      </Link>
+      </NavLink>
       {user.role === "LIBRARIAN" ? (
         <LibrarianLinks />
       ) : (
         <MemberLinks balanceCents={user.balanceCents} />
       )}
-      <button type="button" className={secondaryButton} onClick={logOut}>
+      <button type="button" className={navLink} onClick={logOut}>
         Log out
       </button>
     </nav>
@@ -60,12 +63,14 @@ function Navigation({ user }: { user: CurrentUser }) {
 export function Layout() {
   const me = useMe();
   return (
-    <div className="min-h-screen bg-white text-gray-900">
-      <header className="flex items-center justify-between border-b border-brand-100 bg-white px-6 py-3">
-        <span className="text-xl font-extrabold tracking-tight text-ink">Book Library</span>
-        {me.data && <Navigation user={me.data} />}
+    <div className="min-h-screen bg-page text-ink">
+      <header className="border-b border-line bg-card">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 md:px-6">
+          <Wordmark />
+          {me.data && <Navigation user={me.data} />}
+        </div>
       </header>
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8 md:px-6">
         <Outlet />
       </main>
     </div>

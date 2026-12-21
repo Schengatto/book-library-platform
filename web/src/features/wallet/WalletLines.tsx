@@ -37,7 +37,7 @@ function TransactionRow({ line }: { line: TransactionLine }) {
 
 export function WalletLines({ lines }: { lines: WalletLine[] }) {
   return (
-    <ul className="divide-y divide-brand-100">
+    <ul className="divide-y divide-line">
       {lines.map((line) =>
         line.kind === "LATE_FEES" ? (
           <LateFeeGroup key={`late-fees-${line.borrowingId}`} group={line} />

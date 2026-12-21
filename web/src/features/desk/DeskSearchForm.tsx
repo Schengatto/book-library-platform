@@ -27,8 +27,8 @@ export function DeskSearchForm({ onSearch }: DeskSearchFormProps) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-4">
-      <label className="block min-w-64 space-y-1">
+    <form onSubmit={submit} className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
+      <label className="block space-y-1 md:min-w-64">
         <span className="text-sm font-semibold">Member email</span>
         <input
           type="text"
@@ -41,8 +41,8 @@ export function DeskSearchForm({ onSearch }: DeskSearchFormProps) {
           }}
         />
       </label>
-      <span className="pb-2 text-gray-600">or</span>
-      <label className="block min-w-64 space-y-1">
+      <span className="text-gray-600 md:pb-2">or</span>
+      <label className="block space-y-1 md:min-w-64">
         <span className="text-sm font-semibold">ISBN</span>
         <input
           type="text"
@@ -55,7 +55,7 @@ export function DeskSearchForm({ onSearch }: DeskSearchFormProps) {
           }}
         />
       </label>
-      <button type="submit" className={primaryButton}>
+      <button type="submit" className={`self-start md:self-auto ${primaryButton}`}>
         Search
       </button>
       {isMissingInput ? (

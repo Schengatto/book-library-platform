@@ -40,6 +40,14 @@ describe("Layout navigation", () => {
     expect(names).toEqual(["Catalogue", "Manage references", "Desk", "History"]);
   });
 
+  it("marks the link of the current page", async () => {
+    stubApi(sessionOf(MEMBER));
+    renderApp("/me/loans");
+
+    expect(await screen.findByRole("link", { name: "My loans" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Catalogue" })).not.toHaveAttribute("aria-current");
+  });
+
   it("shows no navigation to a visitor", async () => {
     stubApi(sessionOf(null));
     renderApp("/nowhere");

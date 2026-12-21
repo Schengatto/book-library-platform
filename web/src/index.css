@@ -1,12 +1,38 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #f6f3fe;
-  --color-brand-100: #eeeafb;
-  --color-brand-200: #ddd6f9;
-  --color-brand-300: #c6b5f4;
-  --color-brand-600: #7e4ade;
-  --color-brand-700: #7431d2;
-  --color-ink: #24134a;
+  --color-brand-50: #e8f1ec;
+  --color-brand-100: #d3e4da;
+  --color-brand-200: #a9c9b7;
+  --color-brand-300: #6f9e85;
+  --color-brand-600: #2c6a4c;
+  --color-brand-700: #24583f;
+  --color-ink: #1f1b16;
+  --color-ink-2: #5e554a;
+  --color-muted: #736a5e;
+  --color-page: #f6f3ec;
+  --color-card: #fcfaf6;
+  --color-raised: #eee8dc;
+  --color-line: rgb(31 27 22 / 0.09);
+  --color-line-strong: rgb(31 27 22 / 0.18);
+  --color-gray-50: #faf8f3;
+  --color-gray-100: #f3efe6;
+  --color-gray-200: #e6e0d4;
+  --color-gray-300: #d2cabc;
+  --color-gray-400: #928878;
+  --color-gray-500: #736a5e;
+  --color-gray-600: #5e554a;
+  --color-gray-700: #4a4239;
+  --color-gray-800: #352f28;
+  --color-gray-900: #1f1b16;
+  --color-gray-950: #15120e;
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+  }
 }

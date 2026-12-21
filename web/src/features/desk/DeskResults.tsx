@@ -23,7 +23,7 @@ function DeskSection({ title, items, render }: DeskSectionProps) {
       {items.length === 0 ? (
         <p className="text-gray-600">None</p>
       ) : (
-        <ul className="divide-y divide-brand-100">{items.map(render)}</ul>
+        <ul className="divide-y divide-line">{items.map(render)}</ul>
       )}
     </section>
   );

@@ -36,6 +36,7 @@ describe("History page", () => {
     releaseFirstResponse();
     expect(await screen.findByText("Everyone")).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Loans history" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Loans history" })).toHaveAttribute("tabindex", "0");
     fireEvent.change(screen.getByLabelText("Member email"), { target: { value: "anna@example.com" } });
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "RETURNED" } });
     fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));

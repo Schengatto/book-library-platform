@@ -4,7 +4,8 @@ import { Link, Navigate } from "react-router";
 import type { ApiError } from "#src/api/api-error";
 import { signUp, startSession, useMe, type Credentials, type CurrentUser } from "#src/api/auth";
 import { formErrorMessage } from "#src/components/form-error-message";
-import { input, pageHeading, primaryButton, roomyCard, textButton } from "#src/components/ui-classes";
+import { fieldLabel, input, primaryButton } from "#src/components/ui-classes";
+import { authHeading, authLink, authSecondaryLink } from "./auth-classes";
 import { NewPasswordField } from "./NewPasswordField";
 
 export function SignUpPage() {
@@ -32,11 +33,11 @@ export function SignUpPage() {
   }
 
   return (
-    <section className={`mx-auto max-w-sm space-y-4 ${roomyCard}`}>
-      <h1 className={pageHeading}>Sign up</h1>
-      <form className="space-y-4" onSubmit={submit}>
-        <label className="block space-y-1">
-          <span>Email</span>
+    <section>
+      <h1 className={authHeading}>Sign up</h1>
+      <form className="mt-7 space-y-5" onSubmit={submit}>
+        <label className="block space-y-1.5">
+          <span className={fieldLabel}>Email</span>
           <input
             type="email"
             value={email}
@@ -61,13 +62,15 @@ export function SignUpPage() {
             {formError}
           </p>
         )}
-        <button type="submit" disabled={signUpRequest.isPending} className={primaryButton}>
+        <button type="submit" disabled={signUpRequest.isPending} className={`w-full ${primaryButton}`}>
           Sign up
         </button>
       </form>
-      <Link to="/login" className={`text-sm ${textButton}`}>
-        Already have an account? Log in
-      </Link>
+      <p className={authSecondaryLink}>
+        <Link to="/login" className={authLink}>
+          Already have an account? Log in
+        </Link>
+      </p>
     </section>
   );
 }

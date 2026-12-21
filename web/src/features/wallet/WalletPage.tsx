@@ -31,7 +31,7 @@ export function WalletPage() {
       <h1 className={pageHeading}>Wallet</h1>
       <div className={`space-y-4 ${roomyCard}`}>
         <p>
-          <span className="font-semibold">Balance</span> <span className="text-2xl font-extrabold">{formatEuros(firstPage.balanceCents)}</span>
+          <span className="font-semibold">Balance</span> <span className="text-2xl font-medium tabular-nums">{formatEuros(firstPage.balanceCents)}</span>
         </p>
         {firstPage.balanceCents < 0 ? (
           <p role="status" className="font-semibold text-red-700">
