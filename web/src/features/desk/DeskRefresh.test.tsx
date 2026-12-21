@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeskBorrowing } from "#src/features/circulation/circulation-api";
-import { borrowing, callsTo } from "#src/features/loans/loans-test-helpers";
+import { borrowing } from "#src/features/loans/loans-test-helpers";
+import { callsTo } from "#src/test/api-calls";
 import { LIBRARIAN, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 
 const DESK_REFRESH_INTERVAL_MS = 60_000;

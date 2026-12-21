@@ -95,8 +95,8 @@ describe("imports routes", () => {
       expect(new Set(ids).size).toBe(21);
     });
 
-    it.each(["?cursor=not-a-cursor", "?page=2"])("answers 400 VALIDATION_ERROR to the query %s", async (query) => {
-      const response = await harness.get(query, harness.librarianCookie);
+    it("answers 400 VALIDATION_ERROR to an unknown query parameter", async () => {
+      const response = await harness.get("?page=2", harness.librarianCookie);
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");

@@ -46,7 +46,7 @@ function RunAnomalies({ run }: { run: ImportRun }) {
   return (
     <div className="space-y-4">
       <KindButtons counts={run.anomaliesByKind} selectedKind={selectedKind} onSelect={setPickedKind} />
-      <KindAnomalies runId={run.id} kind={selectedKind} />
+      <KindAnomalies run={run} kind={selectedKind} />
     </div>
   );
 }

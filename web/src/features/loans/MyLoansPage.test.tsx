@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { referencesKeys } from "#src/features/catalogue/references-api";
 import { borrowingsKeys } from "#src/features/circulation/circulation-api";
 import { errorResponse, renderApp } from "#src/test/render-app";
-import { borrowing, callsTo, emptyBorrowings, stubLoans } from "./loans-test-helpers";
+import { callsTo } from "#src/test/api-calls";
+import { borrowing, emptyBorrowings, stubLoans } from "./loans-test-helpers";
 
 describe("MyLoansPage", () => {
   afterEach(() => {

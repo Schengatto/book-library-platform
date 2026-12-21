@@ -1,7 +1,8 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "#src/test/render-app";
-import { borrowing, callsTo, emptyBorrowings, stubLoans } from "./loans-test-helpers";
+import { callsTo } from "#src/test/api-calls";
+import { borrowing, emptyBorrowings, stubLoans } from "./loans-test-helpers";
 
 const BORROWINGS_REFRESH_INTERVAL_MS = 60_000;
 

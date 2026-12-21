@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import type { ApiError } from "#src/api/api-error";
 import { apiRequest } from "#src/api/http-client";
+import { refreshWhileRunning } from "./import-polling";
 
 export type ImportRunStatus = "RUNNING" | "COMPLETED" | "ABORTED";
 
@@ -38,8 +39,6 @@ export interface CursorPage<Item> {
 }
 
 export type CursorPages<Item> = InfiniteData<CursorPage<Item>, string | undefined>;
-
-export const IMPORT_REFRESH_INTERVAL_MS = 5000;
 
 export const importKeys = {
   runs: ["imports", "runs"] as const,
@@ -75,10 +74,6 @@ function withCursor(path: string, params: URLSearchParams, cursor: string | unde
   return query === "" ? path : `${path}?${query}`;
 }
 
-function refreshWhileRunning(isRunning: boolean): number | false {
-  return isRunning ? IMPORT_REFRESH_INTERVAL_MS : false;
-}
-
 export function useImportRuns(): UseInfiniteQueryResult<CursorPages<ImportRun>, ApiError> {
   return useInfiniteQuery<
     CursorPage<ImportRun>,
@@ -92,10 +87,7 @@ export function useImportRuns(): UseInfiniteQueryResult<CursorPages<ImportRun>, 
       apiRequest<CursorPage<ImportRun>>(withCursor("/imports", new URLSearchParams(), pageParam), { signal }),
     initialPageParam: undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    refetchInterval: ({ state }) =>
-      refreshWhileRunning(
-        state.data?.pages.some((page) => page.items.some((run) => run.status === "RUNNING")) ?? false,
-      ),
+    refetchInterval: ({ state }) => refreshWhileRunning(state.data?.pages.flatMap((page) => page.items) ?? [], Date.now()),
   });
 }
 
@@ -103,14 +95,15 @@ export function useImportRun(runId: string): UseQueryResult<ImportRun, ApiError>
   return useQuery<ImportRun, ApiError>({
     queryKey: importKeys.run(runId),
     queryFn: ({ signal }) => apiRequest<ImportRun>(`/imports/${encodeURIComponent(runId)}`, { signal }),
-    refetchInterval: ({ state }) => refreshWhileRunning(state.data?.status === "RUNNING"),
+    refetchInterval: ({ state }) => refreshWhileRunning(state.data ? [state.data] : [], Date.now()),
   });
 }
 
 export function useImportAnomalies(
-  runId: string,
+  run: ImportRun,
   kind: string,
 ): UseInfiniteQueryResult<CursorPages<ImportAnomaly>, ApiError> {
+  const runId = run.id;
   return useInfiniteQuery<
     CursorPage<ImportAnomaly>,
     ApiError,
@@ -126,5 +119,6 @@ export function useImportAnomalies(
       ),
     initialPageParam: undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    refetchInterval: () => refreshWhileRunning([run], Date.now()),
   });
 }

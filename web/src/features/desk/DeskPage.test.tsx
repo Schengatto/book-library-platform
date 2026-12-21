@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeskBorrowing } from "#src/features/circulation/circulation-api";
-import { borrowing, callsTo } from "#src/features/loans/loans-test-helpers";
+import { borrowing } from "#src/features/loans/loans-test-helpers";
+import { callsTo } from "#src/test/api-calls";
 import { referencesKeys } from "#src/features/catalogue/references-api";
 import { errorResponse, LIBRARIAN, renderApp, sessionOf, stubApi, type StubbedHandler } from "#src/test/render-app";
 import type { DeskResult } from "./desk-api";
