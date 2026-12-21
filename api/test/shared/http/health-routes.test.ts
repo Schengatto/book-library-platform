@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../support/create-test-app";
 import { systemRealClock } from "#src/shared/clock/business-clock";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
@@ -22,7 +22,7 @@ describe("GET /api/v1/health", () => {
   });
 
   it("answers 200 while Mongo answers the ping", async () => {
-    const app = createApp({
+    const app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
@@ -38,7 +38,7 @@ describe("GET /api/v1/health", () => {
   });
 
   it("sends the helmet headers", async () => {
-    const app = createApp({
+    const app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
@@ -54,7 +54,7 @@ describe("GET /api/v1/health", () => {
 
   it("answers 503 once the connection is closed", async () => {
     const closedConnection = await connectMongo(replicaSet.getUri());
-    const app = createApp({
+    const app = createTestApp({
       connection: closedConnection,
       logger: createLogger("silent"),
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),

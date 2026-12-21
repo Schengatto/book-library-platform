@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Types, type Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../../support/create-test-app";
 import { WAITLIST_MODEL, type WaitlistEntryRecord } from "#src/modules/circulation/infrastructure/waitlist-model";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { createLogger } from "#src/shared/logging/logger";
@@ -14,7 +14,7 @@ import { readWaitingCount } from "../../../support/waitlist-fixtures";
 describe("waitlist routes", () => {
   let database: TestDatabase;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
   const clock = new FakeClock(FIXTURE_NOW);
 
   const send = (method: "post" | "delete", referenceId: string, cookie?: string) => {
@@ -36,7 +36,7 @@ describe("waitlist routes", () => {
   beforeAll(async () => {
     database = await startReplicaSetDatabase();
     connection = database.connection;
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

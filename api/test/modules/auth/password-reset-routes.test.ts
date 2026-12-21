@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../support/create-test-app";
 import { PASSWORD_RESET_MODEL, type PasswordResetRecord } from "#src/modules/auth/password-reset-model";
 import { USER_MODEL, type UserRecord } from "#src/modules/auth/user-model";
 import { OUTBOX_MODEL, type OutboxRecord } from "#src/modules/notifications/outbox-model";
@@ -19,7 +19,7 @@ const START = new Date("2027-03-01T10:00:00Z");
 describe("password reset routes", () => {
   let replicaSet: MongoMemoryReplSet;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
   const businessClock = new FakeClock(START);
   const realClock = new FakeClock(START);
 
@@ -28,7 +28,7 @@ describe("password reset routes", () => {
     connection = await connectMongo(replicaSet.getUri());
     registerModels(connection);
     await syncAllIndexes(connection);
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock,

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Types, type Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../../support/create-test-app";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { createLogger } from "#src/shared/logging/logger";
 import { FIXTURE_NOW, createMemberFixture, createReferenceFixture } from "../../../support/circulation-fixtures";
@@ -18,7 +18,7 @@ const MINUTE_MS = 60_000;
 describe("wallet query route", () => {
   let database: TestDatabase;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
 
   const get = (path: string, cookie?: string) => {
     const call = request(app).get(path);
@@ -40,7 +40,7 @@ describe("wallet query route", () => {
     database = await startReplicaSetDatabase();
     connection = database.connection;
     const clock = new FakeClock(FIXTURE_NOW);
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

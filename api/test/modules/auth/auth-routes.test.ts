@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../support/create-test-app";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
 import { registerModels } from "#src/shared/db/register-models";
@@ -11,7 +11,7 @@ import { TEST_APP_BASE_URL, TEST_PASSWORD, createUserWithPassword, loginAs } fro
 describe("auth routes", () => {
   let replicaSet: MongoMemoryReplSet;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
   let email: string;
 
   beforeAll(async () => {
@@ -19,7 +19,7 @@ describe("auth routes", () => {
     connection = await connectMongo(replicaSet.getUri());
     registerModels(connection);
     const clock = new FakeClock(new Date("2027-03-01T10:00:00Z"));
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

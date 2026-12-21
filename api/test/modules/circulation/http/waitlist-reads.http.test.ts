@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../../support/create-test-app";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { createLogger } from "#src/shared/logging/logger";
 import { FIXTURE_NOW, createMemberFixture, createReferenceFixture } from "../../../support/circulation-fixtures";
@@ -12,7 +12,7 @@ import { insertWaitlistEntry } from "../../../support/waitlist-fixtures";
 describe("waitlist reads wiring", () => {
   let database: TestDatabase;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
 
   const createLoginableMember = async (): Promise<{ memberId: string; cookie: string }> => {
     const email = `member-${randomUUID()}@library.test`;
@@ -24,7 +24,7 @@ describe("waitlist reads wiring", () => {
     database = await startReplicaSetDatabase();
     connection = database.connection;
     const clock = new FakeClock(FIXTURE_NOW);
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

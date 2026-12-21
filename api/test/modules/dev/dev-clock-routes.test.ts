@@ -1,6 +1,6 @@
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../support/create-test-app";
 import { WALLET_TRANSACTION_MODEL } from "#src/modules/wallet/infrastructure/wallet-transaction-model";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { buildBusinessClock } from "#src/shared/clock/build-business-clock";
@@ -18,8 +18,8 @@ const REFERENCE_OF_2027 = { isbn: "123456789x", title: "Dune", author: "Frank He
 describe("dev clock routes", () => {
   let database: TestDatabase;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
-  let appWithoutTimeTravel: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
+  let appWithoutTimeTravel: ReturnType<typeof createTestApp>;
   let readOffsetMs: jest.Mock<Promise<number>, []>;
   let librarianCookie: string;
   let memberCookie: string;
@@ -60,13 +60,13 @@ describe("dev clock routes", () => {
       appBaseUrl: TEST_APP_BASE_URL,
       paymentWebhookSecret: TEST_WEBHOOK_SECRET,
     };
-    app = createApp({
+    app = createTestApp({
       ...dependencies,
       businessClock: buildBusinessClock(true, realClock),
       featureTimeTravel: true,
       clockOffsetRepository: { ...realRepository, readOffsetMs },
     });
-    appWithoutTimeTravel = createApp({
+    appWithoutTimeTravel = createTestApp({
       ...dependencies,
       businessClock: new FakeClock(REAL_NOW),
       featureTimeTravel: false,

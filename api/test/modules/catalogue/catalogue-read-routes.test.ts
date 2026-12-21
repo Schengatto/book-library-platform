@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../support/create-test-app";
 import { REFERENCE_MODEL } from "#src/modules/catalogue/reference-model";
 import { deriveSearchFields } from "#src/modules/catalogue/search-fields";
 import { FakeClock } from "#src/shared/clock/fake-clock";
@@ -18,7 +18,7 @@ const POTTER = { isbn: "0439139600", title: "Harry Potter", author: "J.K. Rowlin
 describe("catalogue read routes", () => {
   let replicaSet: MongoMemoryReplSet;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
   let memberCookie: string;
   let potterId: string;
 
@@ -30,7 +30,7 @@ describe("catalogue read routes", () => {
     registerModels(connection);
     await syncAllIndexes(connection);
     const clock = new FakeClock(new Date("2027-03-01T10:00:00Z"));
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

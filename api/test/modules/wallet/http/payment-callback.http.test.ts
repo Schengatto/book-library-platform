@@ -1,6 +1,6 @@
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../../support/create-test-app";
 import type { PaymentConfirmation } from "#src/modules/wallet/application/confirm-payment";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { createLogger } from "#src/shared/logging/logger";
@@ -12,7 +12,7 @@ import { startReplicaSetDatabase, type TestDatabase } from "../../../support/rep
 describe("payment callback", () => {
   let database: TestDatabase;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
 
   const postCallback = (rawBody: Buffer | string, headers: Record<string, string>) =>
     request(app).post("/api/v1/payments/callback").set("Content-Type", "application/json").set(headers).send(rawBody.toString());
@@ -29,7 +29,7 @@ describe("payment callback", () => {
     database = await startReplicaSetDatabase();
     connection = database.connection;
     const clock = new FakeClock(FIXTURE_NOW);
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

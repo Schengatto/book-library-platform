@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../support/create-test-app";
 import { WAITLIST_MODEL, type WaitlistEntryRecord } from "#src/modules/circulation/infrastructure/waitlist-model";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
@@ -15,7 +15,7 @@ import { insertWaitlistEntry } from "../../support/waitlist-fixtures";
 describe("catalogue routes wired to the waitlist", () => {
   let replicaSet: MongoMemoryReplSet;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
   let librarianCookie: string;
 
   const write = (method: "patch" | "delete", referenceId: string) =>
@@ -34,7 +34,7 @@ describe("catalogue routes wired to the waitlist", () => {
     registerModels(connection);
     await syncAllIndexes(connection);
     const clock = new FakeClock(new Date("2027-03-01T10:00:00Z"));
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,

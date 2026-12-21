@@ -1,7 +1,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import request from "supertest";
-import { createApp } from "#src/app";
+import { createTestApp } from "../../support/create-test-app";
 import { REFERENCE_MODEL } from "#src/modules/catalogue/reference-model";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { connectMongo } from "#src/shared/db/connect-mongo";
@@ -16,7 +16,7 @@ const UNKNOWN_ID = "507f1f77bcf86cd799439011";
 describe("catalogue write routes", () => {
   let replicaSet: MongoMemoryReplSet;
   let connection: Connection;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createTestApp>;
   let clock: FakeClock;
   let librarianCookie: string;
   let memberCookie: string;
@@ -35,7 +35,7 @@ describe("catalogue write routes", () => {
     registerModels(connection);
     await syncAllIndexes(connection);
     clock = new FakeClock(new Date("2027-03-01T10:00:00Z"));
-    app = createApp({
+    app = createTestApp({
       connection,
       logger: createLogger("silent"),
       businessClock: clock,
