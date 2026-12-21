@@ -3,6 +3,7 @@
 Interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk. The brief describes the rules of the library and leaves several of them open, it needs a catalogue search that holds at 100M references, and it allows AI tools while asking how they were used, so this README gives the assumptions taken on the open rules, the main design decisions and the steps to run the platform.
 
 - Brief: [resources/interview-case-book-library-platform.pdf](resources/interview-case-book-library-platform.pdf)
+- Getting started, from a clean machine to the demo: [docs/getting-started.md](docs/getting-started.md)
 - Functional design: [docs/functional-design.md](docs/functional-design.md)
 - Technical design: [docs/technical-design.md](docs/technical-design.md)
 - API reference: [docs/api-reference.md](docs/api-reference.md)
@@ -66,28 +67,10 @@ The brief leaves several rules open. The table lists each choice made to close t
 
 ## Run
 
-The prerequisites are the following:
-
-- Docker with Docker Compose
-- Node 26 (see .nvmrc), only to run the tests or the apps outside Docker
-
-From the repository root the whole stack (api, worker, web, MongoDB replica set, Redis and Mailpit) starts with the following command, and no .env file is needed because the defaults work (.env.example lists the variables):
+The page [docs/getting-started.md](docs/getting-started.md) walks step by step through the prerequisites, the .env file, the start of the whole stack, the URLs, the seeded accounts, a guided demo as member and as librarian, stop and reset, how to run the api and the web outside Docker and the usual failures. In short, from the repository root the stack starts with the following command, and the web app is then at http://localhost:8080 and Mailpit at http://localhost:8025:
 
 ```
 $ docker compose up -d --build --wait
-```
-
-Once the command returns the platform is reachable at the following addresses, all bound to 127.0.0.1:
-
-- web app: http://localhost:8080
-- api: http://localhost:8080/api/v1 (through nginx, same origin as the web app)
-- Mailpit, where every email of the platform is read: http://localhost:8025
-
-The api is usable as soon as prepare-db has created the indexes and the librarian, while the seed imports the CSV of resources in parallel, so the catalogue fills a few seconds after the start. To stop the stack, or to stop it and remove the data, run the following commands:
-
-```
-$ docker compose down
-$ docker compose down -v
 ```
 
 ### Librarian account
@@ -124,19 +107,11 @@ If the import fails before the stack is healthy the up command reports it, while
 
 ### Local development
 
-To run the apps outside Docker, prepare the database and import the CSV with the following commands:
-
-```
-$ npm ci
-$ npm run prepare-db -w api
-$ npm run seed -w api
-```
-
-With npm run dev -w web the browser sends the origin http://localhost:5173, while the api accepts only APP_BASE_URL, which defaults to http://localhost:8080, so the api should be started with APP_BASE_URL=http://localhost:5173 or login and writes answer 403.
+The api and the web run outside Docker with the variables and the commands of the [chapter 9 of the getting started guide](docs/getting-started.md#9-run-api-and-web-outside-docker), where the api needs APP_BASE_URL=http://localhost:5173 for the dev server of the web, otherwise login and writes answer 403.
 
 ### Demo
 
-The time-driven rules (hold expiry, reminders, late fees and purchase) can be seen in a few minutes by moving the business clock forward, as described in [docs/demo-time-travel.md](docs/demo-time-travel.md), which also lists the emails sent by the platform.
+The time-driven rules (hold expiry, reminders, late fees and purchase) can be seen in a few minutes by moving the business clock forward, as described in [docs/demo-time-travel.md](docs/demo-time-travel.md), which also lists the emails sent by the platform, while the guided demo of the other flows (search, hold, waitlist, pickup, return, wallet, import) is in the [chapter 6 of the getting started guide](docs/getting-started.md#6-guided-demo).
 
 ## Test
 
