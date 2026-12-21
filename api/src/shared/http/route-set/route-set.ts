@@ -34,7 +34,6 @@ export interface RouteSet {
     handler: RouteHandler<DefinedOperation>,
     slots?: RouteSlots,
   ): void;
-  staticMount(path: string, handler: RequestHandler): void;
 }
 
 export interface ModuleManifest {
@@ -89,9 +88,6 @@ export function createRouteSet(): RouteSet {
         invokeHandler(handler, parsedInputs),
       ]);
       operations.push(operation);
-    },
-    staticMount(path, handler) {
-      router.use(path, handler);
     },
   };
 }

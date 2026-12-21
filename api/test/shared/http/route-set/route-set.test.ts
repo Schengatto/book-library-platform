@@ -3,10 +3,10 @@ import request from "supertest";
 import { z } from "zod";
 import { defineOperation } from "#src/shared/http/route-set/operation";
 import { createRouteSet } from "#src/shared/http/route-set/route-set";
+import { objectIdParamsSchema } from "#src/shared/http/route-set/shared-schemas";
 import { createRouteSetTestApp } from "./route-set-test-app";
 
 const objectId = "0123456789abcdef01234567";
-const idParamsSchema = z.object({ id: z.string().regex(/^[0-9a-f]{24}$/i) }).strict();
 const emailBodySchema = z.object({ email: z.string().trim().toLowerCase() }).strict();
 const pageQuerySchema = z.object({ page: z.coerce.number().int().min(1).default(1) }).strict();
 
@@ -15,7 +15,7 @@ const renameOperation = defineOperation({
   path: "/items/:id/email",
   summary: "Change the email of an item",
   access: "public",
-  params: idParamsSchema,
+  params: objectIdParamsSchema,
   body: emailBodySchema,
   notFoundMessage: "Item not found",
   success: { status: 200, description: "Changed" },

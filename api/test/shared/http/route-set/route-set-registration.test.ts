@@ -69,17 +69,4 @@ describe("route set registration", () => {
 
     expect(response.body).toEqual({ id: "2" });
   });
-
-  it("serves a static mount next to the operations", async () => {
-    const routeSet = createRouteSet();
-    routeSet.staticMount("/assets", (_request, response) => {
-      response.send("asset");
-    });
-    const app = createRouteSetTestApp(routeSet);
-
-    const response = await request(app).get("/api/assets/file.js");
-
-    expect(response.text).toBe("asset");
-    expect(routeSet.operations).toEqual([]);
-  });
 });

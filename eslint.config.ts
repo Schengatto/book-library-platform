@@ -14,22 +14,24 @@ const clockSelectors = [
   { selector: "MemberExpression[object.name='Temporal'][property.name='Now']", message: clockGuardMessage },
 ];
 
-const routeSetSelectors = [
-  {
-    selector:
-      "CallExpression[callee.object.name=/^(router|app)$/][callee.property.name=/^(get|post|patch|put|delete|all|route)$/]",
-    message: routeSetGuardMessage,
-  },
-  {
-    selector:
-      "CallExpression[callee.object.name=/^(router|app)$/][callee.property.name='use'] > :matches(ArrowFunctionExpression, FunctionExpression)",
-    message: routeSetGuardMessage,
-  },
-  {
-    selector: "CallExpression[callee.object.name='express'][callee.property.name='Router']",
-    message: routeSetGuardMessage,
-  },
-];
+const routeCallSelector = {
+  selector:
+    "CallExpression[callee.object.name=/^(router|app)$/][callee.property.name=/^(get|post|patch|put|delete|all|route)$/]",
+  message: routeSetGuardMessage,
+};
+
+const useWithFunctionSelector = {
+  selector:
+    "CallExpression[callee.object.name=/^(router|app)$/][callee.property.name='use'] > :matches(ArrowFunctionExpression, FunctionExpression)",
+  message: routeSetGuardMessage,
+};
+
+const expressRouterSelector = {
+  selector: "CallExpression[callee.object.name='express'][callee.property.name='Router']",
+  message: routeSetGuardMessage,
+};
+
+const routeSetSelectors = [routeCallSelector, useWithFunctionSelector, expressRouterSelector];
 
 const routerImportRestriction = { name: "express", importNames: ["Router"], message: routeSetGuardMessage };
 
@@ -85,8 +87,15 @@ export default defineConfig(
     },
   },
   {
-    files: ["api/src/shared/http/route-set/**/*.ts", "api/src/app.ts"],
+    files: ["api/src/shared/http/route-set/**/*.ts"],
     rules: { "no-restricted-syntax": ["error", ...clockSelectors] },
+  },
+  {
+    files: ["api/src/app.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...clockSelectors, routeCallSelector, expressRouterSelector],
+      "no-restricted-imports": ["error", { paths: [routerImportRestriction] }],
+    },
   },
   {
     files: ["api/src/shared/clock/**/*.ts"],

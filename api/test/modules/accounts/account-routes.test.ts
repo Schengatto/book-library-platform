@@ -103,4 +103,16 @@ describe("account deletion route", () => {
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("UNAUTHENTICATED");
   });
+
+  it("answers 404 on an unknown path under /account, with or without a session", async () => {
+    const { cookie } = await signedInUser("MEMBER");
+
+    const anonymous = await request(app).get("/api/v1/account/settings");
+    const signedIn = await request(app).get("/api/v1/account/settings").set("Cookie", cookie);
+
+    for (const response of [anonymous, signedIn]) {
+      expect(response.status).toBe(404);
+      expect(response.body.error.code).toBe("NOT_FOUND");
+    }
+  });
 });

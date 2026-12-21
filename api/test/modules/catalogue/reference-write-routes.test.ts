@@ -184,6 +184,17 @@ describe("catalogue write routes", () => {
     expect(malformed.body.error.code).toBe("NOT_FOUND");
   });
 
+  it("answers 400 on DELETE with a non-empty body and keeps the reference", async () => {
+    const { id } = await createReference({ isbn: `99999${String(Math.random()).slice(2, 7)}`, title: "Kept", author: "Kept" });
+
+    const response = await write("delete", `/api/v1/references/${id}`, librarianCookie).send({ force: true });
+    const kept = await request(app).get(`/api/v1/references/${id}`).set("Cookie", memberCookie);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(kept.status).toBe(200);
+  });
+
   it("deletes an unused reference with 204 and refuses one in use", async () => {
     const free = await createReference({ isbn: "0000000011", title: "Free Book", author: "Free Author" });
     const busy = await createReference({ isbn: "0000000012", title: "Used Book", author: "Used Author" });

@@ -1,7 +1,7 @@
 import { defineOperation } from "#src/shared/http/route-set/operation";
 import { emptyBodySchema, emptyQuerySchema, objectIdParamsSchema } from "#src/shared/http/route-set/shared-schemas";
 
-const REFERENCE_NOT_FOUND = "Reference not found";
+export const REFERENCE_NOT_FOUND = "Reference not found";
 
 export const placeHoldOperation = defineOperation({
   method: "post",

@@ -1,16 +1,24 @@
 import { buildOpenApiDocument } from "#src/shared/http/openapi/build-document";
 import { apiManifests, undocumentedBasePaths } from "#src/shared/http/openapi/manifest-table";
+import { openApiDocumentBasePath } from "#src/shared/http/openapi/openapi-routes";
 import { toOpenApiPath } from "#src/shared/http/openapi/parameters";
 import type { Operation } from "#src/shared/http/route-set/operation";
 import { createOpenApiTestApp } from "./openapi-test-app";
+
+const paymentCallbackKey = "POST /api/v1/payments/callback";
+const openApiDocumentKey = `GET ${openApiDocumentBasePath}`;
 
 function operationKey(basePath: string, operation: Operation): string {
   return `${operation.method.toUpperCase()} ${toOpenApiPath(basePath + operation.path)}`;
 }
 
-function mountedOperationKeys(featureTimeTravel: boolean): string[] {
+function allMountedOperations(featureTimeTravel: boolean) {
   const app = createOpenApiTestApp({ featureTimeTravel, featureApiDocs: true });
-  return (app.locals.mountedOperations ?? [])
+  return app.locals.mountedOperations ?? [];
+}
+
+function mountedOperationKeys(featureTimeTravel: boolean): string[] {
+  return allMountedOperations(featureTimeTravel)
     .filter(({ basePath }) => !undocumentedBasePaths.includes(basePath))
     .map(({ basePath, operation }) => operationKey(basePath, operation));
 }
@@ -46,13 +54,20 @@ describe.each([true, false])("route coverage with featureTimeTravel %s", (featur
   });
 
   it("mounts the openapi route only outside the document", () => {
-    const app = createOpenApiTestApp({ featureTimeTravel, featureApiDocs: true });
-    const openApiKeys = (app.locals.mountedOperations ?? [])
-      .filter(({ basePath }) => basePath === "/api/v1/openapi.json")
+    const openApiKeys = allMountedOperations(featureTimeTravel)
+      .filter(({ basePath }) => basePath === openApiDocumentBasePath)
       .map(({ basePath, operation }) => operationKey(basePath, operation));
 
-    expect(openApiKeys).toEqual(["GET /api/v1/openapi.json"]);
-    expect(documentOperationKeys(featureTimeTravel)).not.toContain("GET /api/v1/openapi.json");
+    expect(openApiKeys).toEqual([openApiDocumentKey]);
+    expect(documentOperationKeys(featureTimeTravel)).not.toContain(openApiDocumentKey);
+  });
+
+  it("gives provider access only to the payment callback", () => {
+    const providerKeys = allMountedOperations(featureTimeTravel)
+      .filter(({ operation }) => operation.access === "provider")
+      .map(({ basePath, operation }) => operationKey(basePath, operation));
+
+    expect(providerKeys).toEqual([paymentCallbackKey]);
   });
 });
 

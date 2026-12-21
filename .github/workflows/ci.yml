@@ -53,6 +53,7 @@ jobs:
       - name: OpenAPI document up to date
         run: |
           npm run openapi
+          git add -N docs/openapi.json
           git diff --exit-code docs/openapi.json
       - name: Tests
         run: npm test

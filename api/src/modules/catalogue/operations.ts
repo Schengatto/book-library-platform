@@ -2,13 +2,13 @@ import {
   joinWaitlistOperation,
   leaveWaitlistOperation,
   placeHoldOperation,
+  REFERENCE_NOT_FOUND,
 } from "#src/modules/circulation/http/reference-operations";
 import { defineOperation } from "#src/shared/http/route-set/operation";
 import type { ModuleManifest } from "#src/shared/http/route-set/route-set";
 import { emptyBodySchema, objectIdParamsSchema } from "#src/shared/http/route-set/shared-schemas";
 import { createReferenceSchema, editReferenceSchema, MIN_YEAR, searchQuerySchema } from "./schemas";
 
-const REFERENCE_NOT_FOUND = "Reference not found";
 const YEAR_RULE = `The year, when given, goes from ${String(MIN_YEAR)} to the current year in Brussels; a later year answers VALIDATION_ERROR on the year field.`;
 
 export const searchReferencesOperation = defineOperation({

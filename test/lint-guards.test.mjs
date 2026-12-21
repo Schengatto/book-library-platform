@@ -123,6 +123,26 @@ describe("repository lint guards", () => {
     assert.equal(importRuleIds.includes("no-restricted-imports"), false);
   });
 
+  for (const [name, source, expectedRule] of [
+    ["app.get", "app.get('/x', handler);", "no-restricted-syntax"],
+    ["express.Router()", "export const created = express.Router();", "no-restricted-syntax"],
+    ["a Router import from express", 'import { Router } from "express";\nexport const created = Router;\n', "no-restricted-imports"],
+  ]) {
+    it(`flags ${name} in api/src/app.ts`, async () => {
+      const ruleIds = await ruleIdsFor("api/src/app.ts", source);
+
+      assert.equal(ruleIds.includes(expectedRule), true);
+    });
+  }
+
+  it("allows app.use with a middleware or a function in api/src/app.ts", async () => {
+    const source = "app.use(helmet());\napp.use((request, response, next) => {\n  next();\n});\n";
+
+    const ruleIds = await ruleIdsFor("api/src/app.ts", source);
+
+    assert.equal(ruleIds.includes("no-restricted-syntax"), false);
+  });
+
   it("keeps the clock guard inside the route set and app.ts", async () => {
     for (const virtualPath of ["api/src/shared/http/route-set/x.ts", "api/src/app.ts"]) {
       const ruleIds = await ruleIdsFor(virtualPath, dateInModule);
