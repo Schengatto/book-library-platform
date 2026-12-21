@@ -19,6 +19,7 @@ jobs:
     env:
       MONGOMS_VERSION: "9.0.9"
       MONGOMS_DOWNLOAD_DIR: /home/runner/.cache/mongodb-binaries
+      SCARF_ANALYTICS: "false"
     services:
       redis:
         image: redis:8.12.2-alpine

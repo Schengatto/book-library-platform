@@ -1,4 +1,4 @@
-import { Router, type Express, type Request, type RequestHandler, type Response } from "express";
+import express, { Router, type Express, type Request, type RequestHandler, type Response } from "express";
 import { accessChecksOf } from "./access";
 import type { Operation, RouteInput } from "./operation";
 import { createInputParser, type ParsedInput } from "./parse-input";
@@ -34,6 +34,7 @@ export interface RouteSet {
     handler: RouteHandler<DefinedOperation>,
     slots?: RouteSlots,
   ): void;
+  serveStatic(directory: string, beforeServe?: RequestHandler[]): void;
 }
 
 export interface ModuleManifest {
@@ -88,6 +89,9 @@ export function createRouteSet(): RouteSet {
         invokeHandler(handler, parsedInputs),
       ]);
       operations.push(operation);
+    },
+    serveStatic(directory, beforeServe = []) {
+      router.use([...beforeServe, express.static(directory)]);
     },
   };
 }

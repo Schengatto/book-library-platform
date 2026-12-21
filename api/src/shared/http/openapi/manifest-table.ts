@@ -3,6 +3,7 @@ import { authManifest } from "#src/modules/auth/operations";
 import { catalogueManifest } from "#src/modules/catalogue/operations";
 import { borrowingsManifest } from "#src/modules/circulation/http/borrowing-operations";
 import { devClockManifest } from "#src/modules/dev/operations";
+import { apiDocsBasePath } from "#src/modules/docs/operations";
 import {
   mockProviderManifest,
   paymentCallbackManifest,
@@ -12,7 +13,7 @@ import { healthManifest } from "#src/shared/http/health-operations";
 import type { ModuleManifest } from "#src/shared/http/route-set/route-set";
 import { openApiDocumentBasePath } from "./openapi-routes";
 
-export const undocumentedBasePaths: readonly string[] = [openApiDocumentBasePath];
+export const undocumentedBasePaths: readonly string[] = [openApiDocumentBasePath, apiDocsBasePath];
 
 const documentedManifests: readonly ModuleManifest[] = [
   { ...healthManifest, tag: "health" },
