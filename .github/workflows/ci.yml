@@ -50,6 +50,10 @@ jobs:
         run: npm run test:guards
       - name: Typecheck
         run: npm run typecheck
+      - name: OpenAPI document up to date
+        run: |
+          npm run openapi
+          git diff --exit-code docs/openapi.json
       - name: Tests
         run: npm test
         env:

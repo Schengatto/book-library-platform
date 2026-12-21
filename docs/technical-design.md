@@ -782,6 +782,7 @@ The HTTP status is 400 (validation), 401, 403, 404, 409 (business rule), 413, 41
 | POST | /mock-provider/pay/:paymentId | member | Simulates the provider: calls the callback twice |
 | GET | /dev/clock | librarian, dev only | Current offset and business time |
 | POST | /dev/clock | librarian, dev only | Advance the business clock by days or hours |
+| GET | /openapi.json | public, FEATURE_API_DOCS only | OpenAPI 3.1 document of the api |
 
 Section 5 names the errors of each step (LIMIT_REACHED, BALANCE_TOO_LOW, NO_COPY_AVAILABLE, ALREADY_HAS_REFERENCE, ALREADY_WAITING), while the rules of section 5 and 8 add the following:
 
@@ -812,6 +813,32 @@ The accounts add the following codes:
 When both HAS_COMMITMENTS and NEGATIVE_BALANCE apply, the answer is HAS_COMMITMENTS, since the books are returned first and the late fees of the return change the debt.
 
 The README carries the full reference with request and response examples.
+
+### 11.1 Route set and OpenAPI document
+
+The goal of the route set is to keep every route and its documentation in one place, so each endpoint of the table above is declared as an operation (method, path, access, schemas of body, query and params, success answer, error statuses and business codes) and the module mounts it through a route set instead of a plain Express router. Every module exports a manifest with its base path and its operations, the app mounts the route sets of the modules and the converter in api/src/shared/http/openapi builds the OpenAPI 3.1 document from the same manifests, which means that a route can not be mounted without being in the document.
+
+The access of an operation is one of the following values:
+
+- public: no session, ex: health, signup and login
+- signed-in: member or librarian session, the role any of the table
+- member: member session only
+- librarian: librarian session only
+- provider: no session, only for the payment callback
+
+The provider access is used only by POST /payments/callback, which is protected by the HMAC check of the chapter 10 and not by a session, while POST /mock-provider/pay/:paymentId stays member, since it is the member that simulates the payment from the web.
+
+For every request the route set runs the access check, then the middlewares the operation needs before the parse (the raw body of the payment callback), then the parse of body, query and params in this order, then the middlewares after the parse and at the end the handler, which receives only the parsed values and the current user. A body or a query that does not match its strict schema answers VALIDATION_ERROR 400 with the Zod issues in details, while params that do not match answer NOT_FOUND 404 with the message of the operation (ex: Reference not found), because an id that can not exist is a resource that does not exist. Every non-GET operation declares a JSON body, an empty strict object when it takes no input, with the only exception of the payment callback, which documents its body and the X-Timestamp and X-Signature headers without parsing them, since the HMAC check is needed to run on the raw body first.
+
+The move to the route set keeps the answers of the declared routes, with the following accepted differences:
+
+- year after the current one: the check moved from the schema into the catalogue service (add and edit), so the document does not change every year, and a body with a wrong field and a future year answers first with the schema issues and only on the next request with the year issue
+- unknown subpaths under /account, /references and /dev (the last one only with FEATURE_TIME_TRAVEL): they answer 404 NOT_FOUND instead of 401 or 403, because the role is checked per operation and no more on the whole router
+- non-empty body on DELETE /references/:id and POST /auth/logout: it answers VALIDATION_ERROR 400 where before the body was ignored, and the web sends no body there
+
+The document is served on GET /api/v1/openapi.json without session only when FEATURE_API_DOCS is true (default false), otherwise the path answers 404 NOT_FOUND, and this route is not part of the document itself. The served document follows FEATURE_TIME_TRAVEL, while the copy committed in docs/openapi.json is built with FEATURE_TIME_TRAVEL off, so the /dev paths are not in it. The committed copy has 2-space indent and a final newline and it does not depend on APP_BASE_URL (the session cookie is described as sid, named __Host-sid over https), so two runs on any machine give the same text. After a change of a route is needed to regenerate it with the following command:
+
+$ npm run openapi
 
 ## 12. Front-end
 
@@ -871,7 +898,11 @@ Scenario: An expired hold cannot be cancelled
   And the balance of "anna" is 7.00 euro
 ```
 
-After every BDD and concurrency scenario a ledger check compares the balanceCents of each member with the sum of its transactions and with the balanceAfterCents of the last one. This means that a drift between the cache and the ledger fails the test that caused it. CI runs lint, type check, tests, build and npm audit for api and web on every pull request.
+After every BDD and concurrency scenario a ledger check compares the balanceCents of each member with the sum of its transactions and with the balanceAfterCents of the last one. This means that a drift between the cache and the ledger fails the test that caused it.
+
+The route set of the chapter 11.1 has its own tests in api/test/shared/http/openapi. The coverage test builds the app with FEATURE_TIME_TRAVEL on and off and checks that the operations mounted are exactly the operations of the document, each method and path once, and that GET /api/v1/openapi.json is mounted but stays out of the document. The document rules test validates the document against the OpenAPI 3.1 schema and checks the rules of the chapter 11.1, which are a JSON body on every non-GET but the payment callback, no required body where the operation takes no input, the body and the signature headers of the callback, no transform in the response schemas and a tag per module. Since a route mounted outside the route set would escape both tests, an ESLint rule fails on the calls get, post, patch, put, delete, all and route of a router or of the app, on use with an inline function, on express.Router() and on the import of Router from express, in every file under api/src except the route set and app.ts, and the test:guards script checks that the rule hits and misses where expected.
+
+CI runs lint, type check, tests, build and npm audit for api and web on every pull request. After the type check it regenerates the OpenAPI document and runs git diff --exit-code docs/openapi.json, so a route changed without committing the new document fails the pull request.
 
 ## 15. Delivery plan
 

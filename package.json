@@ -22,6 +22,7 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "test:bdd": "npm run test:bdd -w api",
+    "openapi": "npm run openapi -w api",
     "test:guards": "node --test test/lint-guards.test.mjs"
   },
   "devDependencies": {
