@@ -1,4 +1,5 @@
 import type { Connection } from "mongoose";
+import { brusselsYear } from "#src/shared/brussels-time";
 import type { Logger } from "#src/shared/logging/logger";
 import { createAnomalyRecorder, type AnomalyRecorder } from "./anomaly-recorder";
 import { createBatchWriter } from "./batch-writer";
@@ -34,7 +35,14 @@ export async function importReferences(
   const summary = createEmptySummary();
   const anomalies = createAnomalyRecorder(connection, logger, context.runId);
   const writer = createBatchWriter(connection, summary, anomalies, logger);
-  const intake = { summary, anomalies, writer, importedAt: context.startedAt, acceptedIsbns: new Set<string>() };
+  const intake = {
+    summary,
+    anomalies,
+    writer,
+    importedAt: context.startedAt,
+    currentYear: brusselsYear(context.clock.now()),
+    acceptedIsbns: new Set<string>(),
+  };
   await startRun(connection, logger, context);
   try {
     for await (const entry of entries) {

@@ -12,6 +12,7 @@ export interface IntakeContext {
   anomalies: AnomalyRecorder;
   writer: BatchWriter;
   importedAt: Date;
+  currentYear: number;
   acceptedIsbns: Set<string>;
 }
 
@@ -43,7 +44,7 @@ export async function intakeEntry(entry: CsvEntry, context: IntakeContext): Prom
   }
   const { row, line } = entry;
   const rowId = toRowId(row);
-  const mapped = mapCsvRow(row);
+  const mapped = mapCsvRow(row, context.currentYear);
   if (mapped.kind === "skipped") {
     reject(context, { kind: mapped.reason, rowId, line, isbn: mapped.rawIsbn, detail: null });
     return;
