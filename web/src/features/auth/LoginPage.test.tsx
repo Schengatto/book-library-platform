@@ -66,6 +66,30 @@ describe("LoginPage", () => {
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
   });
 
+  it("shows the library photo as decoration next to the brand", async () => {
+    stubApi(sessionOf(null));
+    const { container } = renderApp("/login");
+
+    expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
+    const photo = container.querySelector("img");
+    expect(photo).toHaveAttribute("alt", "");
+    expect(photo?.getAttribute("src")).toContain("library");
+    expect(photo).toHaveAttribute("fetchpriority", "high");
+    expect(screen.getByText("Book Library")).toBeInTheDocument();
+    expect(screen.getByText("Royal Library of Belgium")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  });
+
+  it("reaches the forgot password link after the password field when tabbing", async () => {
+    stubApi(sessionOf(null));
+    renderApp("/login");
+
+    const passwordField = await screen.findByLabelText("Password");
+    const forgotLink = screen.getByRole("link", { name: "Forgot password?" });
+
+    expect(passwordField.compareDocumentPosition(forgotLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("redirects away from the login page when a session already exists", async () => {
     stubApi({ ...sessionOf(MEMBER), "GET /health": () => Response.json({ status: "ok" }) });
     const { router } = renderApp("/login");

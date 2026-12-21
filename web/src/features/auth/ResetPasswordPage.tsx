@@ -4,7 +4,8 @@ import { Link, useLocation, useNavigate } from "react-router";
 import type { ApiError } from "#src/api/api-error";
 import { confirmPasswordReset, endSession, type PasswordResetConfirmation } from "#src/api/auth";
 import { formErrorMessage } from "#src/components/form-error-message";
-import { input, pageHeading, primaryButton, roomyCard, textButton } from "#src/components/ui-classes";
+import { fieldLabel, input, primaryButton } from "#src/components/ui-classes";
+import { authHeading, authLink } from "./auth-classes";
 import { NewPasswordField } from "./NewPasswordField";
 import { readResetToken } from "./reset-token";
 
@@ -13,12 +14,12 @@ const PASSWORDS_DIFFER_MESSAGE = "The two passwords do not match";
 
 function InvalidLink() {
   return (
-    <section className={`mx-auto max-w-sm space-y-4 ${roomyCard}`}>
-      <h1 className={pageHeading}>Reset password</h1>
+    <section className="space-y-5">
+      <h1 className={authHeading}>Reset password</h1>
       <p role="alert" className="text-red-700">
         {LINK_INVALID_MESSAGE}
       </p>
-      <Link to="/forgot-password" className={textButton}>
+      <Link to="/forgot-password" className={authLink}>
         Ask for a new link
       </Link>
     </section>
@@ -73,17 +74,17 @@ export function ResetPasswordPage() {
     : confirmation.error && formErrorMessage(confirmation.error);
 
   return (
-    <section className={`mx-auto max-w-sm space-y-4 ${roomyCard}`}>
-      <h1 className={pageHeading}>Reset password</h1>
+    <section>
+      <h1 className={authHeading}>Reset password</h1>
       <form
-        className="space-y-4"
+        className="mt-7 space-y-5"
         onSubmit={(event) => {
           submit(event, token);
         }}
       >
         <NewPasswordField label="New password" value={password} onChange={setPassword} />
-        <label className="block space-y-1">
-          <span>Repeat new password</span>
+        <label className="block space-y-1.5">
+          <span className={fieldLabel}>Repeat new password</span>
           <input
             type="password"
             value={repeatedPassword}
@@ -102,7 +103,7 @@ export function ResetPasswordPage() {
             {errorMessage}
           </p>
         )}
-        <button type="submit" disabled={confirmation.isPending} className={primaryButton}>
+        <button type="submit" disabled={confirmation.isPending} className={`w-full ${primaryButton}`}>
           Set new password
         </button>
       </form>

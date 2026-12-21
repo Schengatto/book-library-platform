@@ -26,7 +26,7 @@ function Section({ title, items, render }: SectionProps) {
       <h2 id={headingId} className="text-xl font-bold">
         {title}
       </h2>
-      <ul className="divide-y divide-brand-100">{items.map(render)}</ul>
+      <ul className="divide-y divide-line">{items.map(render)}</ul>
     </section>
   );
 }

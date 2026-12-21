@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Fragment } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import type { ApiError } from "#src/api/api-error";
 import { NotFoundPage } from "#src/app/NotFoundPage";
@@ -13,9 +14,30 @@ function readResultsPath(state: unknown): string {
   return "/";
 }
 
-function describeBook(reference: ReferenceDetail): string {
-  const parts = [reference.author, reference.year?.toString(), reference.publisher, `ISBN ${reference.isbn}`];
-  return parts.filter((part) => part !== null && part !== undefined).join(" - ");
+interface BookFact {
+  name: string;
+  text: string | null;
+  isCode: boolean;
+}
+
+function BookFacts({ reference }: { reference: ReferenceDetail }) {
+  const facts: BookFact[] = [
+    { name: "author", text: reference.author, isCode: false },
+    { name: "year", text: reference.year === null ? null : String(reference.year), isCode: true },
+    { name: "publisher", text: reference.publisher, isCode: false },
+    { name: "isbn", text: `ISBN ${reference.isbn}`, isCode: true },
+  ];
+  const knownFacts = facts.filter((fact) => fact.text !== null);
+  return (
+    <p className="text-ink-2">
+      {knownFacts.map((fact, index) => (
+        <Fragment key={fact.name}>
+          {index > 0 && " - "}
+          <span className={fact.isCode ? "font-mono text-sm" : undefined}>{fact.text}</span>
+        </Fragment>
+      ))}
+    </p>
+  );
 }
 
 export function BookPage() {
@@ -46,12 +68,12 @@ export function BookPage() {
   const reference = book.data;
   return (
     <section className="space-y-4">
-      <Link to={readResultsPath(location.state)} className={textButton}>
+      <Link to={readResultsPath(location.state)} className={`mb-6 inline-block ${textButton}`}>
         Back to results
       </Link>
       <h1 className={pageHeading}>{reference.title}</h1>
-      <p className="text-gray-600">{describeBook(reference)}</p>
-      <p className={pill}>
+      <BookFacts reference={reference} />
+      <p className={`font-mono ${pill}`}>
         Availability: {reference.freeCopies} of {reference.copies} copies free
       </p>
       <BookActions reference={reference} />

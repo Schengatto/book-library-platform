@@ -42,7 +42,7 @@ export function HistoryList({ items, pastWaitlist, hasMore, isLoadingMore, loadM
       <h2 id="history-heading" className="text-xl font-bold">
         History
       </h2>
-      <ul className="divide-y divide-brand-100">
+      <ul className="divide-y divide-line">
         {items.map((item) => (
           <HistoryRow key={item.id} item={item} />
         ))}
@@ -60,7 +60,7 @@ export function HistoryList({ items, pastWaitlist, hasMore, isLoadingMore, loadM
       {pastWaitlist.length === 0 ? null : (
         <div className="space-y-2">
           <h3 className="text-lg font-semibold">Past waitlist</h3>
-          <ul className="divide-y divide-brand-100">
+          <ul className="divide-y divide-line">
             {pastWaitlist.map((entry) => (
               <PastWaitlistRow key={`${entry.referenceId}-${entry.joinedAt}`} entry={entry} />
             ))}

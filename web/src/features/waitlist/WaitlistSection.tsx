@@ -41,7 +41,7 @@ export function WaitlistSection({ entries }: { entries: WaitlistEntry[] }) {
       <h2 id="waitlist-heading" className="text-xl font-bold">
         Waitlist
       </h2>
-      <ul className="divide-y divide-brand-100">
+      <ul className="divide-y divide-line">
         {entries.map((entry) => (
           <WaitlistRow key={entry.referenceId} entry={entry} />
         ))}

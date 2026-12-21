@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { secondaryButton } from "#src/components/ui-classes";
 import { flattenUniqueById } from "./flatten-unique";
 import type { SearchItem } from "./references-api";
-import { ResultRow, SearchError, SearchMessage } from "./SearchResults";
+import { ResultRow, SearchError, SearchMessage, resultList } from "./SearchResults";
 import { SearchForm } from "./SearchForm";
-import { hasActiveFilters, isSearchable, isYearRangeReversed, readFilters, writeFilters } from "./search-filters";
+import {
+  hasActiveFilters,
+  isSearchable,
+  isYearRangeReversed,
+  readFilters,
+  writeFilters,
+  type SearchFilters,
+} from "./search-filters";
 import { useDebouncedValue } from "./use-debounced-value";
 import { useReferenceSearch } from "./use-reference-search";
 
@@ -33,18 +40,25 @@ export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
     setDraftFilters(urlFilters);
   }, [searchParams, urlFilters]);
 
+  const applyFilters = useCallback(
+    (filters: SearchFilters) => {
+      const written = writeFilters(filters);
+      if (written.toString() === lastKnownQuery.current) {
+        return;
+      }
+      lastKnownQuery.current = written.toString();
+      setSearchParams(written, { replace: true });
+    },
+    [setSearchParams],
+  );
+
   useEffect(() => {
     if (lastHandledDraft.current === debouncedDraft) {
       return;
     }
     lastHandledDraft.current = debouncedDraft;
-    const written = writeFilters(debouncedDraft);
-    if (written.toString() === lastKnownQuery.current) {
-      return;
-    }
-    lastKnownQuery.current = written.toString();
-    setSearchParams(written, { replace: true });
-  }, [debouncedDraft, setSearchParams]);
+    applyFilters(debouncedDraft);
+  }, [debouncedDraft, applyFilters]);
 
   const isSearching = isSearchable(urlFilters);
   const isRangeReversed = isYearRangeReversed(urlFilters);
@@ -66,7 +80,7 @@ export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
       )}
       {isSearching && search.isSuccess && items.length === 0 && <SearchMessage>No results</SearchMessage>}
       {items.length > 0 && (
-        <ul className={search.isPlaceholderData ? "space-y-3 opacity-50" : "space-y-3"}>
+        <ul className={`${resultList} ${search.isPlaceholderData ? "opacity-50" : ""}`}>
           {items.map((item) => (
             <ResultRow key={item.id} item={item} resultsPath={resultsPath} actions={renderRowActions?.(item)} />
           ))}

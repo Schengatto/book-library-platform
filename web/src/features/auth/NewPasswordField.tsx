@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { input } from "#src/components/ui-classes";
+import { fieldLabel, input } from "#src/components/ui-classes";
 
 const PASSWORD_MIN_LENGTH = 10;
 
@@ -13,8 +13,8 @@ export function NewPasswordField({ label, value, onChange }: NewPasswordFieldPro
   const hintId = useId();
   return (
     <div className="space-y-1">
-      <label className="block space-y-1">
-        <span>{label}</span>
+      <label className="block space-y-1.5">
+        <span className={fieldLabel}>{label}</span>
         <input
           type="password"
           value={value}

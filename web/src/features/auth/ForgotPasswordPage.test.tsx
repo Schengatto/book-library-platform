@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { errorResponse, renderApp, sessionOf, stubApi } from "#src/test/render-app";
+import { MEMBER, errorResponse, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 
 async function requestReset(): Promise<void> {
   fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "someone@example.com" } });
@@ -24,6 +24,18 @@ describe("ForgotPasswordPage", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("If an account exists, we sent you an email");
     });
+  });
+
+  it("leads a signed-in member back to the catalogue from the brand", async () => {
+    stubApi({ ...sessionOf(MEMBER), "GET /health": () => Response.json({ status: "ok" }) });
+    const { router } = renderApp("/forgot-password");
+
+    fireEvent.click(await screen.findByRole("link", { name: /Book Library/ }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+    expect(await screen.findByText(/Type a title, an author or a year/)).toBeInTheDocument();
   });
 
   it("asks to retry later instead when rate limited", async () => {
