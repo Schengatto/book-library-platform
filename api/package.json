@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@cucumber/cucumber": "13.3.0",
+    "@seriousme/openapi-schema-validator": "2.12.0",
     "@types/express": "5.0.6",
     "@types/jest": "30.0.0",
     "@types/node": "26.6.12",
