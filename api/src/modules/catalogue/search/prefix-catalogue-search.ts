@@ -14,6 +14,7 @@ import {
 } from "./search-types";
 
 const MONGO_MAX_TIME_EXPIRED_CODE = 50;
+const LATEST_PUBLICATIONS_INDEX = { year: -1, sortKey: 1 } as const;
 const SEARCH_RESULT_PROJECTION = "isbn title author year copies committed sortKey";
 
 type FoundReference = Pick<ReferenceRecord, "isbn" | "title" | "author" | "year" | "copies" | "committed" | "sortKey"> & {
@@ -72,6 +73,18 @@ export function createPrefixCatalogueSearch(connection: Connection): CatalogueSe
         }
         throw error;
       }
+    },
+    async latestPublications() {
+      const found = await connection
+        .model<ReferenceRecord>(REFERENCE_MODEL)
+        .find({ year: { $ne: null } })
+        .hint(LATEST_PUBLICATIONS_INDEX)
+        .sort(LATEST_PUBLICATIONS_INDEX)
+        .limit(PAGE_SIZE)
+        .maxTimeMS(MAX_QUERY_TIME_MS)
+        .select(SEARCH_RESULT_PROJECTION)
+        .lean<FoundReference[]>();
+      return found.map(toSearchItem);
     },
   };
 }

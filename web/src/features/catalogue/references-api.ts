@@ -38,6 +38,7 @@ export const referencesKeys = {
   searches: ["references", "search"] as const,
   search: (filters: SearchFilters) => ["references", "search", normaliseFilters(filters)] as const,
   detail: (id: string) => ["references", "detail", id] as const,
+  latest: ["references", "search", "latest"] as const,
 };
 
 function buildSearchPath(filters: SearchFilters, cursor: string | null): string {
@@ -50,6 +51,10 @@ function buildSearchPath(filters: SearchFilters, cursor: string | null): string 
 
 export function searchReferences(filters: SearchFilters, cursor: string | null, signal: AbortSignal): Promise<SearchPage> {
   return apiRequest<SearchPage>(buildSearchPath(filters, cursor), { signal });
+}
+
+export function fetchLatestPublications(signal: AbortSignal): Promise<{ items: SearchItem[] }> {
+  return apiRequest<{ items: SearchItem[] }>("/references/latest-publications", { signal });
 }
 
 export function fetchReference(id: string, signal: AbortSignal): Promise<ReferenceDetail> {

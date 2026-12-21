@@ -8,7 +8,7 @@ import { toReferenceView, type ReferenceView, type StoredReference } from "./ref
 import { deriveSearchFields } from "./search-fields";
 import { isDuplicateKeyError } from "#src/shared/db/duplicate-key";
 import { decodeCursor } from "./search/cursor";
-import type { CatalogueSearch, SearchPage } from "./search/search-types";
+import type { CatalogueSearch, SearchItem, SearchPage } from "./search/search-types";
 import type { ViewerStatus, ViewerStatusLookup } from "./viewer-status";
 import type { CurrentUser } from "#src/shared/http/current-user";
 import { isObjectIdString } from "#src/shared/db/object-id";
@@ -25,6 +25,7 @@ export type ReferenceDetail = ReferenceView & ViewerStatus;
 
 export interface CatalogueService {
   searchReferences(query: SearchQuery): Promise<SearchPage>;
+  latestPublications(): Promise<{ items: SearchItem[] }>;
   getReference(id: string, viewer: CurrentUser): Promise<ReferenceDetail>;
   addReference(input: CreateReferenceInput): Promise<ReferenceView>;
   editReference(id: string, changes: EditReferenceInput): Promise<ReferenceView>;
@@ -91,6 +92,9 @@ export function createCatalogueService({
   return {
     searchReferences({ cursor, ...filters }) {
       return catalogueSearch.search(filters, cursor === undefined ? null : decodeCursor(cursor));
+    },
+    async latestPublications() {
+      return { items: await catalogueSearch.latestPublications() };
     },
     async getReference(id, viewer) {
       const stored = await requireStored(id);

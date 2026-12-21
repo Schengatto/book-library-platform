@@ -44,4 +44,5 @@ referenceSchema.index({ isbn: 1 }, { unique: true });
 referenceSchema.index({ titlePrefixes: 1, sortKey: 1 });
 referenceSchema.index({ authorPrefixes: 1, sortKey: 1 });
 referenceSchema.index({ year: 1, sortKey: 1 });
+referenceSchema.index({ year: -1, sortKey: 1 });
 referenceSchema.index({ waitingCount: 1 }, { partialFilterExpression: { waitingCount: { $gt: 0 } } });

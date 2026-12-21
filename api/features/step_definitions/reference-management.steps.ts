@@ -12,7 +12,10 @@ import type { LibraryWorld } from "../support/world";
 const REFERENCE = { isbn: "0439139600", title: "Harry Potter", author: "J.K. Rowling" };
 
 function catalogueServiceOf(world: LibraryWorld) {
-  const search = { search: () => Promise.reject(new Error("Search is not used here")) };
+  const search = {
+    search: () => Promise.reject(new Error("Search is not used here")),
+    latestPublications: () => Promise.reject(new Error("Latest publications are not used here")),
+  };
   const viewerStatusLookup = { findViewerStatus: () => Promise.resolve({ myBorrowing: null, myWaitlist: null }) };
   return createCatalogueService({
     repository: createCatalogueRepository(world.connection),

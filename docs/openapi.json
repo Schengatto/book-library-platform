@@ -796,6 +796,45 @@
         }
       }
     },
+    "/api/v1/references/latest-publications": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Latest publications",
+        "description": "Lists the 20 most recent publications, newest year first and then by title. References with an unknown year are left out. It is not a search: it takes no filter and has no next page.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest publications"
+          },
+          "400": {
+            "description": "Invalid request: VALIDATION_ERROR, MALFORMED_JSON or BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in or wrong credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/references/{id}": {
       "get": {
         "tags": [
