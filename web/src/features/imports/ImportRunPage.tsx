@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { formatBrusselsDateTime } from "#src/components/format-date";
 import { formErrorMessage } from "#src/components/form-error-message";
 import { pageHeading, textButton } from "#src/components/ui-classes";
 import { KindAnomalies, KindButtons } from "./AnomalyKinds";
 import { ImportStatusBadge } from "./ImportStatusBadge";
 import { useImportRun, type ImportRun } from "./imports-api";
+import type { UploadedRunState } from "./ImportUploadForm";
 
 function Counter({ label, value }: { label: string; value: number }) {
   return (
@@ -53,7 +54,9 @@ function RunAnomalies({ run }: { run: ImportRun }) {
 
 export function ImportRunPage() {
   const { runId = "" } = useParams();
-  const run = useImportRun(runId);
+  const awaitingWorker = (useLocation().state as UploadedRunState | null)?.justUploaded === true;
+  const run = useImportRun(runId, awaitingWorker);
+  const waitingForWorker = awaitingWorker && run.error?.status === 404;
 
   return (
     <section className="space-y-6">
@@ -61,7 +64,12 @@ export function ImportRunPage() {
         All imports
       </Link>
       <h1 className={pageHeading}>Import run</h1>
-      {run.isError ? (
+      {waitingForWorker ? (
+        <p role="status" className="text-gray-600">
+          Waiting for the worker to start this import
+        </p>
+      ) : null}
+      {run.isError && !waitingForWorker ? (
         <p role="alert" className="text-red-700">
           {formErrorMessage(run.error)}
         </p>

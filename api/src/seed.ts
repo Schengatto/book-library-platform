@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import { Types } from "mongoose";
 import { loadSeedConfig } from "#src/config/seed-env";
 import { importReferences } from "#src/modules/catalogue/import/import-references";
@@ -14,8 +15,8 @@ async function main(): Promise<void> {
   const connection = await connectMongo(config.mongoUrl);
   registerModels(connection);
   try {
-    const context = { runId: new Types.ObjectId(), startedAt, clock: systemRealClock };
-    await importReferences(connection, readCsvEntries(config.seedCsvPath), logger, context);
+    const context = { runId: new Types.ObjectId(), source: "seed", startedAt, clock: systemRealClock } as const;
+    await importReferences(connection, readCsvEntries(createReadStream(config.seedCsvPath)), logger, context);
   } finally {
     await connection.close();
   }

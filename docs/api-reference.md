@@ -27,7 +27,7 @@ The api answers under the base path `/api/v1`, with JSON requests and responses.
 
 Signup and login answer with a session cookie, named `sid` over http and `__Host-sid` when `APP_BASE_URL` is https, which is `HttpOnly` and `SameSite=Lax`. The session expires after 7 days without activity and 30 days after the login in any case, and logout, a password reset and an account deletion end it. In order to keep the cookie, the examples use a cookie jar of curl with `-c` to write it and `-b` to send it.
 
-Every request with a method other than GET, HEAD and OPTIONS should carry the header `Origin` equal to the origin of `APP_BASE_URL` (`http://localhost:8080` by default) and the header `Content-Type: application/json`, even when the body is empty. A wrong origin is answered with 403 `FORBIDDEN` and a wrong content type with 415 `UNSUPPORTED_MEDIA_TYPE`. The only endpoint outside this rule is `POST /payments/callback`, which is called by the payment provider and not by a browser, so it has no cookie and no origin, and it is authenticated by an HMAC instead. It still needs the header `Content-Type: application/json`, because the api reads the raw body for the signature only with that type. The signature is the SHA-256 HMAC, in hexadecimal, of the text `{timestamp}.{raw body}` with the key `PAYMENT_WEBHOOK_SECRET`, sent in the headers `X-Timestamp` (unix seconds, accepted within 5 minutes) and `X-Signature`, and a wrong one is answered with 401 `UNAUTHENTICATED`.
+Every request with a method other than GET, HEAD and OPTIONS should carry the header `Origin` equal to the origin of `APP_BASE_URL` (`http://localhost:8080` by default) and the header `Content-Type: application/json`, even when the body is empty. A wrong origin is answered with 403 `FORBIDDEN` and a wrong content type with 415 `UNSUPPORTED_MEDIA_TYPE`. The content type of `POST /imports` is `text/csv` instead. The only endpoint outside this rule is `POST /payments/callback`, which is called by the payment provider and not by a browser, so it has no cookie and no origin, and it is authenticated by an HMAC instead. It still needs the header `Content-Type: application/json`, because the api reads the raw body for the signature only with that type. The signature is the SHA-256 HMAC, in hexadecimal, of the text `{timestamp}.{raw body}` with the key `PAYMENT_WEBHOOK_SECRET`, sent in the headers `X-Timestamp` (unix seconds, accepted within 5 minutes) and `X-Signature`, and a wrong one is answered with 401 `UNAUTHENTICATED`.
 
 The amounts are integer cents in the fields that end with `Cents`, the dates are ISO strings in UTC, except `dueDate`, which is a Brussels calendar day as `YYYY-MM-DD`. The lists that can be long (search, history, wallet) answer with `nextCursor`, which is `null` on the last page, and the next page is requested by sending it back in the query parameter `cursor`.
 
@@ -67,12 +67,13 @@ The status is one of 400, 401, 403, 404, 409, 413, 415, 422, 429 and 500, and on
 | `ISBN_TAKEN` | 409 | Add of a reference with an ISBN already present, `details.field` is `isbn` |
 | `COPIES_BELOW_COMMITTED` | 409 | Copies lowered below the active holds and loans, with `details` `field` and `committed` |
 | `REFERENCE_IN_USE` | 409 | Delete of a reference with active holds or loans |
+| `IMPORT_IN_PROGRESS` | 409 | Upload of a catalogue file while another import runs, with `details.runId` |
 | `EMAIL_TAKEN` | 409 | Signup with an email already used, `details.field` is `email` |
 | `RESET_LINK_INVALID` | 409 | Reset confirm with a token unknown, expired or already used |
 | `HAS_COMMITMENTS` | 409 | Account deletion with active holds or loans, with `details.commitments` |
 | `NEGATIVE_BALANCE` | 409 | Account deletion with a negative balance, with `details.amountToTopUpCents` |
 | `PAYLOAD_TOO_LARGE` | 413 | Body over the limit |
-| `UNSUPPORTED_MEDIA_TYPE` | 415 | `Content-Type` is not `application/json` |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | `Content-Type` is not `application/json`, or not `text/csv` on `POST /imports` |
 | `REFINE_SEARCH` | 422 | Search without a usable word and without a year range, or too slow |
 | `RATE_LIMITED` | 429 | Too many requests on an auth route or on account deletion, with the header `Retry-After` |
 | `INTERNAL_ERROR` | 500 | Unexpected error |
@@ -105,6 +106,7 @@ The roles are public (no session), any (member or librarian), member and librari
 | POST | `/borrowings/:id/pickup` | librarian | Confirm the pickup | [Desk and history](#desk-and-history) |
 | POST | `/borrowings/:id/return` | librarian | Record the return | [Desk and history](#desk-and-history) |
 | GET | `/borrowings` | librarian | History of everyone, filters `email`, `isbn`, `status` and `cursor` | [Desk and history](#desk-and-history) |
+| POST | `/imports` | librarian | Upload a catalogue CSV, answered with the id of the run | [Imports](#imports) |
 | GET | `/imports` | librarian | Import runs, newest first, with `cursor` | [Imports](#imports) |
 | GET | `/imports/:runId` | librarian | One import run with its counters | [Imports](#imports) |
 | GET | `/imports/:runId/anomalies` | librarian | Anomalies of one run, `kind` required, with `cursor` | [Imports](#imports) |
@@ -357,7 +359,20 @@ GET /api/v1/borrowings?email=anna.peeters@example.be&status=RETURNED
 
 ### Imports
 
-The three endpoints only read what the seed wrote, so the librarian does not need the database shell. The answers are not cached. A run that crashed before closing stays `RUNNING`.
+`GET /imports`, `GET /imports/:runId` and `GET /imports/:runId/anomalies` read what the seed and the uploads wrote, so the librarian does not need the database shell. The answers are not cached. A run that crashed before closing stays `RUNNING`.
+
+`POST /imports` uploads a catalogue CSV, with the same columns as the seed file, and the worker imports it. The body is the raw file, with the header `Content-Type: text/csv` and at most 5 MB, and the origin rule above applies. The answer is `202 Accepted` with the id of the run, which starts as `RUNNING` once the worker takes the job, so until then `GET /imports/:runId` answers `404 NOT_FOUND`. Only one import runs at a time: while another is running the answer is `409 IMPORT_IN_PROGRESS` with the id of the running one in `details.runId`, and a crashed import frees the lock after 30 minutes. An empty file is answered with `400 VALIDATION_ERROR`, a file over 5 MB with `413 PAYLOAD_TOO_LARGE`, and another content type with `415 UNSUPPORTED_MEDIA_TYPE`.
+
+```
+POST /api/v1/imports
+Content-Type: text/csv
+
+202 Accepted
+{"runId":"6b2838c18c62a0dbb8d1bd01"}
+
+409 Conflict
+{"error":{"code":"IMPORT_IN_PROGRESS","message":"An import is already running","details":{"runId":"6b2838c18c62a0dbb8d1bd01"}}}
+```
 
 `GET /imports` returns the runs of the catalogue import, newest first, 20 per page.
 

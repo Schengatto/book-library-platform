@@ -55,7 +55,10 @@ export class BullMqJobQueue implements JobQueue {
 
   async enqueue(queue: QueueName, jobName: string, payload: unknown, options: EnqueueOptions = {}): Promise<void> {
     assertValidJobId(options.jobId);
-    await this.queues[queue].add(jobName, payload, options.jobId === undefined ? {} : { jobId: options.jobId });
+    await this.queues[queue].add(jobName, payload, {
+      ...(options.jobId === undefined ? {} : { jobId: options.jobId }),
+      ...(options.attempts === undefined ? {} : { attempts: options.attempts }),
+    });
   }
 
   async schedule(queue: QueueName, schedulerId: string, everyMs: number, jobName: string): Promise<void> {

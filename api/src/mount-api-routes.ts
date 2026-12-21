@@ -33,6 +33,7 @@ import { importsManifest } from "#src/modules/imports/operations";
 import { createImportsRepository } from "#src/modules/imports/repository";
 import { createImportsRoutes } from "#src/modules/imports/routes";
 import { createImportsService } from "#src/modules/imports/service";
+import { createUploadService } from "#src/modules/imports/upload-service";
 import type { ConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
 import { createCreateTopUp } from "#src/modules/wallet/application/create-top-up";
 import { createPayWithMockProvider } from "#src/modules/wallet/application/mock-provider";
@@ -46,10 +47,12 @@ import type { ClockOffsetRepository } from "#src/shared/clock/clock-offset-repos
 import { createAuthRateLimits, type RateLimitSettings } from "#src/shared/http/rate-limits";
 import { mountRouteSet } from "#src/shared/http/route-set/route-set";
 import type { Logger } from "#src/shared/logging/logger";
+import type { JobQueue } from "#src/shared/queue/job-queue";
 
 export interface ApiRouteDependencies {
   connection: Connection;
   logger: Logger;
+  jobQueue: JobQueue;
   businessClock: BusinessClock;
   realClock: RealClock;
   appBaseUrl: string;
@@ -62,7 +65,7 @@ export interface ApiRouteDependencies {
 }
 
 export function mountApiRoutes(app: Express, dependencies: ApiRouteDependencies): void {
-  const { connection, logger, businessClock, realClock, appBaseUrl, paymentWebhookSecret } = dependencies;
+  const { connection, logger, jobQueue, businessClock, realClock, appBaseUrl, paymentWebhookSecret } = dependencies;
   const { rateLimits, featureTimeTravel, clockOffsetRepository, authService, confirmPaymentCallback } = dependencies;
   const passwordResetService = createPasswordResetService({ connection, realClock, appBaseUrl, logger });
   const authRateLimits = createAuthRateLimits(rateLimits, realClock);
@@ -113,7 +116,10 @@ export function mountApiRoutes(app: Express, dependencies: ApiRouteDependencies)
   mountRouteSet(
     app,
     importsManifest.basePath,
-    createImportsRoutes(createImportsService(createImportsRepository(connection))),
+    createImportsRoutes(
+      createImportsService(createImportsRepository(connection)),
+      createUploadService({ connection, realClock, jobQueue, logger }),
+    ),
   );
   mountRouteSet(app, walletManifest.basePath, createTopUpRoutes(createCreateTopUp({ connection, businessClock })));
   mountRouteSet(app, walletManifest.basePath, createWalletRoutes(createWalletQuery({ connection })));

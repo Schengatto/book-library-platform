@@ -5,6 +5,7 @@ import { pinoHttp } from "pino-http";
 import { createAuthService } from "#src/modules/auth/service";
 import { apiDocsBasePath } from "#src/modules/docs/operations";
 import { apiDocsRoutes } from "#src/modules/docs/routes";
+import { IMPORT_UPLOAD_MEDIA_TYPE, importsManifest } from "#src/modules/imports/operations";
 import { sessionCookie } from "#src/modules/auth/session-cookie";
 import { createConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
 import { createPaymentCallbackRoutes } from "#src/modules/wallet/http/payment-callback-routes";
@@ -24,15 +25,17 @@ import { apiManifests } from "#src/shared/http/openapi/manifest-table";
 import { openApiDocumentBasePath, openApiRoutes } from "#src/shared/http/openapi/openapi-routes";
 import { DEFAULT_RATE_LIMITS, type RateLimitSettings } from "#src/shared/http/rate-limits";
 import { assignRequestId } from "#src/shared/http/request-id";
-import { requireSameOrigin } from "#src/shared/http/require-same-origin";
+import { requireSameOrigin, type MediaTypeException } from "#src/shared/http/require-same-origin";
 import { responseContractCheck } from "#src/shared/http/route-set/response-contract";
 import { mountRouteSet } from "#src/shared/http/route-set/route-set";
 import type { Logger } from "#src/shared/logging/logger";
+import type { JobQueue } from "#src/shared/queue/job-queue";
 import { omitQueryString } from "#src/shared/logging/omit-query-string";
 
 export interface AppDependencies {
   connection: Connection;
   logger: Logger;
+  jobQueue: JobQueue;
   businessClock: BusinessClock;
   realClock: RealClock;
   appBaseUrl: string;
@@ -45,10 +48,15 @@ export interface AppDependencies {
   validateResponses?: boolean;
 }
 
+const CSV_UPLOAD_EXCEPTIONS: readonly MediaTypeException[] = [
+  { method: "POST", path: importsManifest.basePath, mediaType: IMPORT_UPLOAD_MEDIA_TYPE },
+];
+
 export function createApp(dependencies: AppDependencies): Express {
   const {
     connection,
     logger,
+    jobQueue,
     businessClock,
     realClock,
     appBaseUrl,
@@ -99,10 +107,11 @@ export function createApp(dependencies: AppDependencies): Express {
   if (featureTimeTravel) {
     app.use("/api/v1", clockOffsetPerRequest);
   }
-  app.use("/api/v1", authenticate(authService.resolveSession, sessionCookie(appBaseUrl).name), requireSameOrigin(appBaseUrl));
+  app.use("/api/v1", authenticate(authService.resolveSession, sessionCookie(appBaseUrl).name), requireSameOrigin(appBaseUrl, CSV_UPLOAD_EXCEPTIONS));
   mountApiRoutes(app, {
     connection,
     logger,
+    jobQueue,
     businessClock,
     realClock,
     appBaseUrl,

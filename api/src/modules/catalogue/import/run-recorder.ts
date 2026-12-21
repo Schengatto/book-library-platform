@@ -7,7 +7,7 @@ export async function startRun(connection: Connection, logger: Logger, context: 
   try {
     await connection.model(IMPORT_RUN_MODEL).create({
       _id: context.runId,
-      source: "seed",
+      source: context.source,
       startedAt: context.startedAt,
       finishedAt: null,
       status: "RUNNING",

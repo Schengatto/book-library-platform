@@ -9,6 +9,7 @@ export type JobHandler = (payload: unknown, context?: JobContext) => Promise<voi
 
 export interface EnqueueOptions {
   jobId?: string;
+  attempts?: number;
 }
 
 export interface JobQueue {

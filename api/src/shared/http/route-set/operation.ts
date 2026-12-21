@@ -27,6 +27,7 @@ export interface Operation<
   query?: Q;
   body?: B;
   rawBody?: true;
+  bodyMediaType?: string;
   documentedHeaders?: ZodType;
   notFoundMessage?: string;
   success: SuccessResponse;

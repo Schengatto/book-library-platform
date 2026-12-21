@@ -1,8 +1,11 @@
 import {
   useInfiniteQuery,
+  useMutation,
   useQuery,
+  useQueryClient,
   type InfiniteData,
   type UseInfiniteQueryResult,
+  type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query";
 import type { ApiError } from "#src/api/api-error";
@@ -91,11 +94,29 @@ export function useImportRuns(): UseInfiniteQueryResult<CursorPages<ImportRun>, 
   });
 }
 
-export function useImportRun(runId: string): UseQueryResult<ImportRun, ApiError> {
+export const WORKER_PICKUP_POLL_MS = 2000;
+
+export function useImportRun(runId: string, awaitingWorker = false): UseQueryResult<ImportRun, ApiError> {
   return useQuery<ImportRun, ApiError>({
     queryKey: importKeys.run(runId),
     queryFn: ({ signal }) => apiRequest<ImportRun>(`/imports/${encodeURIComponent(runId)}`, { signal }),
-    refetchInterval: ({ state }) => refreshWhileRunning(state.data ? [state.data] : [], Date.now()),
+    refetchInterval: ({ state }) => {
+      if (awaitingWorker && state.error?.status === 404) return WORKER_PICKUP_POLL_MS;
+      return refreshWhileRunning(state.data ? [state.data] : [], Date.now());
+    },
+  });
+}
+
+export interface UploadedImport {
+  runId: string;
+}
+
+export function useUploadImport(): UseMutationResult<UploadedImport, ApiError, File> {
+  const queryClient = useQueryClient();
+  return useMutation<UploadedImport, ApiError, File>({
+    mutationFn: (file) =>
+      apiRequest<UploadedImport>("/imports", { method: "POST", body: file, headers: { "Content-Type": "text/csv" } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: importKeys.runs }),
   });
 }
 

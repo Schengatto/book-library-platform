@@ -5,6 +5,7 @@ import request from "supertest";
 import { createApp } from "#src/app";
 import { systemRealClock } from "#src/shared/clock/business-clock";
 import { FakeClock } from "#src/shared/clock/fake-clock";
+import { InMemoryJobQueue } from "#src/shared/queue/in-memory-job-queue";
 
 function createTestApp(logLines: string[] = []) {
   const sink = new Writable({
@@ -15,6 +16,7 @@ function createTestApp(logLines: string[] = []) {
   });
   return createApp({
     connection: createConnection(),
+    jobQueue: new InMemoryJobQueue(),
     logger: pino({ level: "warn" }, sink),
     businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
     realClock: systemRealClock,
@@ -32,6 +34,7 @@ describe("createApp", () => {
   it("trusts the configured number of proxy hops", () => {
     const app = createApp({
       connection: createConnection(),
+    jobQueue: new InMemoryJobQueue(),
       logger: pino({ level: "silent" }),
       businessClock: new FakeClock(new Date("2027-01-01T00:00:00Z")),
       realClock: systemRealClock,

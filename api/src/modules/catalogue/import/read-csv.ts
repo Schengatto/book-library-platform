@@ -1,5 +1,4 @@
-import { createReadStream } from "node:fs";
-import { pipeline } from "node:stream";
+import { pipeline, type Readable } from "node:stream";
 import { parse } from "csv-parse";
 import type { CsvRow } from "./csv-row";
 
@@ -37,7 +36,7 @@ function toEntry(item: ParsedRecord | SkippedRecord): CsvEntry {
   return { kind: "row", row: item.record, line: findStartLine(item.info.lines, item.raw) };
 }
 
-export async function* readCsvEntries(path: string): AsyncGenerator<CsvEntry> {
+export async function* readCsvEntries(source: Readable): AsyncGenerator<CsvEntry> {
   const parser = parse({
     columns: nameColumns,
     bom: true,
@@ -55,7 +54,7 @@ export async function* readCsvEntries(path: string): AsyncGenerator<CsvEntry> {
       return undefined;
     },
   });
-  pipeline(createReadStream(path), parser, () => undefined);
+  pipeline(source, parser, () => undefined);
   for await (const item of parser as AsyncIterable<ParsedRecord | SkippedRecord>) {
     yield toEntry(item);
   }

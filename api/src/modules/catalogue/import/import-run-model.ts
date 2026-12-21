@@ -5,9 +5,11 @@ export const IMPORT_RUN_MODEL = "ImportRun";
 
 export type ImportRunStatus = "RUNNING" | "COMPLETED" | "ABORTED";
 
+export type ImportRunSource = "seed" | "upload";
+
 export interface ImportRunRecord {
   _id: Types.ObjectId;
-  source: "seed";
+  source: ImportRunSource;
   startedAt: Date;
   finishedAt: Date | null;
   status: ImportRunStatus;

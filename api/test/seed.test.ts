@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import { resolve } from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
@@ -24,7 +25,7 @@ describe("seed", () => {
 
   const runSeed = async () => {
     const context = createImportContext();
-    const summary = await importReferences(connection, readCsvEntries(SAMPLE_CSV_PATH), logger, context);
+    const summary = await importReferences(connection, readCsvEntries(createReadStream(SAMPLE_CSV_PATH)), logger, context);
     await upsertLibrarian(connection, CREDENTIALS, IMPORTED_AT);
     return { summary, runId: context.runId };
   };

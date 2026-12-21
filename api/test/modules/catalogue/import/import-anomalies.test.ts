@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -101,7 +102,7 @@ describe("importReferences anomalies", () => {
     await writeFile(path, `${lines.join("\n")}\n`);
     const context = createImportContext();
 
-    const summary = await importReferences(connection, readCsvEntries(path), silentLogger, context);
+    const summary = await importReferences(connection, readCsvEntries(createReadStream(path)), silentLogger, context);
 
     expect(summary).toMatchObject({ recordsRead: 4, inserted: 2, skipped: 2, anomaliesByKind: { MALFORMED_ROW: 1, INVALID_ISBN: 1 } });
     expect(await findAnomalies(context.runId)).toMatchObject([
