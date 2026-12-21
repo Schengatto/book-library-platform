@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { BORROWING_STATUSES } from "#src/modules/circulation/domain/borrowing-status";
 import type { CurrentUser } from "#src/shared/http/current-user";
 
 export const viewerStatusSchema = z.strictObject({
   myBorrowing: z
     .strictObject({
       id: z.string(),
-      status: z.string(),
+      status: z.enum(BORROWING_STATUSES),
       holdExpiresAt: z.iso.datetime(),
       dueDate: z.iso.date().nullable(),
     })

@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { ROLES } from "#src/modules/auth/user-model";
 
 export const currentUserSchema = z
   .strictObject({
     id: z.string(),
     email: z.string(),
-    role: z.enum(["MEMBER", "LIBRARIAN"]),
+    role: z.enum(ROLES),
     balanceCents: z.int(),
     commitments: z.int(),
   })

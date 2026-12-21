@@ -84,6 +84,13 @@ describe("responseContractCheck", () => {
     expect(response.body.error.message).toContain("status 409 is not declared");
   });
 
+  it("fails a 503 answered by an operation other than the health check", async () => {
+    const response = await read({ status: 503, body: { status: "unavailable" } });
+
+    expect(response.status).toBe(500);
+    expect(response.body.error.message).toContain("status 503 is not declared");
+  });
+
   it("checks a declared error status against the error envelope", async () => {
     expect((await read({ status: 404, body: envelope })).status).toBe(404);
     expect((await read({ status: 404, body: { message: "Book not found" } })).status).toBe(500);

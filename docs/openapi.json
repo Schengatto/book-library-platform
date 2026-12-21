@@ -2681,7 +2681,15 @@
                     "type": "string"
                   },
                   "status": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "HELD",
+                      "ON_LOAN",
+                      "RETURNED",
+                      "PURCHASED",
+                      "CANCELLED",
+                      "EXPIRED"
+                    ]
                   },
                   "holdExpiresAt": {
                     "type": "string",

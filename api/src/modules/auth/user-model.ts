@@ -2,7 +2,9 @@ import { Schema } from "mongoose";
 
 export const USER_MODEL = "User";
 
-export type Role = "MEMBER" | "LIBRARIAN";
+export const ROLES = ["MEMBER", "LIBRARIAN"] as const;
+
+export type Role = (typeof ROLES)[number];
 
 export interface UserRecord {
   role: Role;
@@ -16,7 +18,7 @@ export interface UserRecord {
 }
 
 const userDefinition = {
-  role: { type: String, enum: ["MEMBER", "LIBRARIAN"], required: true },
+  role: { type: String, enum: ROLES, required: true },
   email: { type: String, default: null },
   passwordHash: { type: String, default: null },
   balanceCents: { type: Number, default: 0 },
