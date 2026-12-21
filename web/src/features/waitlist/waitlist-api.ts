@@ -22,6 +22,7 @@ function useWaitlistMutation(referenceId: string, request: (referenceId: string)
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: referencesKeys.detail(referenceId) }),
+        queryClient.invalidateQueries({ queryKey: referencesKeys.searches }),
         queryClient.invalidateQueries({ queryKey: borrowingsKeys.all }),
       ]),
   });
