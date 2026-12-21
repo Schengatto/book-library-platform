@@ -8,7 +8,7 @@ const repositoryRoot = import.meta.dirname;
 const clockGuardMessage = "Use a clock from api/src/shared/clock";
 
 export default defineConfig(
-  { ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", ".tmp/**", ".superpowers/**", "api/scripts/**", "api/test/scripts/**"] },
+  { ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", ".tmp/**", "api/scripts/**", "api/test/scripts/**"] },
   {
     files: ["**/*.{js,mjs,cjs}"],
     extends: [js.configs.recommended],
