@@ -32,7 +32,7 @@ function skipped(reason: RowRejectionKind, row: CsvRow): MappedRow {
   return { kind: "skipped", reason, rawIsbn: row.id };
 }
 
-export function mapCsvRow(row: CsvRow): MappedRow {
+export function mapCsvRow(row: CsvRow, currentYear: number): MappedRow {
   const isbn = normaliseIsbn(row.id);
   const title = cleanText(row.title);
   const author = cleanText(row.author);
@@ -45,7 +45,7 @@ export function mapCsvRow(row: CsvRow): MappedRow {
   if (author === "") {
     return skipped("EMPTY_AUTHOR", row);
   }
-  const { year, invalidRaw } = parseYear(row.publication_year);
+  const { year, invalidRaw } = parseYear(row.publication_year, currentYear);
   return {
     kind: "reference",
     invalidYearRaw: invalidRaw,
