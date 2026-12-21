@@ -96,12 +96,12 @@ describe("Import run page", () => {
     });
     renderApp("/imports/run-1");
 
-    expect(await screen.findByRole("button", { name: "INVALID_ISBN 1" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "DUPLICATE_IN_FILE 1" })).toHaveAttribute("aria-pressed", "false");
+    expect(await screen.findByRole("button", { name: "Invalid ISBN 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Duplicate in file 1" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("10000")).toBeInTheDocument();
     expect(await screen.findByText("Not an ISBN")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "DUPLICATE_IN_FILE 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate in file 1" }));
 
     expect(await screen.findByText("Seen at line 3739")).toBeInTheDocument();
     expect(screen.queryByText("Not an ISBN")).not.toBeInTheDocument();

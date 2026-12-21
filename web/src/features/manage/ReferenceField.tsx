@@ -7,13 +7,25 @@ interface ReferenceFieldProps {
   error: string | undefined;
   hint?: string | undefined;
   readOnly?: boolean;
+  className?: string | undefined;
+  inputClassName?: string | undefined;
   onChange: (value: string) => void;
 }
 
-export function ReferenceField({ name, label, value, error, hint, readOnly = false, onChange }: ReferenceFieldProps) {
+export function ReferenceField({
+  name,
+  label,
+  value,
+  error,
+  hint,
+  readOnly = false,
+  className = "",
+  inputClassName = "",
+  onChange,
+}: ReferenceFieldProps) {
   const errorId = `${name}-error`;
   return (
-    <div className="space-y-1">
+    <div className={`space-y-1 ${className}`}>
       <label htmlFor={name} className="block font-semibold text-ink">
         {label}
       </label>
@@ -28,7 +40,7 @@ export function ReferenceField({ name, label, value, error, hint, readOnly = fal
           onChange={(event) => {
             onChange(event.target.value);
           }}
-          className={input}
+          className={`${input} ${inputClassName}`}
         />
         {hint !== undefined && <span className="whitespace-nowrap text-sm text-gray-600">{hint}</span>}
       </div>

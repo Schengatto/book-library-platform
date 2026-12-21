@@ -1,5 +1,6 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { spineColour } from "#src/components/book-spine-colour";
 import { LIBRARIAN, errorResponse, renderApp, sessionOf, stubApi, type StubbedHandler } from "#src/test/render-app";
 import type { ReferenceDetail } from "#src/features/catalogue/references-api";
 
@@ -48,6 +49,32 @@ describe("ReferenceFormPage", () => {
     expect(screen.getByLabelText("ISBN")).not.toHaveAttribute("readonly");
     expect(screen.getByLabelText("Retail price (EUR)")).toHaveValue("20.00");
     expect(screen.getByLabelText("Copies")).toHaveValue("4");
+  });
+
+  it("groups the fields under Book and Stock", async () => {
+    stubLibrarian();
+    renderApp("/manage/references/new");
+
+    const book = await screen.findByRole("group", { name: "Book" });
+    expect(within(book).getByLabelText("ISBN")).toBeInTheDocument();
+    expect(within(book).getByLabelText("Publisher")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Stock" })).getByLabelText("Copies")).toBeInTheDocument();
+  });
+
+  it("shows placeholders on the preview and updates it while typing", async () => {
+    stubLibrarian();
+    renderApp("/manage/references/new");
+
+    const cover = await screen.findByTestId("book-cover");
+    expect(within(cover).getByText("Title").tagName).toBe("EM");
+    expect(within(cover).getByText("Author").tagName).toBe("EM");
+    fill("ISBN", "0002005018");
+    fill("Title", "Clara Callan");
+    fill("Author", "Richard Bruce Wright");
+
+    expect(within(cover).getByText("Clara Callan")).toBeInTheDocument();
+    expect(within(cover).getByText("Richard Bruce Wright")).toBeInTheDocument();
+    expect(cover).toHaveStyle({ backgroundColor: spineColour("0002005018") });
   });
 
   it("creates the reference and returns to the list", async () => {

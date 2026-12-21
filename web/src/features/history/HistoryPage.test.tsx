@@ -15,6 +15,17 @@ describe("History page", () => {
     vi.unstubAllGlobals();
   });
 
+  it("marks as none the closing and the late fees of a hold without due date", async () => {
+    stubApi({
+      ...sessionOf(LIBRARIAN),
+      "GET /borrowings": () => Response.json({ items: [historyRow({ id: "h", title: "Open hold" })], nextCursor: null }),
+    });
+    renderApp("/history");
+
+    expect(await screen.findByText("Open hold")).toBeInTheDocument();
+    expect(screen.getAllByRole("cell", { name: "none" })).toHaveLength(2);
+  });
+
   it("sends the email filter and shows the returned rows", async () => {
     let releaseFirstResponse = (): void => undefined;
     const firstResponseGate = new Promise<void>((resolve) => {
