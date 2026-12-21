@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
+import { EmptyState } from "#src/components/EmptyState";
 import { pageHeading } from "#src/components/ui-classes";
 import { deskKeys, type DeskQuery, type DeskRowActions } from "./desk-api";
 import { DeskResults } from "./DeskResults";
@@ -53,7 +54,13 @@ export function DeskPage() {
           {actionError}
         </p>
       )}
-      {query === null ? null : <DeskResults query={query} actions={actions} />}
+      {query === null ? (
+        <EmptyState title="Search a member or a book">
+          A member email or an ISBN shows the holds to collect and the active loans.
+        </EmptyState>
+      ) : (
+        <DeskResults query={query} actions={actions} />
+      )}
     </section>
   );
 }

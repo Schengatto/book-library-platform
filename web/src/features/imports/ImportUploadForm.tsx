@@ -1,8 +1,9 @@
-import { useRef, useState, type ChangeEvent, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { ApiError } from "#src/api/api-error";
 import { formErrorMessage } from "#src/components/form-error-message";
-import { card, fieldLabel, primaryButton } from "#src/components/ui-classes";
+import { card, primaryButton, sectionHeading } from "#src/components/ui-classes";
+import { ImportDropZone } from "./ImportDropZone";
 import { useUploadImport } from "./imports-api";
 import { UPLOAD_ERROR_MESSAGES, uploadFileRefusal } from "./upload-file-check";
 
@@ -39,8 +40,7 @@ export function ImportUploadForm() {
     setFile(null);
   }
 
-  function pickFile(event: ChangeEvent<HTMLInputElement>): void {
-    const picked = event.target.files?.[0] ?? null;
+  function pickFile(picked: File | null): void {
     const pickedRefusal = picked === null ? null : uploadFileRefusal(picked);
     upload.reset();
     setRefusal(pickedRefusal);
@@ -59,20 +59,14 @@ export function ImportUploadForm() {
   }
 
   return (
-    <form className={`${card} space-y-3`} onSubmit={submit}>
-      <label className="block space-y-1.5">
-        <span className={fieldLabel}>CSV file</span>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".csv,text/csv"
-          className="block text-sm"
-          onChange={pickFile}
-        />
-      </label>
-      <button type="submit" className={primaryButton} disabled={file === null || upload.isPending}>
-        Import
-      </button>
+    <form className={`${card} space-y-4`} onSubmit={submit}>
+      <h2 className={sectionHeading}>New import</h2>
+      <div className="flex flex-wrap items-center gap-4">
+        <ImportDropZone file={file} inputRef={fileInput} onFileChange={pickFile} />
+        <button type="submit" className={primaryButton} disabled={file === null || upload.isPending}>
+          Import
+        </button>
+      </div>
       {refusal ? (
         <p role="alert" className="text-red-700">
           {refusal}

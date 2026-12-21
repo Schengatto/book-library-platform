@@ -15,6 +15,12 @@ describe("BookSpine", () => {
     expect(screen.getByTestId("book-spine")).toHaveStyle({ backgroundColor: "#2c6a4c" });
   });
 
+  it("takes the colour given by the caller in place of the one of the ISBN", () => {
+    render(<BookSpine isbn="9780553380163" colour="#7a3b3b" />);
+
+    expect(screen.getByTestId("book-spine")).toHaveStyle({ backgroundColor: "#7a3b3b" });
+  });
+
   it("lets the caller change the size", () => {
     render(<BookSpine isbn="9780140449136" className="h-7 w-2" />);
 

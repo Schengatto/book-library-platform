@@ -16,4 +16,12 @@ describe("BookCover", () => {
 
     expect(screen.getByTestId("book-cover")).toHaveStyle({ backgroundColor: "#2c6a4c" });
   });
+
+  it("takes the size from the className in place of the default one", () => {
+    render(<BookCover isbn="9780553380163" title="Dune" author="Frank Herbert" className="h-75 w-50" />);
+
+    const cover = screen.getByTestId("book-cover");
+    expect(cover).toHaveClass("h-75", "w-50");
+    expect(cover).not.toHaveClass("h-72");
+  });
 });

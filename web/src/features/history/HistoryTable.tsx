@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { EmptyCell } from "#src/components/EmptyCell";
 import { formatBrusselsDate, formatBrusselsDateTime, formatPlainDate } from "#src/components/format-date";
 import { formatEuros } from "#src/components/format-euros";
 import { focusRing } from "#src/components/ui-classes";
@@ -5,18 +7,18 @@ import { BORROWING_STATUS_LABELS, type DeskBorrowing } from "#src/features/circu
 
 const CLOSED_LOAN_STATUSES: DeskBorrowing["status"][] = ["RETURNED", "PURCHASED"];
 
-function lateFeesText(item: DeskBorrowing): string {
+function lateFeesText(item: DeskBorrowing): ReactNode {
   if (CLOSED_LOAN_STATUSES.includes(item.status) || item.lateFeesCents > 0) {
     return formatEuros(item.lateFeesCents);
   }
-  return "";
+  return <EmptyCell />;
 }
 
-function closingText(item: DeskBorrowing): string {
+function closingText(item: DeskBorrowing): ReactNode {
   if (item.closedAt !== null) {
     return `closed ${formatBrusselsDate(item.closedAt)}`;
   }
-  return item.dueDate === null ? "" : `due ${formatPlainDate(item.dueDate)}`;
+  return item.dueDate === null ? <EmptyCell /> : `due ${formatPlainDate(item.dueDate)}`;
 }
 
 function HistoryTableRow({ item }: { item: DeskBorrowing }) {

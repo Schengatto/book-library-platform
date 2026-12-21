@@ -51,6 +51,18 @@ describe("Desk page", () => {
     expect(callsTo(fetchMock, "GET", "/desk/borrowings")[0]?.[0]).toBe("/api/v1/desk/borrowings?email=anna%40example.com");
   });
 
+  it("shows the empty state before the first search and hides it after a search", async () => {
+    stubDesk(() => ({ holds: [], loans: [] }));
+    renderApp("/desk");
+
+    expect(await screen.findByText("Search a member or a book")).toBeInTheDocument();
+    await searchByEmail("anna@example.com");
+
+    await waitFor(() => {
+      expect(screen.queryByText("Search a member or a book")).not.toBeInTheDocument();
+    });
+  });
+
   it("shows an expired hold with no confirm button", async () => {
     stubDesk(() => ({ holds: [deskRow({ title: "Clara Callan", status: "EXPIRED" })], loans: [] }));
     renderApp("/desk");

@@ -41,6 +41,18 @@ describe("Import upload form", () => {
     expect(screen.getByLabelText("CSV file")).toHaveAttribute("accept", ".csv,text/csv");
   });
 
+  it("shows No file chosen before the choice and the file name after it", async () => {
+    stubApi({ ...sessionOf(LIBRARIAN), "GET /imports": () => Response.json(EMPTY_RUNS) });
+    renderApp("/imports");
+
+    expect(await screen.findByText("No file chosen")).toBeInTheDocument();
+    pickFile();
+
+    expect(screen.getByText("catalogue.csv")).toBeInTheDocument();
+    expect(screen.queryByText("No file chosen")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeEnabled();
+  });
+
   it("sends the file as text/csv and opens the run, waiting for the worker", async () => {
     const fetchMock = stubApi({
       ...sessionOf(LIBRARIAN),

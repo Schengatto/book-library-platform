@@ -1,4 +1,6 @@
+import { focusRing } from "#src/components/ui-classes";
 import { AnomaliesTable } from "./AnomaliesTable";
+import { anomalyLabel } from "./anomaly-labels";
 import { useImportAnomalies, type ImportRun } from "./imports-api";
 import { PagedResult } from "./PagedResult";
 
@@ -9,8 +11,8 @@ interface KindButtonsProps {
 }
 
 const kindButton = (selected: boolean) =>
-  `rounded-full border px-3 py-1 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-    selected ? "border-brand-600 bg-brand-50 text-brand-700" : "border-gray-400 bg-card text-ink hover:bg-raised"
+  `rounded-full border px-3 py-1 text-sm font-medium ${focusRing} ${
+    selected ? "border-ochre/30 bg-ochre/10 text-ochre" : "border-line bg-card text-ink hover:bg-raised"
   }`;
 
 export function KindButtons({ counts, selectedKind, onSelect }: KindButtonsProps) {
@@ -26,7 +28,7 @@ export function KindButtons({ counts, selectedKind, onSelect }: KindButtonsProps
             onSelect(kind);
           }}
         >
-          {kind} <span className="tabular-nums">{count}</span>
+          {anomalyLabel(kind)} <span className="ml-1 tabular-nums">{count}</span>
         </button>
       ))}
     </div>

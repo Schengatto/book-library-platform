@@ -4,34 +4,23 @@ import { formatBrusselsDateTime } from "#src/components/format-date";
 import { formErrorMessage } from "#src/components/form-error-message";
 import { pageHeading, textButton } from "#src/components/ui-classes";
 import { KindAnomalies, KindButtons } from "./AnomalyKinds";
+import { ImportRunBar } from "./ImportRunBar";
+import { ImportRunStats } from "./ImportRunStats";
 import { ImportStatusBadge } from "./ImportStatusBadge";
 import { useImportRun, type ImportRun } from "./imports-api";
 import type { UploadedRunState } from "./ImportUploadForm";
 
-function Counter({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <dt className="text-sm text-gray-600">{label}</dt>
-      <dd className="text-xl font-medium tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
 function RunSummary({ run }: { run: ImportRun }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <p className="flex flex-wrap items-center gap-3 text-gray-600">
         <ImportStatusBadge status={run.status} />
         <span>Started {formatBrusselsDateTime(run.startedAt)}</span>
         {run.finishedAt === null ? null : <span>Finished {formatBrusselsDateTime(run.finishedAt)}</span>}
         <span>Source {run.source}</span>
       </p>
-      <dl className="flex flex-wrap gap-8">
-        <Counter label="Read" value={run.recordsRead} />
-        <Counter label="Inserted" value={run.inserted} />
-        <Counter label="Existing" value={run.existing} />
-        <Counter label="Skipped" value={run.skipped} />
-      </dl>
+      <ImportRunStats run={run} />
+      <ImportRunBar run={run} />
     </div>
   );
 }
