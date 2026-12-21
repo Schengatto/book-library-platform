@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 import type { ApiError } from "#src/api/api-error";
 import { fetchLatestPublications, referencesKeys, type SearchItem } from "./references-api";
 import { ResultRow, SearchMessage, resultList } from "./SearchResults";
+import { sectionHeading } from "#src/components/ui-classes";
 
 const LATEST_PUBLICATIONS_HEADING_ID = "latest-publications-heading";
 
@@ -28,7 +29,7 @@ export function LatestPublications() {
   }
   return (
     <section aria-labelledby={LATEST_PUBLICATIONS_HEADING_ID} className="space-y-3">
-      <h2 id={LATEST_PUBLICATIONS_HEADING_ID} className="text-xl font-bold">
+      <h2 id={LATEST_PUBLICATIONS_HEADING_ID} className={sectionHeading}>
         Latest publications
       </h2>
       <ul className={resultList}>

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useMe } from "#src/api/auth";
 import { formErrorMessage } from "#src/components/form-error-message";
-import { pageHeading, pill } from "#src/components/ui-classes";
+import { pageHeading, pill, sectionHeading } from "#src/components/ui-classes";
 import { MAX_COMMITMENTS } from "#src/features/circulation/commitment-limit";
 import { useMyBorrowings, type BorrowingView } from "#src/features/circulation/circulation-api";
 import { WaitlistSection } from "#src/features/waitlist/WaitlistSection";
@@ -23,7 +23,7 @@ function Section({ title, items, render }: SectionProps) {
   const headingId = `${title.toLowerCase()}-heading`;
   return (
     <section aria-labelledby={headingId} className="space-y-2">
-      <h2 id={headingId} className="text-xl font-bold">
+      <h2 id={headingId} className={sectionHeading}>
         {title}
       </h2>
       <ul className="divide-y divide-line">{items.map(render)}</ul>

@@ -1,7 +1,7 @@
 import { useWallet } from "#src/api/wallet";
 import { formErrorMessage } from "#src/components/form-error-message";
 import { formatEuros } from "#src/components/format-euros";
-import { pageHeading, roomyCard } from "#src/components/ui-classes";
+import { pageHeading, roomyCard, sectionHeading } from "#src/components/ui-classes";
 import { LoadMoreButton } from "./LoadMoreButton";
 import { TopUpForm } from "./TopUpForm";
 import { WalletLines } from "./WalletLines";
@@ -40,7 +40,7 @@ export function WalletPage() {
         ) : null}
         <TopUpForm />
       </div>
-      <h2 className="text-xl font-bold">Transactions</h2>
+      <h2 className={sectionHeading}>Transactions</h2>
       <WalletLines lines={wallet.data.pages.flatMap((page) => page.lines)} />
       <LoadMoreButton
         hasMore={wallet.hasNextPage}

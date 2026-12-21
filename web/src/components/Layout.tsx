@@ -14,9 +14,10 @@ function MemberLinks({ balanceCents }: { balanceCents: number }) {
         My loans
       </NavLink>
       <NavLink to="/wallet" className={navLink}>
-        Wallet
+        Wallet{" "}
+        <span className="sr-only">balance</span>{" "}
+        <span className="font-normal text-ink-2 tabular-nums">{formatEuros(balanceCents)}</span>
       </NavLink>
-      <span className="px-3 py-1.5 text-sm text-ink-2 tabular-nums">Balance {formatEuros(balanceCents)}</span>
       <NavLink to="/account" className={navLink}>
         Account
       </NavLink>

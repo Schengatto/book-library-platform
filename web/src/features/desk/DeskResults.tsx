@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ApiError } from "#src/api/api-error";
 import { formErrorMessage } from "#src/components/form-error-message";
-import { secondaryButton } from "#src/components/ui-classes";
+import { secondaryButton, sectionHeading } from "#src/components/ui-classes";
 import type { DeskBorrowing } from "#src/features/circulation/circulation-api";
 import { useDeskSearch, type DeskQuery, type DeskRowActions } from "./desk-api";
 import { DeskHoldRow } from "./DeskHoldRow";
@@ -17,7 +17,7 @@ function DeskSection({ title, items, render }: DeskSectionProps) {
   const headingId = `${title.toLowerCase().replaceAll(" ", "-")}-heading`;
   return (
     <section aria-labelledby={headingId} className="space-y-2">
-      <h2 id={headingId} className="text-xl font-bold">
+      <h2 id={headingId} className={sectionHeading}>
         {title}
       </h2>
       {items.length === 0 ? (
