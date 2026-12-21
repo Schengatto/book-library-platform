@@ -9,7 +9,7 @@ import { emptyBodySchema, objectIdParamsSchema } from "#src/shared/http/route-se
 import { createReferenceSchema, editReferenceSchema, MIN_YEAR, searchQuerySchema } from "./schemas";
 
 const REFERENCE_NOT_FOUND = "Reference not found";
-const YEAR_RULE = `The year, when given, goes from ${MIN_YEAR} to the current year in Brussels; a later year answers VALIDATION_ERROR on the year field.`;
+const YEAR_RULE = `The year, when given, goes from ${String(MIN_YEAR)} to the current year in Brussels; a later year answers VALIDATION_ERROR on the year field.`;
 
 export const searchReferencesOperation = defineOperation({
   method: "get",

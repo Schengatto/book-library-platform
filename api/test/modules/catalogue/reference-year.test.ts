@@ -39,7 +39,9 @@ async function zodErrorOf(action: () => Promise<unknown>): Promise<ZodError> {
 }
 
 function expectNoRepositoryCall(repository: ReturnType<typeof catalogueServiceAt>["repository"]): void {
-  Object.values(repository).forEach((method) => expect(method).not.toHaveBeenCalled());
+  Object.values(repository).forEach((method) => {
+    expect(method).not.toHaveBeenCalled();
+  });
 }
 
 describe.each([

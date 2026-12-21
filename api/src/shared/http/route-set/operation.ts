@@ -38,9 +38,7 @@ export function defineOperation<const DefinedOperation extends Operation>(operat
   return operation;
 }
 
-type DeclaredOutput<DefinedOperation, Key extends "params" | "query" | "body"> = DefinedOperation extends {
-  [Field in Key]: infer Schema extends ZodType;
-}
+type DeclaredOutput<DefinedOperation, Key extends "params" | "query" | "body"> = DefinedOperation extends Record<Key, infer Schema extends ZodType>
   ? z.output<Schema>
   : undefined;
 

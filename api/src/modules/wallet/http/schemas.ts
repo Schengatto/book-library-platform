@@ -26,7 +26,7 @@ export const paymentCallbackHeadersSchema = z.object({
     .string()
     .regex(UNIX_SECONDS_PATTERN)
     .meta({
-      description: `Unix seconds when the provider signed the body, accepted within ${SIGNATURE_WINDOW_SECONDS} seconds of the server time`,
+      description: `Unix seconds when the provider signed the body, accepted within ${String(SIGNATURE_WINDOW_SECONDS)} seconds of the server time`,
     }),
   "X-Signature": z
     .string()

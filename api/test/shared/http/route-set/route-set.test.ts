@@ -67,7 +67,8 @@ function createParseApp(events: string[]) {
   });
   routeSet.route(callbackOperation, ({ body }, request, response) => {
     const rawBody: unknown = request.body;
-    response.json({ parsed: body ?? null, raw: rawBody });
+    const parsedBody: unknown = body;
+    response.json({ parsed: parsedBody ?? null, raw: rawBody });
   });
   return { routeSet, app: createRouteSetTestApp(routeSet) };
 }
