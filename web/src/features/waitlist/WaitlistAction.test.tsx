@@ -83,7 +83,7 @@ describe("WaitlistAction", () => {
     expect(screen.queryByRole("button", { name: "Join waitlist" })).not.toBeInTheDocument();
   });
 
-  it("leaves with a JSON content type and invalidates the reference and the borrowings", async () => {
+  it("leaves with a JSON content type and invalidates the reference, the searches and the borrowings", async () => {
     let left = false;
     const fetchMock = stubBook(WAITING_AT_THREE, {
       "GET /references/2": () => Response.json(left ? FULL_BOOK : WAITING_AT_THREE),
@@ -101,6 +101,7 @@ describe("WaitlistAction", () => {
     const [, init] = countCalls(fetchMock, "DELETE", "/references/2/waitlist")[0] ?? [];
     expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referencesKeys.detail("2") });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referencesKeys.searches });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: borrowingsKeys.all });
   });
 

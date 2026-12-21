@@ -9,7 +9,7 @@ import {
   stubApi,
   type StubbedHandler,
 } from "#src/test/render-app";
-import type { ReferenceDetail } from "./references-api";
+import { referencesKeys, type ReferenceDetail } from "./references-api";
 
 const FREE_BOOK: ReferenceDetail = {
   id: "2",
@@ -47,7 +47,7 @@ describe("BookActions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("places a hold with an empty body and refreshes the book and the member", async () => {
+  it("places a hold with an empty body and refreshes the book, the searches and the member", async () => {
     let held = false;
     const fetchMock = stubBook(MEMBER, {
       "GET /references/2": () => Response.json(held ? { ...FREE_BOOK, myBorrowing: HELD_BORROWING } : FREE_BOOK),
@@ -56,7 +56,8 @@ describe("BookActions", () => {
         return Response.json({ id: "b1" }, { status: 201 });
       },
     });
-    renderApp("/references/2");
+    const { queryClient } = renderApp("/references/2");
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
 
     fireEvent.click(await screen.findByRole("button", { name: "Hold (€3.00)" }));
 
@@ -65,6 +66,7 @@ describe("BookActions", () => {
     expect(post?.[1]?.body).toBe("{}");
     expect(countCalls(fetchMock, "GET", "/references/2")).toBe(2);
     expect(countCalls(fetchMock, "GET", "/auth/me")).toBe(2);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referencesKeys.searches });
     expect(screen.getByRole("button", { name: "Hold (€3.00)" })).toBeDisabled();
     const reasonId = screen.getByRole("button", { name: "Hold (€3.00)" }).getAttribute("aria-describedby");
     expect(document.getElementById(reasonId ?? "")?.textContent).not.toBe("");
