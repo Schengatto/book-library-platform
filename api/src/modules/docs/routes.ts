@@ -3,6 +3,7 @@ import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-
 import { setApiDocsContentSecurityPolicy } from "./content-security-policy";
 import { readSwaggerInitializerOperation } from "./operations";
 import { swaggerInitializerScript } from "./swagger-initializer";
+import { serveOnlySwaggerUiPageAssets } from "./swagger-ui-assets";
 
 const swaggerUiDistDirectory = dirname(require.resolve("swagger-ui-dist/package.json"));
 
@@ -15,6 +16,6 @@ export function apiDocsRoutes(): RouteSet {
     },
     { beforeParse: [setApiDocsContentSecurityPolicy] },
   );
-  routes.serveStatic(swaggerUiDistDirectory, [setApiDocsContentSecurityPolicy]);
+  routes.serveStatic(swaggerUiDistDirectory, [serveOnlySwaggerUiPageAssets, setApiDocsContentSecurityPolicy]);
   return routes;
 }
