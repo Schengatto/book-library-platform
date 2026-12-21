@@ -6,6 +6,7 @@ import { createAuthService } from "#src/modules/auth/service";
 import { sessionCookie } from "#src/modules/auth/session-cookie";
 import { createConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
 import { createPaymentCallbackRoutes } from "#src/modules/wallet/http/payment-callback-routes";
+import { paymentCallbackManifest } from "#src/modules/wallet/http/wallet-operations";
 import { mountApiRoutes } from "#src/mount-api-routes";
 import type { BusinessClock, RealClock } from "#src/shared/clock/business-clock";
 import { createClockOffsetRepository, type ClockOffsetRepository } from "#src/shared/clock/clock-offset-repository";
@@ -69,8 +70,9 @@ export function createApp(dependencies: AppDependencies): Express {
       autoLogging: { ignore: (request) => request.url === "/api/v1/health" },
     }),
   );
-  app.use(
-    "/api/v1/payments/callback",
+  mountRouteSet(
+    app,
+    paymentCallbackManifest.basePath,
     createPaymentCallbackRoutes(
       featureTimeTravel ? withClockOffsetPerCall(confirmPaymentCallback, clockOffsetRepository) : confirmPaymentCallback,
     ),

@@ -1,19 +1,13 @@
-import { Router } from "express";
 import type { CreateTopUp } from "#src/modules/wallet/application/create-top-up";
-import { AppError } from "#src/shared/errors/app-error";
-import { requireRole } from "#src/shared/http/require-role";
-import { topUpBodySchema } from "./schemas";
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
+import { createTopUpOperation } from "./wallet-operations";
 
-export function createTopUpRoutes(createTopUp: CreateTopUp): Router {
-  const router = Router();
+export function createTopUpRoutes(createTopUp: CreateTopUp): RouteSet {
+  const routes = createRouteSet();
 
-  router.post("/top-ups", requireRole("MEMBER"), async (request, response) => {
-    if (!request.currentUser) {
-      throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
-    }
-    const { amountCents } = topUpBodySchema.parse(request.body);
-    response.status(201).json(await createTopUp(request.currentUser.id, amountCents));
+  routes.route(createTopUpOperation, async ({ body, currentUser }, _request, response) => {
+    response.status(201).json(await createTopUp(currentUser.id, body.amountCents));
   });
 
-  return router;
+  return routes;
 }

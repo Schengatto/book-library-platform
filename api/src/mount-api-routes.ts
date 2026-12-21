@@ -21,10 +21,12 @@ import { createPlaceHold } from "#src/modules/circulation/application/place-hold
 import { createRecordReturn } from "#src/modules/circulation/application/record-return";
 import { createReferenceWaitlist } from "#src/modules/circulation/application/reference-waitlist-adapter";
 import { createViewerStatusLookup } from "#src/modules/circulation/application/viewer-status";
+import { borrowingsManifest } from "#src/modules/circulation/http/borrowing-operations";
 import { createDeskRoutes } from "#src/modules/circulation/http/desk-routes";
 import { createHoldRoutes } from "#src/modules/circulation/http/hold-routes";
 import { createMemberBorrowingRoutes } from "#src/modules/circulation/http/member-borrowing-routes";
 import { createWaitlistRoutes } from "#src/modules/circulation/http/waitlist-routes";
+import { devClockManifest } from "#src/modules/dev/operations";
 import { createDevClockRouter } from "#src/modules/dev/routes";
 import { createDevClockService } from "#src/modules/dev/service";
 import type { ConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
@@ -33,6 +35,7 @@ import { createPayWithMockProvider } from "#src/modules/wallet/application/mock-
 import { createWalletQuery } from "#src/modules/wallet/application/wallet-query";
 import { createMockProviderRoutes } from "#src/modules/wallet/http/mock-provider-routes";
 import { createTopUpRoutes } from "#src/modules/wallet/http/top-up-routes";
+import { mockProviderManifest, walletManifest } from "#src/modules/wallet/http/wallet-operations";
 import { createWalletRoutes } from "#src/modules/wallet/http/wallet-routes";
 import type { BusinessClock, RealClock } from "#src/shared/clock/business-clock";
 import type { ClockOffsetRepository } from "#src/shared/clock/clock-offset-repository";
@@ -85,15 +88,17 @@ export function mountApiRoutes(app: Express, dependencies: ApiRouteDependencies)
       leaveWaitlist: createLeaveWaitlist({ connection, businessClock }),
     }),
   );
-  app.use(
-    "/api/v1",
+  mountRouteSet(
+    app,
+    borrowingsManifest.basePath,
     createMemberBorrowingRoutes({
       listMemberBorrowings: createListMemberBorrowings({ connection, businessClock }),
       cancelHold: createCancelHold({ connection, businessClock, logger }),
     }),
   );
-  app.use(
-    "/api/v1",
+  mountRouteSet(
+    app,
+    borrowingsManifest.basePath,
     createDeskRoutes({
       deskSearch: createDeskSearch({ connection, businessClock }),
       borrowingHistory: createBorrowingHistory({ connection, businessClock }),
@@ -101,15 +106,20 @@ export function mountApiRoutes(app: Express, dependencies: ApiRouteDependencies)
       recordReturn: createRecordReturn({ connection, businessClock, logger }),
     }),
   );
-  app.use("/api/v1/me/wallet", createTopUpRoutes(createCreateTopUp({ connection, businessClock })));
-  app.use("/api/v1/me/wallet", createWalletRoutes(createWalletQuery({ connection })));
-  app.use(
-    "/api/v1/mock-provider",
+  mountRouteSet(app, walletManifest.basePath, createTopUpRoutes(createCreateTopUp({ connection, businessClock })));
+  mountRouteSet(app, walletManifest.basePath, createWalletRoutes(createWalletQuery({ connection })));
+  mountRouteSet(
+    app,
+    mockProviderManifest.basePath,
     createMockProviderRoutes(
       createPayWithMockProvider({ connection, realClock, paymentWebhookSecret, confirmPaymentCallback }),
     ),
   );
   if (featureTimeTravel) {
-    app.use("/api/v1/dev", createDevClockRouter(createDevClockService({ clockOffsetRepository, realClock })));
+    mountRouteSet(
+      app,
+      devClockManifest.basePath,
+      createDevClockRouter(createDevClockService({ clockOffsetRepository, realClock })),
+    );
   }
 }

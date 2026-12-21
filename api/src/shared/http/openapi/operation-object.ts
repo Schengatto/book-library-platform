@@ -41,7 +41,7 @@ function responsesOf(operation: Operation, components: ComponentSchemas): Record
 
 export function operationObjectOf(operation: Operation, components: ComponentSchemas): Record<string, unknown> {
   const parameters = parametersOf(operation);
-  const body = operation.rawBody ? undefined : operation.body;
+  const { body } = operation;
   const description = descriptionOf(operation);
   return {
     summary: operation.summary,

@@ -1,19 +1,17 @@
-import { Router } from "express";
-import { requireRole } from "#src/shared/http/require-role";
-import { advanceClockSchema } from "./schemas";
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
+import { advanceClockOperation, readClockOperation } from "./operations";
 import type { DevClockService } from "./service";
 
-export function createDevClockRouter(service: DevClockService): Router {
-  const router = Router();
-  router.use(requireRole("LIBRARIAN"));
+export function createDevClockRouter(service: DevClockService): RouteSet {
+  const routes = createRouteSet();
 
-  router.get("/clock", async (_request, response) => {
+  routes.route(readClockOperation, async (_input, _request, response) => {
     response.json(await service.readClock());
   });
 
-  router.post("/clock", async (request, response) => {
-    response.json(await service.advanceClock(advanceClockSchema.parse(request.body)));
+  routes.route(advanceClockOperation, async ({ body }, _request, response) => {
+    response.json(await service.advanceClock(body));
   });
 
-  return router;
+  return routes;
 }

@@ -74,6 +74,8 @@ const searchManifest: ModuleManifest = {
       summary: "Provider callback",
       access: "provider",
       rawBody: true,
+      body: z.strictObject({ paymentId: z.string() }),
+      documentedHeaders: z.object({ "X-Signature": z.string() }),
       success: { status: 200, description: "Acknowledged" },
       errorStatuses: [400, 401],
     }),
@@ -121,6 +123,10 @@ describe("buildOpenApiDocument", () => {
     ]);
   });
 
+  it("turns documented headers into required header parameters", () => {
+    expect(providerCallback.parameters).toEqual([{ name: "X-Signature", in: "header", required: true, schema: { type: "string" } }]);
+  });
+
   it("flattens a union query into optional query parameters", () => {
     expect(searchThings.parameters).toEqual([
       { name: "email", in: "query", required: false, schema: { type: "string", format: "email" } },
@@ -138,7 +144,10 @@ describe("buildOpenApiDocument", () => {
       },
     });
     expect(deleteThing.requestBody).toMatchObject({ required: false });
-    expect(providerCallback.requestBody).toBeUndefined();
+    expect(providerCallback.requestBody).toMatchObject({
+      required: true,
+      content: { "application/json": { schema: { properties: { paymentId: { type: "string" } } } } },
+    });
   });
 
   it("derives 401 and 403 from the access and merges them with the declared statuses", () => {

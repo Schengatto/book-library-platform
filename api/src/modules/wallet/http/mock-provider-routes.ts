@@ -1,23 +1,13 @@
-import { Router, type Request } from "express";
 import type { PayWithMockProvider } from "#src/modules/wallet/application/mock-provider";
-import { AppError } from "#src/shared/errors/app-error";
-import { requireRole } from "#src/shared/http/require-role";
-import { emptyBodySchema, mockPayParamsSchema } from "./schemas";
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
+import { payWithMockProviderOperation } from "./wallet-operations";
 
-export function createMockProviderRoutes(payWithMockProvider: PayWithMockProvider): Router {
-  const router = Router();
+export function createMockProviderRoutes(payWithMockProvider: PayWithMockProvider): RouteSet {
+  const routes = createRouteSet();
 
-  router.post("/pay/:paymentId", requireRole("MEMBER"), async (request: Request<{ paymentId: string }>, response) => {
-    if (!request.currentUser) {
-      throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
-    }
-    emptyBodySchema.parse(request.body);
-    const params = mockPayParamsSchema.safeParse(request.params);
-    if (!params.success) {
-      throw new AppError("NOT_FOUND", 404, "Payment not found");
-    }
-    response.json(await payWithMockProvider(request.currentUser.id, params.data.paymentId));
+  routes.route(payWithMockProviderOperation, async ({ params, currentUser }, _request, response) => {
+    response.json(await payWithMockProvider(currentUser.id, params.paymentId));
   });
 
-  return router;
+  return routes;
 }

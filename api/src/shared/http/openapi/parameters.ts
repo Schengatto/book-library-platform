@@ -2,7 +2,7 @@ import type { ZodType } from "zod";
 import type { Operation } from "#src/shared/http/route-set/operation";
 import { convertRequestSchema, type JsonSchema } from "./convert-schema";
 
-type ParameterLocation = "path" | "query";
+type ParameterLocation = "path" | "query" | "header";
 
 export interface ParameterObject {
   name: string;
@@ -53,5 +53,9 @@ function parametersOfSchema(schema: ZodType | undefined, location: ParameterLoca
 }
 
 export function parametersOf(operation: Operation): ParameterObject[] {
-  return [...parametersOfSchema(operation.params, "path"), ...parametersOfSchema(operation.query, "query")];
+  return [
+    ...parametersOfSchema(operation.params, "path"),
+    ...parametersOfSchema(operation.query, "query"),
+    ...parametersOfSchema(operation.documentedHeaders, "header"),
+  ];
 }
