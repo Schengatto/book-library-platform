@@ -4,7 +4,6 @@ dist
 **/dist
 .git
 .tmp
-.superpowers
 coverage
 **/coverage
 .env
