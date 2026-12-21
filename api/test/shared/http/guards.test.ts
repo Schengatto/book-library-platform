@@ -129,4 +129,29 @@ describe("requireSameOrigin", () => {
       expect(response.body.error.code).toBe("FORBIDDEN");
     }
   });
+
+  describe("with a media type exception for one route", () => {
+    const exceptionApp = express();
+    exceptionApp.use(requireSameOrigin(allowedOrigin, [{ method: "POST", path: "/upload", mediaType: "text/csv" }]));
+    exceptionApp.post(["/upload", "/change"], (_request, response) => {
+      response.json({ ok: true });
+    });
+    exceptionApp.use(errorHandler(createLogger("silent")));
+
+    it("accepts the declared media type on that route, with or without a trailing slash", async () => {
+      for (const path of ["/upload", "/upload/"]) {
+        const response = await postFrom(exceptionApp, path).set("Content-Type", "text/csv; charset=utf-8").send("a,b");
+
+        expect(response.status).toBe(200);
+      }
+    });
+
+    it("refuses application/json on that route and text/csv on any other route", async () => {
+      const jsonOnUpload = await postFrom(exceptionApp, "/upload").set("Content-Type", "application/json").send("{}");
+      const csvOnChange = await postFrom(exceptionApp, "/change").set("Content-Type", "text/csv").send("a,b");
+
+      expect([jsonOnUpload.status, csvOnChange.status]).toEqual([415, 415]);
+      expect(jsonOnUpload.body.error.message).toBe("Content-Type must be text/csv");
+    });
+  });
 });

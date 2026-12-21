@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +13,7 @@ import { connectMongo } from "#src/shared/db/connect-mongo";
 import { registerModels } from "#src/shared/db/register-models";
 import { syncAllIndexes } from "#src/shared/db/sync-indexes";
 import type { Logger } from "#src/shared/logging/logger";
+import { MAX_STORED_ANOMALIES_PER_RUN, MAX_STORED_TEXT_LENGTH } from "#src/modules/catalogue/import/anomaly-recorder";
 import { createLogger } from "#src/shared/logging/logger";
 import { FINISHED_AT, IMPORTED_AT, createImportContext, csvRow, entriesOf, isbn13 } from "../../../support/import-fixtures";
 
@@ -101,7 +103,7 @@ describe("importReferences anomalies", () => {
     await writeFile(path, `${lines.join("\n")}\n`);
     const context = createImportContext();
 
-    const summary = await importReferences(connection, readCsvEntries(path), silentLogger, context);
+    const summary = await importReferences(connection, readCsvEntries(createReadStream(path)), silentLogger, context);
 
     expect(summary).toMatchObject({ recordsRead: 4, inserted: 2, skipped: 2, anomaliesByKind: { MALFORMED_ROW: 1, INVALID_ISBN: 1 } });
     expect(await findAnomalies(context.runId)).toMatchObject([
@@ -118,7 +120,9 @@ describe("importReferences anomalies", () => {
     const summary = await importReferences(connection, entriesOf(rows), silentLogger, context);
 
     expect(summary).toMatchObject({ inserted: 2, skipped: 1, anomaliesByKind: { WRITE_FAILED: 1 } });
-    expect(await findAnomalies(context.runId)).toMatchObject([{ kind: "WRITE_FAILED", rowId: "1", line: 3, isbn: isbn13(2) }]);
+    expect(await findAnomalies(context.runId)).toMatchObject([
+      { kind: "WRITE_FAILED", rowId: "1", line: 3, isbn: isbn13(2), detail: "The batch could not be written" },
+    ]);
     expect(await connection.model(REFERENCE_MODEL).countDocuments()).toBe(2);
   });
 
@@ -151,8 +155,31 @@ describe("importReferences anomalies", () => {
       anomaliesByKind: { INVALID_ISBN: 1, IMPORT_ABORTED: 1 },
     });
     expect(await findAnomalies(context.runId)).toMatchObject([
-      { kind: "IMPORT_ABORTED", line: 0, detail: "disk gone" },
+      { kind: "IMPORT_ABORTED", line: 0, detail: "The import stopped on an internal error" },
       { kind: "INVALID_ISBN", line: 2 },
     ]);
+  });
+
+  it("stores at most 10 000 anomalies, counts every one and logs only the stored ones with their kind and line", async () => {
+    const logger = { warn: jest.fn(), info: jest.fn(), error: jest.fn() } as unknown as Logger;
+    const context = createImportContext();
+    const rows = Array.from({ length: MAX_STORED_ANOMALIES_PER_RUN + 25 }, (_, index) => csvRow({ row_id: String(index), id: "bad" }));
+
+    const summary = await importReferences(connection, entriesOf(rows), logger, context);
+
+    expect(summary.anomaliesByKind).toEqual({ INVALID_ISBN: MAX_STORED_ANOMALIES_PER_RUN + 25 });
+    expect(await connection.model(IMPORT_ANOMALY_MODEL).countDocuments({ runId: context.runId })).toBe(MAX_STORED_ANOMALIES_PER_RUN);
+    expect(logger.warn).toHaveBeenCalledTimes(MAX_STORED_ANOMALIES_PER_RUN);
+    expect(logger.warn).toHaveBeenCalledWith({ runId: context.runId, kind: "INVALID_ISBN", line: 2 }, "Import anomaly");
+  }, 60_000);
+
+  it("truncates the stored row id, isbn and detail to 200 characters", async () => {
+    const context = createImportContext();
+    const longText = "x".repeat(MAX_STORED_TEXT_LENGTH + 50);
+
+    await importReferences(connection, entriesOf([csvRow({ row_id: longText, id: longText })]), silentLogger, context);
+
+    const [stored] = await connection.model(IMPORT_ANOMALY_MODEL).find({ runId: context.runId }).lean<{ rowId: string; isbn: string }[]>();
+    expect([stored?.rowId, stored?.isbn]).toEqual(["x".repeat(MAX_STORED_TEXT_LENGTH), "x".repeat(MAX_STORED_TEXT_LENGTH)]);
   });
 });

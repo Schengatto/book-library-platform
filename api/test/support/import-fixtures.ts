@@ -23,5 +23,5 @@ export function entriesOf(rows: CsvRow[], firstLine = 2): AsyncIterable<CsvEntry
 }
 
 export function createImportContext(): ImportContext {
-  return { runId: new Types.ObjectId(), startedAt: IMPORTED_AT, clock: { now: () => FINISHED_AT } };
+  return { runId: new Types.ObjectId(), source: "seed", startedAt: IMPORTED_AT, clock: { now: () => FINISHED_AT } };
 }

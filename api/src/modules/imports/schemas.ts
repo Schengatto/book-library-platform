@@ -27,6 +27,10 @@ export const importRunViewSchema = z
   })
   .meta({ id: "ImportRun" });
 
+export const csvFileSchema = z.string().meta({ format: "binary", description: "The CSV file, at most 5 MB" });
+
+export const importAcceptedSchema = z.strictObject({ runId: z.string() }).meta({ id: "ImportAccepted" });
+
 export const importRunPageSchema = z
   .strictObject({ items: z.array(importRunViewSchema), nextCursor: z.string().nullable() })
   .meta({ id: "ImportRunPage" });

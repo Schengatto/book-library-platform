@@ -109,6 +109,16 @@ describe("InMemoryJobQueue", () => {
     expect(handler).toHaveBeenNthCalledWith(2, {}, { attemptsMade: 0, attempts: 5 });
   });
 
+  it("gives the handler the attempts of the job when the enqueue sets them", async () => {
+    const handler = jest.fn().mockResolvedValue(undefined);
+    queue.handle("scheduled", "once", handler);
+    await queue.enqueue("scheduled", "once", {}, { attempts: 1 });
+
+    await queue.drain();
+
+    expect(handler).toHaveBeenCalledWith({}, { attemptsMade: 0, attempts: 1 });
+  });
+
   it("rejects a tick of an unknown scheduler", async () => {
     await expect(queue.tick("missing")).rejects.toThrow("missing");
   });

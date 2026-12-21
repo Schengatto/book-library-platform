@@ -10,9 +10,7 @@ import { finishRun, startRun } from "./run-recorder";
 export { REFERENCES_PER_BULK_WRITE } from "./batch-writer";
 export type { ImportContext, ImportSummary } from "./import-summary";
 
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
+const ABORT_DETAIL = "The import stopped on an internal error";
 
 async function closeRun(
   connection: Connection,
@@ -35,7 +33,7 @@ export async function importReferences(
 ): Promise<ImportSummary> {
   const summary = createEmptySummary();
   const anomalies = createAnomalyRecorder(connection, logger, context.runId);
-  const writer = createBatchWriter(connection, summary, anomalies);
+  const writer = createBatchWriter(connection, summary, anomalies, logger);
   const intake = { summary, anomalies, writer, importedAt: context.startedAt, acceptedIsbns: new Set<string>() };
   await startRun(connection, logger, context);
   try {
@@ -45,7 +43,8 @@ export async function importReferences(
     await writer.finish();
   } catch (error) {
     await writer.abandon();
-    anomalies.record({ kind: "IMPORT_ABORTED", rowId: null, line: 0, isbn: null, detail: describeError(error) });
+    logger.error({ err: error, runId: context.runId }, "Import aborted");
+    anomalies.record({ kind: "IMPORT_ABORTED", rowId: null, line: 0, isbn: null, detail: ABORT_DETAIL });
     await closeRun(connection, logger, context, anomalies, summary, "ABORTED");
     throw error;
   }

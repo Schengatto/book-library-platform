@@ -46,6 +46,7 @@ function convertsForOutput(schema: ZodType): boolean {
 }
 
 const paymentCallbackKey = "POST /api/v1/payments/callback";
+const importUploadKey = "POST /api/v1/imports";
 
 const componentPrefix = "#/components/schemas/";
 
@@ -79,10 +80,17 @@ describe.each([true, false])("document rules with featureTimeTravel %s", (featur
     expect(result.valid).toBe(true);
   });
 
-  it("gives every non-GET operation but the payment callback a parsed JSON body", () => {
+  it("gives every non-GET operation but the payment callback and the file upload a parsed JSON body", () => {
     const withoutParsedBody = writeOperations.filter((entry) => !hasParsedJsonBody(entry)).map(({ key }) => key);
 
-    expect(withoutParsedBody).toEqual([paymentCallbackKey]);
+    expect(withoutParsedBody).toEqual([importUploadKey, paymentCallbackKey]);
+  });
+
+  it("documents the file upload as a text/csv request body", () => {
+    const upload = documentedOperations.find(({ key }) => key === importUploadKey);
+
+    expect(Object.keys(upload?.documented?.requestBody?.content ?? {})).toEqual(["text/csv"]);
+    expect(upload?.documented?.requestBody?.required).toBe(true);
   });
 
   it("does not require a body where the operation takes no input", () => {

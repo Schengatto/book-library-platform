@@ -16,10 +16,10 @@ function descriptionOf(operation: Operation): string | undefined {
   return paragraphs.length > 0 ? paragraphs.join("\n\n") : undefined;
 }
 
-function requestBodyOf(body: ZodType): Record<string, unknown> {
+function requestBodyOf(body: ZodType, mediaType = "application/json"): Record<string, unknown> {
   return {
     required: !body.safeParse(undefined).success,
-    content: { "application/json": { schema: convertRequestSchema(body) } },
+    content: { [mediaType]: { schema: convertRequestSchema(body) } },
   };
 }
 
@@ -48,7 +48,7 @@ export function operationObjectOf(operation: Operation, components: ComponentSch
     ...(description === undefined ? {} : { description }),
     ...(publicAccesses.has(operation.access) ? {} : { security: [{ [sessionSecuritySchemeName]: [] }] }),
     ...(parameters.length > 0 ? { parameters } : {}),
-    ...(body ? { requestBody: requestBodyOf(body) } : {}),
+    ...(body ? { requestBody: requestBodyOf(body, operation.bodyMediaType) } : {}),
     responses: responsesOf(operation, components),
   };
 }

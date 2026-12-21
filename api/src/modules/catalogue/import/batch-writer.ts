@@ -1,5 +1,6 @@
 import { mongo, type AnyBulkWriteOperation, type Connection } from "mongoose";
 import { REFERENCE_MODEL, type ReferenceRecord } from "#src/modules/catalogue/reference-model";
+import type { Logger } from "#src/shared/logging/logger";
 import type { AnomalyRecorder } from "./anomaly-recorder";
 import type { ImportSummary } from "./import-summary";
 
@@ -33,8 +34,18 @@ function addCounts(summary: ImportSummary, counts: WriteCounts): void {
   summary.existing += counts.matchedCount;
 }
 
-function recordWriteFailures(error: mongo.MongoBulkWriteError, writes: PendingWrite[], summary: ImportSummary, anomalies: AnomalyRecorder): void {
+const WRITE_FAILED_DETAIL = "The batch could not be written";
+
+function recordWriteFailures(
+  error: mongo.MongoBulkWriteError,
+  writes: PendingWrite[],
+  summary: ImportSummary,
+  anomalies: AnomalyRecorder,
+  logger: Logger,
+): void {
   const failuresByIndex = new Map([error.writeErrors].flat().map((writeError) => [writeError.index, writeError]));
+  const [firstFailure] = failuresByIndex.values();
+  logger.error({ failedWrites: failuresByIndex.size, code: firstFailure?.code, errmsg: firstFailure?.errmsg }, "Import batch write failed");
   for (const [index, { origin }] of writes.entries()) {
     const writeError = failuresByIndex.get(index);
     if (!writeError) {
@@ -42,11 +53,17 @@ function recordWriteFailures(error: mongo.MongoBulkWriteError, writes: PendingWr
     }
     const { rowId, line, isbn } = origin;
     summary.skipped += 1;
-    anomalies.record({ kind: "WRITE_FAILED", rowId, line, isbn, detail: `${String(writeError.code)}: ${writeError.errmsg ?? ""}` });
+    anomalies.record({ kind: "WRITE_FAILED", rowId, line, isbn, detail: WRITE_FAILED_DETAIL });
   }
 }
 
-async function writeBatch(connection: Connection, writes: PendingWrite[], summary: ImportSummary, anomalies: AnomalyRecorder): Promise<void> {
+async function writeBatch(
+  connection: Connection,
+  writes: PendingWrite[],
+  summary: ImportSummary,
+  anomalies: AnomalyRecorder,
+  logger: Logger,
+): Promise<void> {
   const operations = writes.map((write) => write.operation);
   try {
     const result = await connection.model(REFERENCE_MODEL).bulkWrite(operations, { ordered: false, timestamps: false });
@@ -56,7 +73,7 @@ async function writeBatch(connection: Connection, writes: PendingWrite[], summar
       throw error;
     }
     addCounts(summary, error.result);
-    recordWriteFailures(error, writes, summary, anomalies);
+    recordWriteFailures(error, writes, summary, anomalies, logger);
   }
 }
 
@@ -65,15 +82,16 @@ async function writeBatchAndFlush(
   writes: PendingWrite[],
   summary: ImportSummary,
   anomalies: AnomalyRecorder,
+  logger: Logger,
 ): Promise<void> {
   try {
-    await writeBatch(connection, writes, summary, anomalies);
+    await writeBatch(connection, writes, summary, anomalies, logger);
   } finally {
     await anomalies.flush();
   }
 }
 
-export function createBatchWriter(connection: Connection, summary: ImportSummary, anomalies: AnomalyRecorder): BatchWriter {
+export function createBatchWriter(connection: Connection, summary: ImportSummary, anomalies: AnomalyRecorder, logger: Logger): BatchWriter {
   let pending: PendingWrite[] = [];
   let inFlight: Promise<void>[] = [];
 
@@ -81,7 +99,7 @@ export function createBatchWriter(connection: Connection, summary: ImportSummary
     if (pending.length === 0) {
       return;
     }
-    inFlight.push(writeBatchAndFlush(connection, pending, summary, anomalies));
+    inFlight.push(writeBatchAndFlush(connection, pending, summary, anomalies, logger));
     pending = [];
   };
 

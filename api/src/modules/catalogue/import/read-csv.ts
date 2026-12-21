@@ -1,5 +1,4 @@
-import { createReadStream } from "node:fs";
-import { pipeline } from "node:stream";
+import { pipeline, type Readable } from "node:stream";
 import { parse } from "csv-parse";
 import type { CsvRow } from "./csv-row";
 
@@ -14,6 +13,8 @@ interface ParsedRecord {
 interface SkippedRecord {
   skipped: { line: number; detail: string };
 }
+
+export const MAX_RECORD_SIZE_BYTES = 65_536;
 
 const TRAILING_LINE_BREAK_PATTERN = /\r?\n$/;
 
@@ -37,14 +38,18 @@ function toEntry(item: ParsedRecord | SkippedRecord): CsvEntry {
   return { kind: "row", row: item.record, line: findStartLine(item.info.lines, item.raw) };
 }
 
-export async function* readCsvEntries(path: string): AsyncGenerator<CsvEntry> {
+export async function* readCsvEntries(source: Readable): AsyncGenerator<CsvEntry> {
   const parser = parse({
     columns: nameColumns,
     bom: true,
     info: true,
     raw: true,
+    max_record_size: MAX_RECORD_SIZE_BYTES,
     skip_records_with_error: true,
     on_skip: (error, raw) => {
+      if (error?.code === "CSV_MAX_RECORD_SIZE") {
+        throw error;
+      }
       if (isBlankRecord(raw)) {
         return undefined;
       }
@@ -55,7 +60,7 @@ export async function* readCsvEntries(path: string): AsyncGenerator<CsvEntry> {
       return undefined;
     },
   });
-  pipeline(createReadStream(path), parser, () => undefined);
+  pipeline(source, parser, () => undefined);
   for await (const item of parser as AsyncIterable<ParsedRecord | SkippedRecord>) {
     yield toEntry(item);
   }

@@ -2,6 +2,8 @@ import { defineOperation } from "#src/shared/http/route-set/operation";
 import type { ModuleManifest } from "#src/shared/http/route-set/route-set";
 import {
   anomaliesQuerySchema,
+  csvFileSchema,
+  importAcceptedSchema,
   importAnomalyPageSchema,
   importRunPageSchema,
   importRunViewSchema,
@@ -9,6 +11,25 @@ import {
   runsQuerySchema,
 } from "./schemas";
 import { RUN_NOT_FOUND_MESSAGE } from "./service";
+
+export const IMPORT_UPLOAD_LIMIT = "5mb";
+
+export const IMPORT_UPLOAD_MEDIA_TYPE = "text/csv";
+
+export const uploadImportOperation = defineOperation({
+  method: "post",
+  path: "/",
+  summary: "Upload a catalogue file",
+  description:
+    "Takes the CSV file as the raw body with Content-Type text/csv, at most 5 MB, and answers 202 with the id of the run. The worker reads the file and loads the references, so the run appears in the list when the worker starts it. Only one import runs at a time.",
+  access: "librarian",
+  rawBody: true,
+  body: csvFileSchema,
+  bodyMediaType: IMPORT_UPLOAD_MEDIA_TYPE,
+  success: { status: 202, description: "The file is queued", schema: importAcceptedSchema },
+  errorStatuses: [400, 409, 413, 415],
+  businessCodes: ["IMPORT_IN_PROGRESS"],
+});
 
 export const listImportRunsOperation = defineOperation({
   method: "get",
@@ -49,5 +70,5 @@ export const listImportAnomaliesOperation = defineOperation({
 
 export const importsManifest: ModuleManifest = {
   basePath: "/api/v1/imports",
-  operations: [listImportRunsOperation, getImportRunOperation, listImportAnomaliesOperation],
+  operations: [uploadImportOperation, listImportRunsOperation, getImportRunOperation, listImportAnomaliesOperation],
 };

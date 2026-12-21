@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
 import type { AnomalyCounts } from "./anomaly-kinds";
+import type { ImportRunSource } from "./import-run-model";
 
 export interface ImportSummary {
   recordsRead: number;
@@ -11,6 +12,7 @@ export interface ImportSummary {
 
 export interface ImportContext {
   runId: Types.ObjectId;
+  source: ImportRunSource;
   startedAt: Date;
   clock: { now(): Date };
 }

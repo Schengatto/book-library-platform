@@ -1,4 +1,5 @@
 import { loadConfig } from "#src/config/env";
+import { registerCatalogueImport } from "#src/jobs/catalogue-import";
 import { registerHoldExpiry } from "#src/jobs/hold-expiry";
 import { registerNotificationJobs } from "#src/jobs/notification-jobs";
 import { registerReminderJobs } from "#src/jobs/reminder-jobs";
@@ -44,6 +45,7 @@ async function main(): Promise<void> {
   await registerWaitlistSweep(queue, { connection, businessClock, logger });
   await registerWalletJobs(queue, { connection, businessClock, logger });
   await registerReminderJobs(queue, { connection, businessClock });
+  registerCatalogueImport(queue, { connection, businessClock, realClock: systemRealClock, logger });
   await registerNotificationJobs(queue, {
     connection,
     mailer,

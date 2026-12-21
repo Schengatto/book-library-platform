@@ -11,6 +11,7 @@ interface PendingJob {
   queue: QueueName;
   jobName: string;
   payload: unknown;
+  attempts?: number;
 }
 
 interface Scheduler {
@@ -30,7 +31,8 @@ export class InMemoryJobQueue implements JobQueue {
 
   enqueue(queue: QueueName, jobName: string, payload: unknown, options: EnqueueOptions = {}): Promise<void> {
     return Promise.try(() => {
-      this.addPendingJob({ queue, jobName, payload }, options.jobId);
+      const attempts = options.attempts === undefined ? {} : { attempts: options.attempts };
+      this.addPendingJob({ queue, jobName, payload, ...attempts }, options.jobId);
     });
   }
 
@@ -89,6 +91,6 @@ export class InMemoryJobQueue implements JobQueue {
     if (handler === undefined) {
       throw new Error(`No handler registered for job "${job.jobName}" on queue "${job.queue}"`);
     }
-    await handler(job.payload, { attemptsMade: 0, attempts: jobAttemptsByQueue[job.queue] });
+    await handler(job.payload, { attemptsMade: 0, attempts: job.attempts ?? jobAttemptsByQueue[job.queue] });
   }
 }

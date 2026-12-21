@@ -1,11 +1,17 @@
+import { createReadStream } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readCsvEntries, type CsvEntry } from "#src/modules/catalogue/import/read-csv";
+import { Readable } from "node:stream";
+import { MAX_RECORD_SIZE_BYTES, readCsvEntries, type CsvEntry } from "#src/modules/catalogue/import/read-csv";
 
 async function readAll(path: string): Promise<CsvEntry[]> {
+  return readAllFrom(createReadStream(path));
+}
+
+async function readAllFrom(source: Readable): Promise<CsvEntry[]> {
   const entries: CsvEntry[] = [];
-  for await (const entry of readCsvEntries(path)) {
+  for await (const entry of readCsvEntries(source)) {
     entries.push(entry);
   }
   return entries;
@@ -40,6 +46,23 @@ describe("readCsvEntries", () => {
       ["0", "A1", 2],
       ["1", "B1", 5],
     ]);
+  });
+
+  it("fails the read on a record over the maximum size, because the parser drops the rest of the chunk", async () => {
+    const oversized = "x".repeat(MAX_RECORD_SIZE_BYTES + 1);
+    const content = `,id,title,author,publication_year,publisher\n0,A1,${oversized},Au,2000,P\n1,B1,T,Au,2001,P\n`;
+
+    await expect(readAllFrom(Readable.from(Buffer.from(content)))).rejects.toThrow(/Max Record Size/);
+  });
+
+  it("reads the same entries from an in-memory buffer as from a file", async () => {
+    const content = ',id,title,author,publication_year,publisher\n0,A1,T,Au,2000,P\n1,B1,T\n';
+    const path = await writeCsv("buffer.csv", content);
+
+    const fromBuffer = await readAllFrom(Readable.from(Buffer.from(content)));
+
+    expect(fromBuffer).toEqual(await readAll(path));
+    expect(fromBuffer.map((entry) => entry.kind)).toEqual(["row", "malformed"]);
   });
 
   it("skips blank lines and keeps the real line of the next invalid record", async () => {
