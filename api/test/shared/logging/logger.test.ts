@@ -50,4 +50,29 @@ describe("logger", () => {
     expect(output).not.toContain("reset-token-value");
     expect(output).toContain("a@b.c");
   });
+
+  it("redacts the file content a csv parser error carries", () => {
+    const lines: string[] = [];
+    const sink = new Writable({
+      write(chunk, _encoding, callback) {
+        lines.push(String(chunk));
+        callback();
+      },
+    });
+    const logger = pino({ redact: redactedPaths }, sink);
+    const parserError = Object.assign(new Error("Max Record Size reached"), {
+      code: "CSV_MAX_RECORD_SIZE",
+      raw: "uploaded-raw-content",
+      record: ["uploaded-field"],
+      columns: ["uploaded-column"],
+    });
+
+    logger.error({ err: parserError }, "Import aborted");
+
+    const output = lines.join("");
+    expect(output).not.toContain("uploaded-raw-content");
+    expect(output).not.toContain("uploaded-field");
+    expect(output).not.toContain("uploaded-column");
+    expect(output).toContain("CSV_MAX_RECORD_SIZE");
+  });
 });

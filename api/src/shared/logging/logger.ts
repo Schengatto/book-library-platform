@@ -10,6 +10,9 @@ export const redactedPaths = [
   "req.body.password",
   "req.body.token",
   "*.password",
+  "err.raw",
+  "err.record",
+  "err.columns",
 ];
 
 export function createLogger(level: string): Logger {
