@@ -9,6 +9,7 @@ import {
 
 export interface ImportLockRepository {
   acquire(runId: Types.ObjectId, now: Date, session?: ClientSession): Promise<boolean>;
+  renew(runId: Types.ObjectId, now: Date): Promise<boolean>;
   release(runId: Types.ObjectId): Promise<void>;
   findHolderRunId(): Promise<Types.ObjectId | null>;
 }
@@ -30,6 +31,13 @@ export function createImportLockRepository(connection: Connection): ImportLockRe
         }
         throw error;
       }
+    },
+    async renew(runId, now) {
+      const result = await locks().updateOne(
+        { _id: CATALOGUE_IMPORT_LOCK_ID, runId },
+        { $set: { lockedUntil: new Date(now.getTime() + IMPORT_LOCK_LEASE_MS) } },
+      );
+      return result.matchedCount === 1;
     },
     async release(runId) {
       await locks().deleteOne({ _id: CATALOGUE_IMPORT_LOCK_ID, runId });

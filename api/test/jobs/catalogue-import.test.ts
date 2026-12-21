@@ -1,4 +1,4 @@
-import { type Connection } from "mongoose";
+import { Types, type Connection } from "mongoose";
 import { registerCatalogueImport } from "#src/jobs/catalogue-import";
 import { IMPORT_ANOMALY_MODEL } from "#src/modules/catalogue/import/import-anomaly-model";
 import { IMPORT_RUN_MODEL } from "#src/modules/catalogue/import/import-run-model";
@@ -31,7 +31,7 @@ describe("catalogue import job", () => {
 
   beforeEach(async () => {
     queue = new InMemoryJobQueue();
-    registerCatalogueImport(queue, { connection, businessClock: clock, logger });
+    registerCatalogueImport(queue, { connection, businessClock: clock, realClock: clock, logger });
     uploads = createUploadService({ connection, realClock: clock, jobQueue: queue, logger });
     await Promise.all(
       [REFERENCE_MODEL, IMPORT_RUN_MODEL, IMPORT_ANOMALY_MODEL, IMPORT_LOCK_MODEL, IMPORT_UPLOAD_MODEL].map((name) =>
@@ -91,6 +91,19 @@ describe("catalogue import job", () => {
 
     expect(await connection.model(IMPORT_RUN_MODEL).countDocuments()).toBe(0);
     expect(await connection.model(IMPORT_LOCK_MODEL).countDocuments()).toBe(0);
+  });
+
+  it("discards the file without importing when the lease of the run was lost", async () => {
+    const { runId } = await uploads.upload(csvOf(`0,${isbn13(1)},Title,Author,2001,Publisher`));
+    const warn = jest.spyOn(logger, "warn");
+    await connection.model(IMPORT_LOCK_MODEL).deleteOne({});
+
+    await queue.drain();
+
+    expect(await connection.model(IMPORT_RUN_MODEL).countDocuments()).toBe(0);
+    expect(await connection.model(REFERENCE_MODEL).countDocuments()).toBe(0);
+    expect(await connection.model(IMPORT_UPLOAD_MODEL).countDocuments({ _id: runId })).toBe(0);
+    expect(warn).toHaveBeenCalledWith({ runId: new Types.ObjectId(runId) }, "Import lease lost, the uploaded file is discarded");
   });
 
   it("rejects a payload that is not a run id", async () => {

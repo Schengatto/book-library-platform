@@ -46,7 +46,7 @@ export function createUploadService(dependencies: UploadServiceDependencies): Up
 
   async function enqueueOrRollBack(runId: Types.ObjectId): Promise<void> {
     try {
-      await jobQueue.enqueue("scheduled", CATALOGUE_IMPORT_JOB, { runId: runId.toHexString() }, { jobId: runId.toHexString(), attempts: 1 });
+      await jobQueue.enqueue("scheduled", CATALOGUE_IMPORT_JOB, { runId: runId.toHexString() }, { jobId: `catalogue-import-${runId.toHexString()}`, attempts: 1 });
     } catch (error) {
       logger.error({ err: error, runId }, "Catalogue import could not be queued");
       await Promise.all([locks.release(runId), uploads.remove(runId)]);

@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { readCsvEntries, type CsvEntry } from "#src/modules/catalogue/import/read-csv";
+import { MAX_RECORD_SIZE_BYTES, readCsvEntries, type CsvEntry } from "#src/modules/catalogue/import/read-csv";
 
 async function readAll(path: string): Promise<CsvEntry[]> {
   return readAllFrom(createReadStream(path));
@@ -46,6 +46,13 @@ describe("readCsvEntries", () => {
       ["0", "A1", 2],
       ["1", "B1", 5],
     ]);
+  });
+
+  it("fails the read on a record over the maximum size, because the parser drops the rest of the chunk", async () => {
+    const oversized = "x".repeat(MAX_RECORD_SIZE_BYTES + 1);
+    const content = `,id,title,author,publication_year,publisher\n0,A1,${oversized},Au,2000,P\n1,B1,T,Au,2001,P\n`;
+
+    await expect(readAllFrom(Readable.from(Buffer.from(content)))).rejects.toThrow(/Max Record Size/);
   });
 
   it("reads the same entries from an in-memory buffer as from a file", async () => {

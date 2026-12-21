@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   await registerWaitlistSweep(queue, { connection, businessClock, logger });
   await registerWalletJobs(queue, { connection, businessClock, logger });
   await registerReminderJobs(queue, { connection, businessClock });
-  registerCatalogueImport(queue, { connection, businessClock, logger });
+  registerCatalogueImport(queue, { connection, businessClock, realClock: systemRealClock, logger });
   await registerNotificationJobs(queue, {
     connection,
     mailer,

@@ -41,6 +41,18 @@ describe("import lock repository", () => {
     expect([duringLease, afterLease]).toEqual([false, true]);
   });
 
+  it("renews the lease of the holder only", async () => {
+    const holder = new Types.ObjectId();
+    await locks.acquire(holder, NOW);
+    const later = new Date(NOW.getTime() + 60_000);
+
+    const renewedByForeign = await locks.renew(new Types.ObjectId(), later);
+    const renewedByHolder = await locks.renew(holder, later);
+    const stillHeldJustBeforeNewEnd = await locks.acquire(new Types.ObjectId(), new Date(later.getTime() + IMPORT_LOCK_LEASE_MS - 1));
+
+    expect([renewedByForeign, renewedByHolder, stillHeldJustBeforeNewEnd]).toEqual([false, true, false]);
+  });
+
   it("releases only the lock held by the given run", async () => {
     const holder = new Types.ObjectId();
     await locks.acquire(holder, NOW);

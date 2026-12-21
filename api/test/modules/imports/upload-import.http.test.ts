@@ -33,7 +33,7 @@ describe("POST /imports", () => {
     const { runId } = response.body as { runId: string };
     expect(response.status).toBe(202);
     expect(runId).toMatch(/^[0-9a-f]{24}$/);
-    expect(enqueue).toHaveBeenCalledWith("scheduled", "catalogue-import", { runId }, { jobId: runId, attempts: 1 });
+    expect(enqueue).toHaveBeenCalledWith("scheduled", "catalogue-import", { runId }, { jobId: `catalogue-import-${runId}`, attempts: 1 });
     const upload = await harness.connection.model(IMPORT_UPLOAD_MODEL).findById(runId).lean<{ csv: Buffer }>();
     expect(upload?.csv.toString()).toBe(CSV);
     expect(await harness.connection.model(IMPORT_LOCK_MODEL).findById("catalogue").lean()).toMatchObject({

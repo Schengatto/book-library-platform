@@ -14,6 +14,8 @@ interface SkippedRecord {
   skipped: { line: number; detail: string };
 }
 
+export const MAX_RECORD_SIZE_BYTES = 65_536;
+
 const TRAILING_LINE_BREAK_PATTERN = /\r?\n$/;
 
 function nameColumns(header: string[]): string[] {
@@ -42,8 +44,12 @@ export async function* readCsvEntries(source: Readable): AsyncGenerator<CsvEntry
     bom: true,
     info: true,
     raw: true,
+    max_record_size: MAX_RECORD_SIZE_BYTES,
     skip_records_with_error: true,
     on_skip: (error, raw) => {
+      if (error?.code === "CSV_MAX_RECORD_SIZE") {
+        throw error;
+      }
       if (isBlankRecord(raw)) {
         return undefined;
       }

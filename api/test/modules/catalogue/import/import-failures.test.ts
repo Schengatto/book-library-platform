@@ -81,8 +81,9 @@ describe("importReferences best-effort failure paths", () => {
 
     expect(await referenceModel.countDocuments()).toBe((CONCURRENT_BATCHES - 1) * REFERENCES_PER_BULK_WRITE);
     expect(await connection.model(IMPORT_ANOMALY_MODEL).find({ runId: context.runId }).lean()).toMatchObject([
-      { kind: "IMPORT_ABORTED", line: 0, detail: "network down" },
+      { kind: "IMPORT_ABORTED", line: 0, detail: "The import stopped on an internal error" },
     ]);
+    expect(logger.error).toHaveBeenCalledWith(expect.objectContaining({ runId: context.runId, err: expect.objectContaining({ message: "network down" }) }), "Import aborted");
     expect(await connection.model(IMPORT_RUN_MODEL).findById(context.runId).lean()).toMatchObject({
       status: "ABORTED",
       finishedAt: FINISHED_AT,
