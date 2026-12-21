@@ -1,5 +1,6 @@
 import type { Connection } from "mongoose";
-import type { PaymentOutcome } from "#src/modules/wallet/domain/payment-outcome";
+import { z } from "zod";
+import { PAYMENT_OUTCOMES, type PaymentOutcome } from "#src/modules/wallet/domain/payment-outcome";
 import type { BusinessClock, RealClock } from "#src/shared/clock/business-clock";
 import { AppError } from "#src/shared/errors/app-error";
 import type { Logger } from "#src/shared/logging/logger";
@@ -21,7 +22,13 @@ export interface PaymentConfirmation {
   signature: string | undefined;
 }
 
-export type ConfirmPaymentCallback = (confirmation: PaymentConfirmation) => Promise<{ outcome: PaymentOutcome }>;
+export const paymentConfirmationOutcomeSchema = z
+  .strictObject({ outcome: z.enum(PAYMENT_OUTCOMES) })
+  .meta({ id: "PaymentConfirmationOutcome" });
+
+export type ConfirmPaymentCallback = (
+  confirmation: PaymentConfirmation,
+) => Promise<z.infer<typeof paymentConfirmationOutcomeSchema>>;
 
 function reportSettlement(logger: Logger, settlement: Settlement, { paymentId, amountCents }: ConfirmationBody): PaymentOutcome {
   if (settlement === "UNKNOWN") {

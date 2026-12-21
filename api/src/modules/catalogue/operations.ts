@@ -7,7 +7,9 @@ import {
 import { defineOperation } from "#src/shared/http/route-set/operation";
 import type { ModuleManifest } from "#src/shared/http/route-set/route-set";
 import { emptyBodySchema, emptyQuerySchema, objectIdParamsSchema } from "#src/shared/http/route-set/shared-schemas";
+import { referenceDetailSchema, referenceViewSchema } from "./reference-view";
 import { createReferenceSchema, editReferenceSchema, MIN_YEAR, searchQuerySchema } from "./schemas";
+import { latestPublicationsSchema, searchPageSchema } from "./search/search-types";
 
 const YEAR_RULE = `The year, when given, goes from ${String(MIN_YEAR)} to the current year in Brussels; a later year answers VALIDATION_ERROR on the year field.`;
 
@@ -19,7 +21,7 @@ export const searchReferencesOperation = defineOperation({
     "Searches by title words, author words and a year range, one page at a time through the cursor. A search with no usable word and no year range, or one that takes too long, answers REFINE_SEARCH (422).",
   access: "signed-in",
   query: searchQuerySchema,
-  success: { status: 200, description: "A page of references" },
+  success: { status: 200, description: "A page of references", schema: searchPageSchema },
   errorStatuses: [400, 422],
   businessCodes: ["REFINE_SEARCH"],
 });
@@ -32,7 +34,7 @@ export const latestPublicationsOperation = defineOperation({
     "Lists the 20 most recent publications, newest year first and then by title. References with an unknown year are left out. It is not a search: it takes no filter and has no next page.",
   access: "signed-in",
   query: emptyQuerySchema,
-  success: { status: 200, description: "The latest publications" },
+  success: { status: 200, description: "The latest publications", schema: latestPublicationsSchema },
   errorStatuses: [400],
 });
 
@@ -44,7 +46,7 @@ export const getReferenceOperation = defineOperation({
   access: "signed-in",
   params: objectIdParamsSchema,
   notFoundMessage: REFERENCE_NOT_FOUND,
-  success: { status: 200, description: "The reference with the viewer status" },
+  success: { status: 200, description: "The reference with the viewer status", schema: referenceDetailSchema },
   errorStatuses: [404],
 });
 
@@ -55,7 +57,7 @@ export const addReferenceOperation = defineOperation({
   description: `Adds a reference to the catalogue. ${YEAR_RULE}`,
   access: "librarian",
   body: createReferenceSchema,
-  success: { status: 201, description: "The new reference" },
+  success: { status: 201, description: "The new reference", schema: referenceViewSchema },
   errorStatuses: [400, 409, 415],
   businessCodes: ["ISBN_TAKEN"],
 });
@@ -69,7 +71,7 @@ export const editReferenceOperation = defineOperation({
   params: objectIdParamsSchema,
   notFoundMessage: REFERENCE_NOT_FOUND,
   body: editReferenceSchema,
-  success: { status: 200, description: "The edited reference" },
+  success: { status: 200, description: "The edited reference", schema: referenceViewSchema },
   errorStatuses: [400, 404, 409, 415],
   businessCodes: ["COPIES_BELOW_COMMITTED"],
 });

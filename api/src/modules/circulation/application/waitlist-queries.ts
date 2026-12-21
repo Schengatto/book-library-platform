@@ -1,32 +1,36 @@
 import type { Connection, Types } from "mongoose";
-import type { WaitlistStatus } from "#src/modules/circulation/domain/waitlist-entry";
+import { z } from "zod";
+import { WAITLIST_STATUSES } from "#src/modules/circulation/domain/waitlist-entry";
 import type { StoredWaitlistEntry } from "#src/modules/circulation/infrastructure/waitlist-model";
 import { createWaitlistReads } from "#src/modules/circulation/infrastructure/waitlist-reads";
 
-export interface WaitlistEntryView {
-  referenceId: string;
-  isbn: string;
-  title: string;
-  author: string;
-  status: WaitlistStatus;
-  position: number;
-  joinedAt: string;
-}
+const waitlistReferenceShape = {
+  referenceId: z.string(),
+  isbn: z.string(),
+  title: z.string(),
+  author: z.string(),
+  status: z.enum(WAITLIST_STATUSES),
+  joinedAt: z.iso.datetime(),
+};
 
-export interface ClosedWaitlistEntryView {
-  referenceId: string;
-  isbn: string;
-  title: string;
-  author: string;
-  status: WaitlistStatus;
-  joinedAt: string;
-  closedAt: string | null;
-}
+export const waitlistEntryViewSchema = z
+  .strictObject({ ...waitlistReferenceShape, position: z.int() })
+  .meta({ id: "WaitlistEntry" });
 
-export interface MemberWaitlist {
-  waitlist: WaitlistEntryView[];
-  pastWaitlist: ClosedWaitlistEntryView[];
-}
+export type WaitlistEntryView = z.infer<typeof waitlistEntryViewSchema>;
+
+const closedWaitlistEntryViewSchema = z
+  .strictObject({ ...waitlistReferenceShape, closedAt: z.iso.datetime().nullable() })
+  .meta({ id: "ClosedWaitlistEntry" });
+
+type ClosedWaitlistEntryView = z.infer<typeof closedWaitlistEntryViewSchema>;
+
+export const memberWaitlistSchema = z.strictObject({
+  waitlist: z.array(waitlistEntryViewSchema),
+  pastWaitlist: z.array(closedWaitlistEntryViewSchema),
+});
+
+export type MemberWaitlist = z.infer<typeof memberWaitlistSchema>;
 
 export type ReadMemberWaitlist = (memberId: Types.ObjectId) => Promise<MemberWaitlist>;
 

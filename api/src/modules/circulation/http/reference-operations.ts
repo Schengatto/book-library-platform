@@ -1,3 +1,5 @@
+import { waitlistEntryViewSchema } from "#src/modules/circulation/application/waitlist-queries";
+import { borrowingViewSchema } from "#src/modules/circulation/infrastructure/borrowing-view";
 import { defineOperation } from "#src/shared/http/route-set/operation";
 import { emptyBodySchema, emptyQuerySchema, objectIdParamsSchema } from "#src/shared/http/route-set/shared-schemas";
 
@@ -12,7 +14,7 @@ export const placeHoldOperation = defineOperation({
   params: objectIdParamsSchema,
   notFoundMessage: REFERENCE_NOT_FOUND,
   body: emptyBodySchema,
-  success: { status: 201, description: "The new hold" },
+  success: { status: 201, description: "The new hold", schema: borrowingViewSchema },
   errorStatuses: [400, 404, 409, 415],
   businessCodes: ["LIMIT_REACHED", "BALANCE_TOO_LOW", "NO_COPY_AVAILABLE", "ALREADY_HAS_REFERENCE"],
 });
@@ -27,7 +29,7 @@ export const joinWaitlistOperation = defineOperation({
   notFoundMessage: REFERENCE_NOT_FOUND,
   query: emptyQuerySchema,
   body: emptyBodySchema,
-  success: { status: 201, description: "The waitlist entry with its position" },
+  success: { status: 201, description: "The waitlist entry with its position", schema: waitlistEntryViewSchema },
   errorStatuses: [400, 404, 409, 415],
   businessCodes: ["COPY_AVAILABLE", "ALREADY_HAS_REFERENCE", "ALREADY_WAITING"],
 });

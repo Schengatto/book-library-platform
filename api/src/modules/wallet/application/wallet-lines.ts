@@ -1,4 +1,10 @@
-import type { TransactionCause, TransactionType } from "#src/modules/wallet/domain/transaction-types";
+import { z } from "zod";
+import {
+  CAUSE_KINDS,
+  TRANSACTION_TYPES,
+  type TransactionCause,
+  type TransactionType,
+} from "#src/modules/wallet/domain/transaction-types";
 
 export const WALLET_PAGE_SIZE = 20;
 export const LATE_FEE_ROWS_PAGE_SIZE = 50;
@@ -23,26 +29,32 @@ export interface RawLateFeeGroup {
 
 export type RawWalletLine = RawTransactionLine | RawLateFeeGroup;
 
-export interface TransactionLine {
-  kind: "TRANSACTION";
-  id: string;
-  type: TransactionType;
-  amountCents: number;
-  cause: TransactionCause;
-  title: string | null;
-  createdAt: string;
-}
+const transactionLineSchema = z
+  .strictObject({
+    kind: z.literal("TRANSACTION"),
+    id: z.string(),
+    type: z.enum(TRANSACTION_TYPES),
+    amountCents: z.int(),
+    cause: z.strictObject({ kind: z.enum(CAUSE_KINDS), id: z.string(), day: z.iso.date().optional() }),
+    title: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: "WalletTransactionLine" });
 
-export interface LateFeeGroupLine {
-  kind: "LATE_FEES";
-  borrowingId: string;
-  title: string | null;
-  days: number;
-  totalCents: number;
-  lastAt: string;
-}
+const lateFeeGroupLineSchema = z
+  .strictObject({
+    kind: z.literal("LATE_FEES"),
+    borrowingId: z.string(),
+    title: z.string().nullable(),
+    days: z.int(),
+    totalCents: z.int(),
+    lastAt: z.iso.datetime(),
+  })
+  .meta({ id: "WalletLateFeeGroupLine" });
 
-export type WalletLine = TransactionLine | LateFeeGroupLine;
+export const walletLineSchema = z.discriminatedUnion("kind", [transactionLineSchema, lateFeeGroupLineSchema]);
+
+export type WalletLine = z.infer<typeof walletLineSchema>;
 
 export interface LinePosition {
   at: Date;

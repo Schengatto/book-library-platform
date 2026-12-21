@@ -1,10 +1,11 @@
 import { Types, type Connection } from "mongoose";
+import { z } from "zod";
 import type { StoredBorrowing } from "#src/modules/circulation/infrastructure/borrowing-model";
-import { toBorrowingView, type BorrowingView } from "#src/modules/circulation/infrastructure/borrowing-view";
+import { borrowingViewSchema, toBorrowingView, type BorrowingView } from "#src/modules/circulation/infrastructure/borrowing-view";
 import { createMemberBorrowingRepository } from "#src/modules/circulation/infrastructure/member-borrowing-repository";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
 import { decodeHistoryCursor, encodeHistoryCursor } from "./history-cursor";
-import { createReadMemberWaitlist, type MemberWaitlist } from "./waitlist-queries";
+import { createReadMemberWaitlist, memberWaitlistSchema } from "./waitlist-queries";
 
 export const HISTORY_PAGE_SIZE = 20;
 
@@ -13,11 +14,16 @@ export interface MemberBorrowingsDependencies {
   businessClock: BusinessClock;
 }
 
-export interface MemberBorrowings extends MemberWaitlist {
-  holds: BorrowingView[];
-  loans: BorrowingView[];
-  history: { items: BorrowingView[]; nextCursor: string | null };
-}
+export const memberBorrowingsSchema = z
+  .strictObject({
+    ...memberWaitlistSchema.shape,
+    holds: z.array(borrowingViewSchema),
+    loans: z.array(borrowingViewSchema),
+    history: z.strictObject({ items: z.array(borrowingViewSchema), nextCursor: z.string().nullable() }),
+  })
+  .meta({ id: "MemberBorrowings" });
+
+export type MemberBorrowings = z.infer<typeof memberBorrowingsSchema>;
 
 export type ListMemberBorrowings = (memberId: string, cursor?: string) => Promise<MemberBorrowings>;
 

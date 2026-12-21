@@ -1,20 +1,32 @@
 import type { Types } from "mongoose";
+import { z } from "zod";
 import type { ReferenceRecord } from "./reference-model";
+import { viewerStatusSchema } from "./viewer-status";
 
 export type StoredReference = ReferenceRecord & { _id: Types.ObjectId };
 
-export interface ReferenceView {
-  id: string;
-  isbn: string;
-  title: string;
-  author: string;
-  year: number | null;
-  publisher: string | null;
-  retailPriceCents: number;
-  copies: number;
-  committed: number;
-  freeCopies: number;
-}
+const referenceViewShape = {
+  id: z.string(),
+  isbn: z.string(),
+  title: z.string(),
+  author: z.string(),
+  year: z.int().nullable(),
+  publisher: z.string().nullable(),
+  retailPriceCents: z.int(),
+  copies: z.int(),
+  committed: z.int(),
+  freeCopies: z.int(),
+};
+
+export const referenceViewSchema = z.strictObject(referenceViewShape).meta({ id: "Reference" });
+
+export type ReferenceView = z.infer<typeof referenceViewSchema>;
+
+export const referenceDetailSchema = z
+  .strictObject({ ...referenceViewShape, ...viewerStatusSchema.shape })
+  .meta({ id: "ReferenceDetail" });
+
+export type ReferenceDetail = z.infer<typeof referenceDetailSchema>;
 
 export function toReferenceView(stored: StoredReference): ReferenceView {
   return {

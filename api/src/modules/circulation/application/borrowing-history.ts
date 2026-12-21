@@ -1,8 +1,9 @@
 import type { Connection, Types } from "mongoose";
+import { z } from "zod";
 import type { BorrowingStatus } from "#src/modules/circulation/domain/borrowing-status";
 import { createDeskRepository } from "#src/modules/circulation/infrastructure/desk-repository";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
-import { toDeskRows, type DeskRow } from "./desk-row";
+import { deskRowSchema, toDeskRows } from "./desk-row";
 import { decodeHistoryCursor, encodeHistoryCursor } from "./history-cursor";
 import { HISTORY_PAGE_SIZE } from "./member-borrowings";
 
@@ -18,10 +19,11 @@ export interface BorrowingHistoryFilters {
   cursor?: string | undefined;
 }
 
-export interface BorrowingHistoryPage {
-  items: DeskRow[];
-  nextCursor: string | null;
-}
+export const borrowingHistoryPageSchema = z
+  .strictObject({ items: z.array(deskRowSchema), nextCursor: z.string().nullable() })
+  .meta({ id: "BorrowingHistoryPage" });
+
+export type BorrowingHistoryPage = z.infer<typeof borrowingHistoryPageSchema>;
 
 export type BorrowingHistory = (filters: BorrowingHistoryFilters) => Promise<BorrowingHistoryPage>;
 

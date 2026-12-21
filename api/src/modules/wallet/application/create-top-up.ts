@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Types, type Connection } from "mongoose";
+import { z } from "zod";
 import { createPaymentRepository } from "#src/modules/wallet/infrastructure/payment-repository";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
 
@@ -8,11 +9,11 @@ export interface CreateTopUpDependencies {
   businessClock: BusinessClock;
 }
 
-export interface PendingTopUp {
-  paymentId: string;
-  amountCents: number;
-  status: "PENDING";
-}
+export const pendingTopUpSchema = z
+  .strictObject({ paymentId: z.string(), amountCents: z.int(), status: z.literal("PENDING") })
+  .meta({ id: "PendingTopUp" });
+
+export type PendingTopUp = z.infer<typeof pendingTopUpSchema>;
 
 export type CreateTopUp = (memberId: string, amountCents: number) => Promise<PendingTopUp>;
 
