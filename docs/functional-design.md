@@ -323,8 +323,9 @@ The screens of the platform are the following:
 | S11 Reference form | Librarian | Add or edit a reference |
 | S12 Desk | Librarian | Confirm pickups, record returns |
 | S13 Loans history | Librarian | Everyone's holds and loans |
+| S14 Imports | Librarian | Catalogue import runs and their anomalies |
 
-In the navigation bar the member sees Catalogue, My loans, Wallet (with balance) and Account, while the librarian sees Catalogue, Manage references, Desk and History, and both have Log out.
+In the navigation bar the member sees Catalogue, My loans, Wallet (with balance) and Account, while the librarian sees Catalogue, Manage references, Desk, History and Imports, and both have Log out.
 
 ### 10.2 S1 Login, S2 Sign-up, S3 Forgot password, S4 Reset password
 
@@ -375,3 +376,9 @@ Confirm pickup shows the new due date and Record return shows the final late fee
 ### 10.10 S13 Loans history (Librarian)
 
 The screen shows a table of holds and loans of all members, filtered by member email, ISBN and status, newest first, loaded page by page.
+
+### 10.11 S14 Imports (Librarian)
+
+![S14 Imports](wireframes/s14-imports.svg)
+
+The screen is read only and shows what the seed did with the catalogue file, so that the librarian does not need the database shell (6.4). The first part is a table of the import runs, newest first, loaded page by page, with the start time, the source, the status (Running, Completed or Aborted), the records read, inserted, already existing and skipped, the number of anomalies and a link to the run. A run that is still Running is refreshed every few seconds, and a run that crashed without closing stays Running. The detail of a run repeats the counters and shows one button per kind of anomaly with its count. The button selects the kind and the table below it lists the anomalies of that kind with the line of the file, the row id, the ISBN and the detail, loaded page by page.

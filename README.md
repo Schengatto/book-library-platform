@@ -106,11 +106,11 @@ $ cp .env.example .env
 $ docker compose up -d --build --wait
 ```
 
-The account is inserted only when its email does not exist yet, so on a database already started once a new password has no effect and a new email adds a second librarian. In that case run docker compose down -v first, or change the password with the Forgot password link. The librarian logs in from the same page as the members and then sees the desk, the history and the catalogue management in the menu.
+The account is inserted only when its email does not exist yet, so on a database already started once a new password has no effect and a new email adds a second librarian. In that case run docker compose down -v first, or change the password with the Forgot password link. The librarian logs in from the same page as the members and then sees the desk, the history, the imports and the catalogue management in the menu.
 
 ### Import anomalies
 
-The seed never stops on a bad row: every anomaly is logged with the level warn and recorded in the collection importAnomalies, and every run has one document in importRuns with its counters. There is no screen for them, they are read with mongosh, and the kinds are described in [chapter 4.10 of the technical design](docs/technical-design.md#410-importanomalies). Example:
+The seed never stops on a bad row: every anomaly is logged with the level warn and recorded in the collection importAnomalies, and every run has one document in importRuns with its counters. The librarian reads them in the Imports page of the web app, which lists the runs with their counters and, for each run, the anomalies of every kind, and the kinds are described in [chapter 4.10 of the technical design](docs/technical-design.md#410-importanomalies). The operator without a browser session can read the same collections with mongosh. Example:
 
 ```
 $ docker compose exec mongo mongosh library

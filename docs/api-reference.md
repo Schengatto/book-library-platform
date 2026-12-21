@@ -15,6 +15,7 @@ This page shows how to call the api of the platform, with the session and origin
   - [Catalogue](#catalogue)
   - [Holds, waitlist and loans](#holds-waitlist-and-loans)
   - [Desk and history](#desk-and-history)
+  - [Imports](#imports)
   - [Wallet](#wallet)
   - [Time travel](#time-travel)
 
@@ -104,6 +105,9 @@ The roles are public (no session), any (member or librarian), member and librari
 | POST | `/borrowings/:id/pickup` | librarian | Confirm the pickup | [Desk and history](#desk-and-history) |
 | POST | `/borrowings/:id/return` | librarian | Record the return | [Desk and history](#desk-and-history) |
 | GET | `/borrowings` | librarian | History of everyone, filters `email`, `isbn`, `status` and `cursor` | [Desk and history](#desk-and-history) |
+| GET | `/imports` | librarian | Import runs, newest first, with `cursor` | [Imports](#imports) |
+| GET | `/imports/:runId` | librarian | One import run with its counters | [Imports](#imports) |
+| GET | `/imports/:runId/anomalies` | librarian | Anomalies of one run, `kind` required, with `cursor` | [Imports](#imports) |
 | GET | `/me/wallet` | member | Balance and lines, late fees grouped per loan, `lateFeesOf=:borrowingId` for the daily rows | [Wallet](#wallet) |
 | POST | `/me/wallet/top-ups` | member | Create a payment and return its `paymentId` | [Wallet](#wallet) |
 | POST | `/payments/callback` | provider (HMAC) | Payment succeeded, idempotent on `paymentId` | [Wallet](#wallet) |
@@ -349,6 +353,30 @@ GET /api/v1/borrowings?email=anna.peeters@example.be&status=RETURNED
 
 200 OK
 {"items":[{"id":"6b2838ea8c62a0dbb8d1bdc6","referenceId":"6b2838df8c62a0dbb8d1bdc5","isbn":"9780000000002","title":"The Pragmatic Reader","author":"Jane Doe","status":"RETURNED","source":"ONLINE","heldAt":"2026-12-20T20:22:02.486Z","holdExpiresAt":"2026-12-22T20:22:02.486Z","pickedUpAt":"2026-12-20T20:22:17.866Z","dueDate":"2027-01-10","closedAt":"2026-12-20T20:22:18.419Z","lateDaysPosted":0,"lateFeesCents":0,"memberEmail":"anna.peeters@example.be","lateDays":0}],"nextCursor":null}
+```
+
+### Imports
+
+The three endpoints only read what the seed wrote, so the librarian does not need the database shell. The answers are not cached. A run that crashed before closing stays `RUNNING`.
+
+`GET /imports` returns the runs of the catalogue import, newest first, 20 per page.
+
+```
+GET /api/v1/imports
+
+200 OK
+{"items":[{"id":"6b2838c18c62a0dbb8d1bd01","source":"seed","status":"COMPLETED","startedAt":"2026-12-20T20:20:11.120Z","finishedAt":"2026-12-20T20:21:02.874Z","recordsRead":10000,"inserted":9998,"existing":0,"skipped":2,"anomaliesByKind":{"INVALID_ISBN":1,"DUPLICATE_IN_FILE":1}}],"nextCursor":null}
+```
+
+`GET /imports/:runId` returns one run, and `404 NOT_FOUND` when the run does not exist or the id is not an id.
+
+`GET /imports/:runId/anomalies` returns the anomalies of one kind of the run, 50 per page in the order they were recorded. The query parameter `kind` is required, one of the kinds of [chapter 4.10 of the technical design](technical-design.md#410-importanomalies).
+
+```
+GET /api/v1/imports/6b2838c18c62a0dbb8d1bd01/anomalies?kind=INVALID_ISBN
+
+200 OK
+{"items":[{"id":"6b2838c28c62a0dbb8d1bd02","kind":"INVALID_ISBN","line":4521,"rowId":"4520","isbn":"B00009ANY9","detail":null}],"nextCursor":null}
 ```
 
 ### Wallet

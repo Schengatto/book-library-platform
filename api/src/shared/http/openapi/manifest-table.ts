@@ -4,6 +4,7 @@ import { catalogueManifest } from "#src/modules/catalogue/operations";
 import { borrowingsManifest } from "#src/modules/circulation/http/borrowing-operations";
 import { devClockManifest } from "#src/modules/dev/operations";
 import { apiDocsBasePath } from "#src/modules/docs/operations";
+import { importsManifest } from "#src/modules/imports/operations";
 import {
   mockProviderManifest,
   paymentCallbackManifest,
@@ -21,6 +22,7 @@ const documentedManifests: readonly ModuleManifest[] = [
   { ...accountsManifest, tag: "accounts" },
   { ...catalogueManifest, tag: "catalogue" },
   { ...borrowingsManifest, tag: "circulation" },
+  { ...importsManifest, tag: "imports" },
   { ...walletManifest, tag: "wallet" },
   { ...mockProviderManifest, tag: "wallet" },
   { ...paymentCallbackManifest, tag: "wallet" },

@@ -28,4 +28,4 @@ export const importAnomalySchema = new Schema<ImportAnomalyRecord>(importAnomaly
   timestamps: { createdAt: true, updatedAt: false },
 });
 
-importAnomalySchema.index({ runId: 1, kind: 1 });
+importAnomalySchema.index({ runId: 1, kind: 1, _id: 1 });

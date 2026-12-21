@@ -36,6 +36,9 @@ function LibrarianLinks() {
       <NavLink to="/history" className={navLink}>
         History
       </NavLink>
+      <NavLink to="/imports" className={navLink}>
+        Imports
+      </NavLink>
     </>
   );
 }

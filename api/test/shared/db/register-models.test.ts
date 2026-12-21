@@ -42,7 +42,7 @@ describe("registerModels", () => {
     const anomalyIndexes = await indexesOf("importAnomalies");
 
     expect(runIndexes.map((index) => index.name)).toContain("startedAt_-1");
-    expect(anomalyIndexes.map((index) => index.name)).toContain("runId_1_kind_1");
+    expect(anomalyIndexes.map((index) => index.name)).toContain("runId_1_kind_1__id_1");
   });
 
   it("creates the user email index as unique and partial on string emails", async () => {

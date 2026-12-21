@@ -29,6 +29,10 @@ import { createWaitlistRoutes } from "#src/modules/circulation/http/waitlist-rou
 import { devClockManifest } from "#src/modules/dev/operations";
 import { createDevClockRouter } from "#src/modules/dev/routes";
 import { createDevClockService } from "#src/modules/dev/service";
+import { importsManifest } from "#src/modules/imports/operations";
+import { createImportsRepository } from "#src/modules/imports/repository";
+import { createImportsRoutes } from "#src/modules/imports/routes";
+import { createImportsService } from "#src/modules/imports/service";
 import type { ConfirmPaymentCallback } from "#src/modules/wallet/application/confirm-payment";
 import { createCreateTopUp } from "#src/modules/wallet/application/create-top-up";
 import { createPayWithMockProvider } from "#src/modules/wallet/application/mock-provider";
@@ -105,6 +109,11 @@ export function mountApiRoutes(app: Express, dependencies: ApiRouteDependencies)
       confirmPickup: createConfirmPickup({ connection, businessClock }),
       recordReturn: createRecordReturn({ connection, businessClock, logger }),
     }),
+  );
+  mountRouteSet(
+    app,
+    importsManifest.basePath,
+    createImportsRoutes(createImportsService(createImportsRepository(connection))),
   );
   mountRouteSet(app, walletManifest.basePath, createTopUpRoutes(createCreateTopUp({ connection, businessClock })));
   mountRouteSet(app, walletManifest.basePath, createWalletRoutes(createWalletQuery({ connection })));
