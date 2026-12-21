@@ -83,6 +83,62 @@ describe("repository lint guards", () => {
     assert.equal(ruleIds.includes("no-restricted-imports"), false);
   });
 
+  for (const [name, source, expectedRule] of [
+    ["router.get", "router.get('/x', handler);", "no-restricted-syntax"],
+    ["app.post", "app.post('/x', handler);", "no-restricted-syntax"],
+    ["express.Router()", "export const created = express.Router();", "no-restricted-syntax"],
+    ["router.use with a function", "router.use(async (request, response) => {});", "no-restricted-syntax"],
+    ["a Router import from express", 'import { Router } from "express";\nexport const created = Router;\n', "no-restricted-imports"],
+  ]) {
+    it(`flags ${name} in a module file`, async () => {
+      const ruleIds = await ruleIdsFor("api/src/modules/catalogue/routes.ts", source);
+
+      assert.equal(ruleIds.includes(expectedRule), true);
+    });
+  }
+
+  it("flags a direct route call inside api/src/shared/clock", async () => {
+    const ruleIds = await ruleIdsFor("api/src/shared/clock/x.ts", "router.get('/x', handler);");
+
+    assert.equal(ruleIds.includes("no-restricted-syntax"), true);
+  });
+
+  it("flags a Router import in a domain folder", async () => {
+    const ruleIds = await ruleIdsFor(
+      "api/src/modules/circulation/domain/x.ts",
+      'import { Router } from "express";\nexport const created = Router;\n',
+    );
+
+    assert.equal(ruleIds.includes("no-restricted-imports"), true);
+  });
+
+  it("allows the route calls and the Router import inside the route set", async () => {
+    const source = "router.get('/x', handler);\napp.post('/x', handler);\nrouter.use(async () => {});\n";
+    const importSource = 'import { Router } from "express";\nexport const created = Router();\n';
+
+    const syntaxRuleIds = await ruleIdsFor("api/src/shared/http/route-set/x.ts", source);
+    const importRuleIds = await ruleIdsFor("api/src/shared/http/route-set/x.ts", importSource);
+
+    assert.equal(syntaxRuleIds.includes("no-restricted-syntax"), false);
+    assert.equal(importRuleIds.includes("no-restricted-imports"), false);
+  });
+
+  it("keeps the clock guard inside the route set and app.ts", async () => {
+    for (const virtualPath of ["api/src/shared/http/route-set/x.ts", "api/src/app.ts"]) {
+      const ruleIds = await ruleIdsFor(virtualPath, dateInModule);
+
+      assert.equal(ruleIds.filter((ruleId) => ruleId === "no-restricted-syntax").length, 3);
+    }
+  });
+
+  it("allows map and set calls and non-function use calls in a module file", async () => {
+    const source = "const lookup = new Map();\nlookup.get(key);\nconst seen = new Set();\nseen.delete(key);\napp.use(helmet());\n";
+
+    const ruleIds = await ruleIdsFor("api/src/modules/catalogue/service.ts", source);
+
+    assert.equal(ruleIds.includes("no-restricted-syntax"), false);
+  });
+
   it("flags a source file longer than 180 lines", async () => {
     const ruleIds = await ruleIdsFor("api/src/shared/too-long.ts", tooLong);
 
