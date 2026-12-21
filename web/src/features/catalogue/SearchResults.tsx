@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError } from "#src/api/api-error";
+import { BookSpine } from "#src/components/BookSpine";
 import { focusRing } from "#src/components/ui-classes";
 import type { SearchItem } from "./references-api";
 
@@ -14,16 +15,15 @@ export function availabilityText(item: SearchItem): string {
   return item.freeCopies > 0 ? `${String(item.freeCopies)} of ${String(item.copies)} free` : "none free";
 }
 
-export const resultList = "divide-y divide-line rounded-xl border border-line bg-card";
-
-const availabilityLabel = "rounded border px-1.5 py-0.5 font-mono text-xs whitespace-nowrap tabular-nums";
-const freeCopyLabel = "border-brand-600/30 bg-brand-50 text-brand-700";
-const noFreeCopyLabel = "border-line-strong bg-card text-ink-2";
+const freeCopiesLabel = "text-[13px] whitespace-nowrap text-ink-2 tabular-nums";
+const noFreeCopiesBadge =
+  "rounded-full border border-ochre/30 bg-ochre/10 px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap text-ochre";
 
 export function ResultRow({ item, resultsPath, actions }: ResultRowProps) {
   return (
-    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-      <div className="min-w-0">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 transition-colors hover:bg-gray-50">
+      <BookSpine isbn={item.isbn} />
+      <div className="min-w-0 flex-1 basis-48">
         <Link
           to={`/references/${item.id}`}
           state={{ resultsPath }}
@@ -42,9 +42,7 @@ export function ResultRow({ item, resultsPath, actions }: ResultRowProps) {
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-4">
-        <span className={`${availabilityLabel} ${item.freeCopies > 0 ? freeCopyLabel : noFreeCopyLabel}`}>
-          {availabilityText(item)}
-        </span>
+        <span className={item.freeCopies > 0 ? freeCopiesLabel : noFreeCopiesBadge}>{availabilityText(item)}</span>
         {actions}
       </div>
     </li>

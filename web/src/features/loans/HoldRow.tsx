@@ -5,6 +5,7 @@ import { formatBrusselsDateTime } from "#src/components/format-date";
 import { dangerTextButton } from "#src/components/ui-classes";
 import { referencesKeys } from "#src/features/catalogue/references-api";
 import { borrowingsKeys, cancelHold, type BorrowingView } from "#src/features/circulation/circulation-api";
+import { BookTitleBlock } from "./BookTitleBlock";
 
 interface HoldRowProps {
   hold: BorrowingView;
@@ -34,17 +35,16 @@ export function HoldRow(props: HoldRowProps) {
   const cancel = useCancelHold(props);
 
   return (
-    <li className="flex items-center gap-4 py-3">
-      <span className="font-semibold">{hold.title}</span>
-      <span className="text-gray-600">{hold.author}</span>
+    <li className="flex items-center gap-4 px-5 py-3">
+      <BookTitleBlock isbn={hold.isbn} title={hold.title} author={hold.author} />
       {hold.status === "EXPIRED" ? (
-        <span className="ml-auto text-gray-600">Expired</span>
+        <span className="text-sm text-ink-2">Expired</span>
       ) : (
         <>
-          <span className="text-gray-600">until {formatBrusselsDateTime(hold.holdExpiresAt)}</span>
+          <span className="text-sm text-ink-2 tabular-nums">until {formatBrusselsDateTime(hold.holdExpiresAt)}</span>
           <button
             type="button"
-            className={`ml-auto ${dangerTextButton}`}
+            className={dangerTextButton}
             aria-label={`Cancel hold on ${hold.title}`}
             disabled={cancel.isPending}
             onClick={() => {

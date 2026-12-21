@@ -37,10 +37,10 @@ describe("BookPage", () => {
     renderApp("/references/2");
 
     expect(await screen.findByRole("heading", { name: GOBLET.title })).toBeInTheDocument();
-    expect(screen.getByText("ISBN 0439139600").parentElement).toHaveTextContent(
-      /^J\. K\. Rowling - 2000 - Scholastic - ISBN 0439139600$/,
-    );
-    expect(screen.getByText("Availability: 0 of 4 copies free")).toBeInTheDocument();
+    expect(screen.getByText("Scholastic")).toBeInTheDocument();
+    expect(screen.getByText("ISBN").nextElementSibling).toHaveTextContent("0439139600");
+    expect(screen.getByText("Published").nextElementSibling).toHaveTextContent("2000");
+    expect(screen.getByText("Availability").nextElementSibling).toHaveTextContent("0 of 4 copies free");
   });
 
   it("leaves out the year and the publisher when they are unknown", async () => {
@@ -50,8 +50,9 @@ describe("BookPage", () => {
     });
     renderApp("/references/2");
 
-    expect(await screen.findByText("ISBN 0439139600")).toBeInTheDocument();
-    expect(screen.getByText("ISBN 0439139600").parentElement).toHaveTextContent(/^J\. K\. Rowling - ISBN 0439139600$/);
+    expect(await screen.findByText("ISBN")).toBeInTheDocument();
+    expect(screen.queryByText("Published")).not.toBeInTheDocument();
+    expect(screen.queryByText("Publisher")).not.toBeInTheDocument();
   });
 
   it("offers the member actions to a member and Edit to a librarian", async () => {
@@ -74,7 +75,7 @@ describe("BookPage", () => {
     const { router } = renderApp("/?title=potter");
 
     fireEvent.click(await screen.findByRole("link", { name: GOBLET.title }));
-    await screen.findByText("Availability: 0 of 4 copies free");
+    await screen.findByText("0 of 4 copies free");
     fireEvent.click(screen.getByRole("link", { name: "Back to results" }));
 
     await waitFor(() => {

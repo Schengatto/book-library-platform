@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { useMe } from "#src/api/auth";
 import { formErrorMessage } from "#src/components/form-error-message";
-import { pageHeading, pill, sectionHeading } from "#src/components/ui-classes";
+import { CommitmentSlots } from "#src/components/CommitmentSlots";
+import { EmptyState } from "#src/components/EmptyState";
+import { pageHeading, secondaryButton, sectionHeading, shelfList } from "#src/components/ui-classes";
 import { MAX_COMMITMENTS } from "#src/features/circulation/commitment-limit";
 import { useMyBorrowings, type BorrowingView } from "#src/features/circulation/circulation-api";
 import { WaitlistSection } from "#src/features/waitlist/WaitlistSection";
@@ -26,7 +29,7 @@ function Section({ title, items, render }: SectionProps) {
       <h2 id={headingId} className={sectionHeading}>
         {title}
       </h2>
-      <ul className="divide-y divide-line">{items.map(render)}</ul>
+      <ul className={shelfList}>{items.map(render)}</ul>
     </section>
   );
 }
@@ -66,9 +69,12 @@ export function MyLoansPage() {
       <div className="flex items-center justify-between">
         <h1 className={pageHeading}>My loans</h1>
         {me.data ? (
-          <p className={pill}>
-            {me.data.commitments} of {MAX_COMMITMENTS} used
-          </p>
+          <div className="flex items-center gap-2 text-[13px] text-ink-2">
+            <CommitmentSlots used={me.data.commitments} total={MAX_COMMITMENTS} />
+            <p className="tabular-nums">
+              {me.data.commitments} of {MAX_COMMITMENTS} used
+            </p>
+          </div>
         ) : null}
       </div>
       {refreshFailed ? (
@@ -76,7 +82,18 @@ export function MyLoansPage() {
           {formErrorMessage(borrowings.error)}
         </p>
       ) : null}
-      {isEmpty ? <p className="text-gray-600">No holds or loans yet</p> : null}
+      {isEmpty ? (
+        <EmptyState
+          title="No holds or loans yet"
+          action={
+            <Link to="/" className={secondaryButton}>
+              Browse the catalogue
+            </Link>
+          }
+        >
+          Hold a book from the catalogue and pick it up at the desk
+        </EmptyState>
+      ) : null}
       {cancelError === "" ? null : (
         <p role="alert" className="text-sm text-red-700">
           {cancelError}

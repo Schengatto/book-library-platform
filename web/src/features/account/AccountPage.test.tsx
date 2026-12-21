@@ -21,6 +21,16 @@ describe("AccountPage", () => {
     vi.unstubAllGlobals();
   });
 
+  it("explains when the account can be deleted", async () => {
+    stubApi(sessionOf(MEMBER));
+    renderApp("/account");
+
+    expect(
+      await screen.findByText("Possible only with no active holds or loans and a balance not below zero"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Change password")).not.toBeInTheDocument();
+  });
+
   it("shows the email and the role of the member", async () => {
     stubApi(sessionOf(MEMBER));
     renderApp("/account");
