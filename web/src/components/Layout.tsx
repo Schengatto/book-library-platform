@@ -1,7 +1,8 @@
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { useMe, type CurrentUser } from "#src/api/auth";
 import { formatEuros } from "#src/components/format-euros";
 import { focusRing } from "#src/components/ui-classes";
+import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { useLogOut } from "./session-hooks";
 import { Wordmark } from "./Wordmark";
 
@@ -66,6 +67,7 @@ function Navigation({ user }: { user: CurrentUser }) {
 
 export function Layout() {
   const me = useMe();
+  const location = useLocation();
   return (
     <div className="min-h-screen bg-page text-ink">
       <header className="border-b border-line bg-card">
@@ -75,7 +77,9 @@ export function Layout() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 md:px-6">
-        <Outlet />
+        <RouteErrorBoundary resetKey={location.key}>
+          <Outlet />
+        </RouteErrorBoundary>
       </main>
     </div>
   );
