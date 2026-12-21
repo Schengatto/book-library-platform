@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { normaliseIsbn } from "./isbn";
 
-const MIN_YEAR = 1000;
+export const MIN_YEAR = 1000;
 const MAX_COPIES = 1000;
 const MAX_RETAIL_PRICE_CENTS = 10_000_000;
 const DEFAULT_COPIES = 4;
@@ -37,7 +37,7 @@ const isbnField = z.string().transform((raw, context) => {
   return isbn;
 });
 
-function editableFields(currentYear: number) {
+function editableFields() {
   return {
     title: z.string().trim().min(1).max(300),
     author: z.string().trim().min(1).max(200),
@@ -47,41 +47,43 @@ function editableFields(currentYear: number) {
       .max(200)
       .transform((publisher) => (publisher === "" ? null : publisher))
       .nullable(),
-    year: z.number().int().min(MIN_YEAR).max(currentYear).nullable(),
+    year: z.number().int().min(MIN_YEAR).nullable(),
     retailPriceCents: z.number().int().min(1).max(MAX_RETAIL_PRICE_CENTS),
     copies: z.number().int().min(0).max(MAX_COPIES),
   };
 }
 
-export function buildCreateReferenceSchema(currentYear: number) {
-  const fields = editableFields(currentYear);
-  return z
-    .object({
-      isbn: isbnField,
-      title: fields.title,
-      author: fields.author,
-      publisher: fields.publisher.optional(),
-      year: fields.year.optional(),
-      retailPriceCents: fields.retailPriceCents.default(DEFAULT_RETAIL_PRICE_CENTS),
-      copies: fields.copies.default(DEFAULT_COPIES),
-    })
-    .strict();
+const createFields = editableFields();
+
+export const createReferenceSchema = z
+  .object({
+    isbn: isbnField,
+    title: createFields.title,
+    author: createFields.author,
+    publisher: createFields.publisher.optional(),
+    year: createFields.year.optional(),
+    retailPriceCents: createFields.retailPriceCents.default(DEFAULT_RETAIL_PRICE_CENTS),
+    copies: createFields.copies.default(DEFAULT_COPIES),
+  })
+  .strict();
+
+const editFields = editableFields();
+
+export const editReferenceSchema = z
+  .object({
+    title: editFields.title.optional(),
+    author: editFields.author.optional(),
+    publisher: editFields.publisher.optional(),
+    year: editFields.year.optional(),
+    retailPriceCents: editFields.retailPriceCents.optional(),
+    copies: editFields.copies.optional(),
+  })
+  .strict()
+  .refine((changes) => Object.keys(changes).length > 0, { error: "At least one field is required" });
+
+export function yearUpToSchema(currentYear: number) {
+  return z.object({ year: z.number().max(currentYear).nullish() });
 }
 
-export function buildEditReferenceSchema(currentYear: number) {
-  const fields = editableFields(currentYear);
-  return z
-    .object({
-      title: fields.title.optional(),
-      author: fields.author.optional(),
-      publisher: fields.publisher.optional(),
-      year: fields.year.optional(),
-      retailPriceCents: fields.retailPriceCents.optional(),
-      copies: fields.copies.optional(),
-    })
-    .strict()
-    .refine((changes) => Object.keys(changes).length > 0, { error: "At least one field is required" });
-}
-
-export type CreateReferenceInput = z.infer<ReturnType<typeof buildCreateReferenceSchema>>;
-export type EditReferenceInput = z.infer<ReturnType<typeof buildEditReferenceSchema>>;
+export type CreateReferenceInput = z.infer<typeof createReferenceSchema>;
+export type EditReferenceInput = z.infer<typeof editReferenceSchema>;

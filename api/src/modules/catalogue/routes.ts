@@ -1,11 +1,14 @@
-import { Router, type Request } from "express";
 import type { Connection } from "mongoose";
-import { brusselsYear } from "#src/shared/brussels-time";
 import type { BusinessClock } from "#src/shared/clock/business-clock";
-import { AppError } from "#src/shared/errors/app-error";
-import { requireRole } from "#src/shared/http/require-role";
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
+import {
+  addReferenceOperation,
+  deleteReferenceOperation,
+  editReferenceOperation,
+  getReferenceOperation,
+  searchReferencesOperation,
+} from "./operations";
 import { createCatalogueRepository } from "./repository";
-import { buildCreateReferenceSchema, buildEditReferenceSchema, searchQuerySchema } from "./schemas";
 import type { ReferenceWaitlist } from "./reference-waitlist";
 import { createCatalogueService } from "./service";
 import type { CatalogueSearch } from "./search/search-types";
@@ -25,44 +28,36 @@ export function createCatalogueRouter({
   catalogueSearch,
   viewerStatusLookup,
   referenceWaitlist,
-}: CatalogueRouterDependencies): Router {
-  const router = Router();
+}: CatalogueRouterDependencies): RouteSet {
+  const routes = createRouteSet();
   const service = createCatalogueService({
     repository: createCatalogueRepository(connection),
     catalogueSearch,
     viewerStatusLookup,
     referenceWaitlist,
+    businessClock,
   });
-  const currentYear = () => brusselsYear(businessClock.now());
 
-  router.use(requireRole("MEMBER", "LIBRARIAN"));
-
-  router.get("/", async (request, response) => {
-    const query = searchQuerySchema.parse(request.query);
+  routes.route(searchReferencesOperation, async ({ query }, _request, response) => {
     response.json(await service.searchReferences(query));
   });
 
-  router.get("/:id", async (request, response) => {
-    if (!request.currentUser) {
-      throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
-    }
-    response.json(await service.getReference(request.params.id, request.currentUser));
+  routes.route(getReferenceOperation, async ({ params, currentUser }, _request, response) => {
+    response.json(await service.getReference(params.id, currentUser));
   });
 
-  router.post("/", requireRole("LIBRARIAN"), async (request, response) => {
-    const input = buildCreateReferenceSchema(currentYear()).parse(request.body);
-    response.status(201).json(await service.addReference(input));
+  routes.route(addReferenceOperation, async ({ body }, _request, response) => {
+    response.status(201).json(await service.addReference(body));
   });
 
-  router.patch("/:id", requireRole("LIBRARIAN"), async (request: Request<{ id: string }>, response) => {
-    const changes = buildEditReferenceSchema(currentYear()).parse(request.body);
-    response.json(await service.editReference(request.params.id, changes));
+  routes.route(editReferenceOperation, async ({ params, body }, _request, response) => {
+    response.json(await service.editReference(params.id, body));
   });
 
-  router.delete("/:id", requireRole("LIBRARIAN"), async (request: Request<{ id: string }>, response) => {
-    await service.deleteReference(request.params.id);
+  routes.route(deleteReferenceOperation, async ({ params }, _request, response) => {
+    await service.deleteReference(params.id);
     response.status(204).end();
   });
 
-  return router;
+  return routes;
 }

@@ -172,9 +172,12 @@ describe("catalogue write routes", () => {
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
   });
 
-  it.each([["patch"], ["delete"]] as const)("answers 404 on %s for an unknown id and for abc", async (method) => {
-    const unknown = await write(method, `/api/v1/references/${UNKNOWN_ID}`, librarianCookie).send({ title: "x" });
-    const malformed = await write(method, "/api/v1/references/abc", librarianCookie).send({ title: "x" });
+  it.each([
+    ["patch", { title: "x" }],
+    ["delete", {}],
+  ] as const)("answers 404 on %s for an unknown id and for abc", async (method, body) => {
+    const unknown = await write(method, `/api/v1/references/${UNKNOWN_ID}`, librarianCookie).send(body);
+    const malformed = await write(method, "/api/v1/references/abc", librarianCookie).send(body);
 
     expect(unknown.status).toBe(404);
     expect(malformed.status).toBe(404);

@@ -1,5 +1,7 @@
+import { brusselsYear } from "#src/shared/brussels-time";
+import type { BusinessClock } from "#src/shared/clock/business-clock";
 import { AppError } from "#src/shared/errors/app-error";
-import type { CreateReferenceInput, EditReferenceInput, SearchQuery } from "./schemas";
+import { yearUpToSchema, type CreateReferenceInput, type EditReferenceInput, type SearchQuery } from "./schemas";
 import type { CatalogueRepository } from "./repository";
 import type { ReferenceWaitlist } from "./reference-waitlist";
 import { toReferenceView, type ReferenceView, type StoredReference } from "./reference-view";
@@ -16,6 +18,7 @@ export interface CatalogueServiceOptions {
   catalogueSearch: CatalogueSearch;
   viewerStatusLookup: ViewerStatusLookup;
   referenceWaitlist: ReferenceWaitlist;
+  businessClock: BusinessClock;
 }
 
 export type ReferenceDetail = ReferenceView & ViewerStatus;
@@ -37,7 +40,12 @@ export function createCatalogueService({
   catalogueSearch,
   viewerStatusLookup,
   referenceWaitlist,
+  businessClock,
 }: CatalogueServiceOptions): CatalogueService {
+  const refuseYearAfterCurrent = (year: number | null | undefined): void => {
+    yearUpToSchema(brusselsYear(businessClock.now())).parse({ year });
+  };
+
   const findStored = async (id: string): Promise<StoredReference | null> =>
     isObjectIdString(id) ? repository.findById(id) : null;
 
@@ -89,6 +97,7 @@ export function createCatalogueService({
       return { ...toReferenceView(stored), ...(await viewerStatusLookup.findViewerStatus(viewer, id)) };
     },
     async addReference(input) {
+      refuseYearAfterCurrent(input.year);
       const reference = {
         ...input,
         publisher: input.publisher ?? null,
@@ -107,6 +116,7 @@ export function createCatalogueService({
       }
     },
     async editReference(id, changes) {
+      refuseYearAfterCurrent(changes.year);
       if (!isObjectIdString(id)) {
         throw notFound();
       }

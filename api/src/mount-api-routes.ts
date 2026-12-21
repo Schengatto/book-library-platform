@@ -7,6 +7,7 @@ import { authManifest } from "#src/modules/auth/operations";
 import { createPasswordResetService } from "#src/modules/auth/password-reset-service";
 import { authRoutes } from "#src/modules/auth/routes";
 import type { AuthService } from "#src/modules/auth/service";
+import { catalogueManifest } from "#src/modules/catalogue/operations";
 import { createCatalogueRouter } from "#src/modules/catalogue/routes";
 import { createPrefixCatalogueSearch } from "#src/modules/catalogue/search/prefix-catalogue-search";
 import { createBorrowingHistory } from "#src/modules/circulation/application/borrowing-history";
@@ -64,8 +65,9 @@ export function mountApiRoutes(app: Express, dependencies: ApiRouteDependencies)
     accountsManifest.basePath,
     accountRoutes(createAccountsService({ connection, businessClock, logger }), appBaseUrl, authRateLimits),
   );
-  app.use(
-    "/api/v1/references",
+  mountRouteSet(
+    app,
+    catalogueManifest.basePath,
     createCatalogueRouter({
       connection,
       businessClock,
@@ -74,9 +76,10 @@ export function mountApiRoutes(app: Express, dependencies: ApiRouteDependencies)
       referenceWaitlist: createReferenceWaitlist({ connection, logger, businessClock }),
     }),
   );
-  app.use("/api/v1/references", createHoldRoutes(createPlaceHold({ connection, businessClock, logger })));
-  app.use(
-    "/api/v1/references",
+  mountRouteSet(app, catalogueManifest.basePath, createHoldRoutes(createPlaceHold({ connection, businessClock, logger })));
+  mountRouteSet(
+    app,
+    catalogueManifest.basePath,
     createWaitlistRoutes({
       joinWaitlist: createJoinWaitlist({ connection, businessClock }),
       leaveWaitlist: createLeaveWaitlist({ connection, businessClock }),

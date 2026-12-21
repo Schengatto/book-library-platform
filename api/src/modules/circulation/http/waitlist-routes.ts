@@ -1,43 +1,24 @@
-import { Router, type Request } from "express";
-import { z } from "zod";
 import type { JoinWaitlist } from "#src/modules/circulation/application/join-waitlist";
 import type { LeaveWaitlist } from "#src/modules/circulation/application/leave-waitlist";
-import { AppError } from "#src/shared/errors/app-error";
-import { requireRole } from "#src/shared/http/require-role";
-
-const emptyBodySchema = z.object({}).strict().default({});
-const emptyQuerySchema = z.object({}).strict();
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
+import { joinWaitlistOperation, leaveWaitlistOperation } from "./reference-operations";
 
 export interface WaitlistRouteDependencies {
   joinWaitlist: JoinWaitlist;
   leaveWaitlist: LeaveWaitlist;
 }
 
-function memberIdOf(request: Request): string {
-  if (!request.currentUser) {
-    throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
-  }
-  return request.currentUser.id;
-}
+export function createWaitlistRoutes({ joinWaitlist, leaveWaitlist }: WaitlistRouteDependencies): RouteSet {
+  const routes = createRouteSet();
 
-function parseEmptyInput(request: Request): void {
-  emptyQuerySchema.parse(request.query);
-  emptyBodySchema.parse(request.body);
-}
-
-export function createWaitlistRoutes({ joinWaitlist, leaveWaitlist }: WaitlistRouteDependencies): Router {
-  const router = Router();
-
-  router.post("/:id/waitlist", requireRole("MEMBER"), async (request: Request<{ id: string }>, response) => {
-    parseEmptyInput(request);
-    response.status(201).json(await joinWaitlist(memberIdOf(request), request.params.id));
+  routes.route(joinWaitlistOperation, async ({ params, currentUser }, _request, response) => {
+    response.status(201).json(await joinWaitlist(currentUser.id, params.id));
   });
 
-  router.delete("/:id/waitlist", requireRole("MEMBER"), async (request: Request<{ id: string }>, response) => {
-    parseEmptyInput(request);
-    await leaveWaitlist(memberIdOf(request), request.params.id);
+  routes.route(leaveWaitlistOperation, async ({ params, currentUser }, _request, response) => {
+    await leaveWaitlist(currentUser.id, params.id);
     response.status(204).end();
   });
 
-  return router;
+  return routes;
 }
