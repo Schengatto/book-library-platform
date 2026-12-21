@@ -27,7 +27,7 @@ export function TopUpForm() {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-2">
-      <label htmlFor={amountId} className="block font-semibold">
+      <label htmlFor={amountId} className="block font-medium">
         Top up (EUR)
       </label>
       <div className="flex items-center gap-3">

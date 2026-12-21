@@ -89,6 +89,14 @@ describe("MyLoansPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("No active hold");
   });
 
+  it("sends a member without holds or loans to the catalogue", async () => {
+    stubLoans(() => Response.json(emptyBorrowings({})));
+    renderApp("/me/loans");
+
+    expect(await screen.findByText("Hold a book from the catalogue and pick it up at the desk")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse the catalogue" })).toHaveAttribute("href", "/");
+  });
+
   it("clears the refusal message after a successful cancel", async () => {
     let attempts = 0;
     stubLoans(() => Response.json(emptyBorrowings({ holds: [borrowing({}), borrowing({ id: "b2", title: "Dune" })] })), {

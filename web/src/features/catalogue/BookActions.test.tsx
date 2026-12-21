@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LIBRARIAN,
@@ -99,11 +99,39 @@ describe("BookActions", () => {
     expect(document.getElementById(reasonId ?? "")?.textContent).not.toBe("");
   });
 
+  it("links to the wallet when the balance is too low for the hold fee", async () => {
+    stubBook({ ...MEMBER, balanceCents: 250 }, {});
+    renderApp("/references/2");
+
+    await screen.findByRole("button", { name: "Hold (€3.00)" });
+
+    const link = within(screen.getByRole("main")).getByRole("link", { name: "Top up your wallet" });
+    expect(link).toHaveAttribute("href", "/wallet");
+  });
+
+  it("links to the wallet when the balance is negative", async () => {
+    stubBook({ ...MEMBER, balanceCents: -100 }, {});
+    renderApp("/references/2");
+
+    await screen.findByRole("button", { name: "Hold (€3.00)" });
+
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Top up your wallet" })).toBeInTheDocument();
+  });
+
+  it("offers no wallet link when the hold is refused for another reason", async () => {
+    stubBook({ ...MEMBER, balanceCents: 1000 }, {}, { ...FREE_BOOK, myBorrowing: HELD_BORROWING });
+    renderApp("/references/2");
+
+    await screen.findByRole("button", { name: "Hold (€3.00)" });
+
+    expect(screen.queryByRole("link", { name: "Top up your wallet" })).not.toBeInTheDocument();
+  });
+
   it("offers no hold button when no copy is free", async () => {
     stubBook(MEMBER, {}, { ...FREE_BOOK, freeCopies: 0 });
     renderApp("/references/2");
 
-    await screen.findByText("Availability: 0 of 4 copies free");
+    await screen.findByText("0 of 4 copies free");
 
     expect(screen.queryByRole("button", { name: /Hold/ })).not.toBeInTheDocument();
   });

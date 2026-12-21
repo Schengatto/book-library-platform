@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { secondaryButton } from "#src/components/ui-classes";
+import { secondaryButton, shelfList } from "#src/components/ui-classes";
 import { flattenUniqueById } from "./flatten-unique";
 import type { SearchItem } from "./references-api";
-import { ResultRow, SearchError, SearchMessage, resultList } from "./SearchResults";
+import { ResultRow, SearchError, SearchMessage } from "./SearchResults";
 import { SearchForm } from "./SearchForm";
 import {
   hasActiveFilters,
@@ -80,7 +80,7 @@ export function ReferenceSearch({ renderRowActions }: ReferenceSearchProps) {
       )}
       {isSearching && search.isSuccess && items.length === 0 && <SearchMessage>No results</SearchMessage>}
       {items.length > 0 && (
-        <ul className={`${resultList} ${search.isPlaceholderData ? "opacity-50" : ""}`}>
+        <ul className={`${shelfList} ${search.isPlaceholderData ? "opacity-50" : ""}`}>
           {items.map((item) => (
             <ResultRow key={item.id} item={item} resultsPath={resultsPath} actions={renderRowActions?.(item)} />
           ))}

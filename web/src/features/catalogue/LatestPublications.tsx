@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router";
 import type { ApiError } from "#src/api/api-error";
 import { fetchLatestPublications, referencesKeys, type SearchItem } from "./references-api";
-import { ResultRow, SearchMessage, resultList } from "./SearchResults";
-import { sectionHeading } from "#src/components/ui-classes";
+import { ResultRow, SearchMessage } from "./SearchResults";
+import { sectionHeading, shelfList } from "#src/components/ui-classes";
 
 const LATEST_PUBLICATIONS_HEADING_ID = "latest-publications-heading";
 
@@ -32,7 +32,7 @@ export function LatestPublications() {
       <h2 id={LATEST_PUBLICATIONS_HEADING_ID} className={sectionHeading}>
         Latest publications
       </h2>
-      <ul className={resultList}>
+      <ul className={shelfList}>
         {latest.data.items.map((item) => (
           <ResultRow key={item.id} item={item} resultsPath={`${pathname}${search}`} actions={null} />
         ))}

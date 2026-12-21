@@ -51,7 +51,7 @@ describe("WaitlistAction", () => {
     stubBook({ ...FULL_BOOK, freeCopies: 2 });
     renderApp("/references/2");
 
-    await screen.findByText("Availability: 2 of 4 copies free");
+    await screen.findByText("2 of 4 copies free");
 
     expect(screen.queryByRole("button", { name: "Join waitlist" })).not.toBeInTheDocument();
   });
