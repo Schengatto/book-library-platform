@@ -75,6 +75,17 @@ describe("auth routes", () => {
     expect(wrongPassword.headers["set-cookie"]).toBeUndefined();
   });
 
+  it("counts failed logins per account on the normalized email", async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await login({ email: "A@x.com", password: "wrong" });
+    }
+
+    const response = await login({ email: "a@x.com", password: "wrong" });
+
+    expect(response.status).toBe(429);
+    expect(response.body.error.code).toBe("RATE_LIMITED");
+  });
+
   it("rejects an extra field in the login body", async () => {
     const response = await login({ email, password: TEST_PASSWORD, role: "LIBRARIAN" });
 

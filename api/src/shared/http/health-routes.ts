@@ -1,5 +1,6 @@
-import { Router } from "express";
 import { ConnectionStates, type Connection } from "mongoose";
+import { healthOperation } from "./health-operations";
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
 
 async function isMongoReachable(connection: Connection): Promise<boolean> {
   if (connection.readyState !== ConnectionStates.connected || !connection.db) {
@@ -13,11 +14,11 @@ async function isMongoReachable(connection: Connection): Promise<boolean> {
   }
 }
 
-export function healthRoutes(connection: Connection): Router {
-  const router = Router();
-  router.get("/health", async (_request, response) => {
+export function healthRoutes(connection: Connection): RouteSet {
+  const routes = createRouteSet();
+  routes.route(healthOperation, async (_input, _request, response) => {
     const reachable = await isMongoReachable(connection);
     response.status(reachable ? 200 : 503).json({ status: reachable ? "ok" : "unavailable" });
   });
-  return router;
+  return routes;
 }

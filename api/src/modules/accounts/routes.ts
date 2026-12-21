@@ -1,28 +1,25 @@
-import { Router } from "express";
 import { sessionClearCookie } from "#src/modules/auth/session-cookie";
-import { AppError } from "#src/shared/errors/app-error";
 import type { AuthRateLimits } from "#src/shared/http/rate-limits";
-import { requireRole } from "#src/shared/http/require-role";
-import { deleteAccountBodySchema } from "./schemas";
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
+import { deleteAccountOperation } from "./operations";
 import type { AccountsService } from "./service";
 
 export function accountRoutes(
   accountsService: AccountsService,
   appBaseUrl: string,
   { perAddress, perAccount }: AuthRateLimits,
-): Router {
-  const router = Router();
-  router.use(requireRole("MEMBER"));
+): RouteSet {
+  const routes = createRouteSet();
 
-  router.delete("/", perAddress.accountDeletion, perAccount.accountDeletion, async (request, response) => {
-    if (!request.currentUser) {
-      throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
-    }
-    const { password } = deleteAccountBodySchema.parse(request.body);
-    await accountsService.deleteAccount(request.currentUser.id, password);
-    response.setHeader("Set-Cookie", sessionClearCookie(appBaseUrl));
-    response.status(204).end();
-  });
+  routes.route(
+    deleteAccountOperation,
+    async ({ body, currentUser }, _request, response) => {
+      await accountsService.deleteAccount(currentUser.id, body.password);
+      response.setHeader("Set-Cookie", sessionClearCookie(appBaseUrl));
+      response.status(204).end();
+    },
+    { beforeParse: [perAddress.accountDeletion, perAccount.accountDeletion] },
+  );
 
-  return router;
+  return routes;
 }
