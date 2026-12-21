@@ -1,5 +1,5 @@
 import { AnomaliesTable } from "./AnomaliesTable";
-import { useImportAnomalies } from "./imports-api";
+import { useImportAnomalies, type ImportRun } from "./imports-api";
 import { PagedResult } from "./PagedResult";
 
 interface KindButtonsProps {
@@ -33,8 +33,8 @@ export function KindButtons({ counts, selectedKind, onSelect }: KindButtonsProps
   );
 }
 
-export function KindAnomalies({ runId, kind }: { runId: string; kind: string }) {
-  const anomalies = useImportAnomalies(runId, kind);
+export function KindAnomalies({ run, kind }: { run: ImportRun; kind: string }) {
+  const anomalies = useImportAnomalies(run, kind);
 
   return (
     <PagedResult query={anomalies} emptyText="No anomaly of this kind">

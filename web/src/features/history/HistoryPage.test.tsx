@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { borrowing, callsTo } from "#src/features/loans/loans-test-helpers";
+import { borrowing } from "#src/features/loans/loans-test-helpers";
+import { callsTo } from "#src/test/api-calls";
 import { LIBRARIAN, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 import type { DeskBorrowing } from "#src/features/circulation/circulation-api";
 import type { HistoryPage } from "./history-api";

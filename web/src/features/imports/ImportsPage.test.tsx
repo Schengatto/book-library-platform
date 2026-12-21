@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { callsTo } from "#src/features/loans/loans-test-helpers";
-import { LIBRARIAN, renderApp, sessionOf, stubApi } from "#src/test/render-app";
+import { callsTo } from "#src/test/api-calls";
+import { errorResponse, LIBRARIAN, renderApp, sessionOf, stubApi } from "#src/test/render-app";
 import type { CursorPage, ImportAnomaly, ImportRun } from "./imports-api";
 
 function importRun(overrides: Partial<ImportRun>): ImportRun {
@@ -122,9 +122,32 @@ describe("Import run page", () => {
   });
 
   it("shows the error of a run that does not exist", async () => {
-    stubApi({ ...sessionOf(LIBRARIAN) });
+    stubApi({
+      ...sessionOf(LIBRARIAN),
+      "GET /imports/missing": () => errorResponse(404, "NOT_FOUND", "Import run not found"),
+    });
     renderApp("/imports/missing");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("No stub for GET /api/v1/imports/missing");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Import run not found");
+  });
+
+  it("shows the error of the runs list and loads it again on Retry", async () => {
+    let attempts = 0;
+    stubApi({
+      ...sessionOf(LIBRARIAN),
+      "GET /imports": () => {
+        attempts += 1;
+        return attempts === 1
+          ? errorResponse(500, "INTERNAL_ERROR", "Import runs are not available")
+          : Response.json({ items: [importRun({ id: "run-1" })], nextCursor: null } satisfies CursorPage<ImportRun>);
+      },
+    });
+    renderApp("/imports");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Import runs are not available");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("table", { name: "Import runs" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

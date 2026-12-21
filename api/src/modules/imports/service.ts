@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import type { AnomalyKind } from "#src/modules/catalogue/import/anomaly-kinds";
 import type { ImportRunRecord } from "#src/modules/catalogue/import/import-run-model";
 import { AppError } from "#src/shared/errors/app-error";
 import {
@@ -16,10 +17,12 @@ export const ANOMALIES_PAGE_SIZE = 50;
 export interface ImportsService {
   listRuns(query: { cursor?: string | undefined }): Promise<ImportRunPage>;
   getRun(runId: string): Promise<ImportRunView>;
-  listAnomalies(runId: string, query: { kind: string; cursor?: string | undefined }): Promise<ImportAnomalyPage>;
+  listAnomalies(runId: string, query: { kind: AnomalyKind; cursor?: string | undefined }): Promise<ImportAnomalyPage>;
 }
 
-const runNotFound = (): AppError => new AppError("NOT_FOUND", 404, "Import run not found");
+export const RUN_NOT_FOUND_MESSAGE = "Import run not found";
+
+const runNotFound = (): AppError => new AppError("NOT_FOUND", 404, RUN_NOT_FOUND_MESSAGE);
 
 function toRunView(run: ImportRunRecord): ImportRunView {
   return {

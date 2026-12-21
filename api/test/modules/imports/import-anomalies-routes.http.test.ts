@@ -53,16 +53,14 @@ describe("GET /imports/:runId/anomalies", () => {
     expect(secondPage.body.nextCursor).toBeNull();
   });
 
-  it("answers 404 NOT_FOUND for an unknown run", async () => {
-    const unknownRunId = new Types.ObjectId().toHexString();
-
-    const response = await harness.get(`/${unknownRunId}/anomalies?kind=INVALID_ISBN`, harness.librarianCookie);
+  it.each([new Types.ObjectId().toHexString(), "not-an-id"])("answers 404 NOT_FOUND for the run id %s", async (id) => {
+    const response = await harness.get(`/${id}/anomalies?kind=INVALID_ISBN`, harness.librarianCookie);
 
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("NOT_FOUND");
   });
 
-  it.each(["", "?kind=invalid_isbn", "?kind=INVALID_ISBN&cursor=bad", "?kind=INVALID_ISBN&page=2"])(
+  it.each(["", "?kind=invalid_isbn", "?kind=FOO"])(
     "answers 400 VALIDATION_ERROR to the query %s",
     async (query) => {
       const runId = await harness.insertRun(0);

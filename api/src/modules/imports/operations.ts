@@ -8,8 +8,7 @@ import {
   runIdParamsSchema,
   runsQuerySchema,
 } from "./schemas";
-
-const RUN_NOT_FOUND = "Import run not found";
+import { RUN_NOT_FOUND_MESSAGE } from "./service";
 
 export const listImportRunsOperation = defineOperation({
   method: "get",
@@ -29,7 +28,7 @@ export const getImportRunOperation = defineOperation({
   description: "Answers the counters of one import run, with the number of anomalies of each kind.",
   access: "librarian",
   params: runIdParamsSchema,
-  notFoundMessage: RUN_NOT_FOUND,
+  notFoundMessage: RUN_NOT_FOUND_MESSAGE,
   success: { status: 200, description: "The import run", schema: importRunViewSchema },
   errorStatuses: [404],
 });
@@ -43,7 +42,7 @@ export const listImportAnomaliesOperation = defineOperation({
   access: "librarian",
   params: runIdParamsSchema,
   query: anomaliesQuerySchema,
-  notFoundMessage: RUN_NOT_FOUND,
+  notFoundMessage: RUN_NOT_FOUND_MESSAGE,
   success: { status: 200, description: "A page of anomalies", schema: importAnomalyPageSchema },
   errorStatuses: [400, 404],
 });

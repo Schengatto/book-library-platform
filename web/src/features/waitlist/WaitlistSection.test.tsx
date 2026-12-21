@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { emptyBorrowings, callsTo, stubLoans } from "#src/features/loans/loans-test-helpers";
+import { emptyBorrowings, stubLoans } from "#src/features/loans/loans-test-helpers";
+import { callsTo } from "#src/test/api-calls";
 import { renderApp } from "#src/test/render-app";
 import type { ClosedWaitlistEntry, WaitlistEntry } from "./waitlist-types";
 

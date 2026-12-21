@@ -11,7 +11,7 @@ export interface ImportsRepository {
   findRun(runId: Types.ObjectId): Promise<ImportRunRecord | null>;
   findAnomalyPage(
     runId: Types.ObjectId,
-    kind: string,
+    kind: AnomalyKind,
     after: Types.ObjectId | null,
     limit: number,
   ): Promise<StoredImportAnomaly[]>;
@@ -40,7 +40,7 @@ export function createImportsRepository(connection: Connection): ImportsReposito
 
     findAnomalyPage(runId, kind, after, limit) {
       return anomalies()
-        .find({ runId, kind: kind as AnomalyKind, ...(after ? { _id: { $gt: after } } : {}) })
+        .find({ runId, kind,...(after ? { _id: { $gt: after } } : {}) })
         .sort({ _id: 1 })
         .limit(limit)
         .lean()

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ANOMALY_KINDS } from "#src/modules/catalogue/import/anomaly-kinds";
 import { OBJECT_ID_PATTERN } from "#src/shared/db/object-id";
 
 const cursorQuery = z.string().min(1).max(600);
@@ -8,7 +9,7 @@ export const runIdParamsSchema = z.object({ runId: z.string().regex(OBJECT_ID_PA
 export const runsQuerySchema = z.object({ cursor: cursorQuery.optional() }).strict();
 
 export const anomaliesQuerySchema = z
-  .object({ kind: z.string().regex(/^[A-Z][A-Z_]{0,39}$/), cursor: cursorQuery.optional() })
+  .object({ kind: z.enum(ANOMALY_KINDS), cursor: cursorQuery.optional() })
   .strict();
 
 export const importRunViewSchema = z

@@ -2247,7 +2247,16 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[A-Z][A-Z_]{0,39}$"
+              "enum": [
+                "INVALID_ISBN",
+                "EMPTY_TITLE",
+                "EMPTY_AUTHOR",
+                "DUPLICATE_IN_FILE",
+                "MALFORMED_ROW",
+                "WRITE_FAILED",
+                "INVALID_YEAR",
+                "IMPORT_ABORTED"
+              ]
             }
           },
           {

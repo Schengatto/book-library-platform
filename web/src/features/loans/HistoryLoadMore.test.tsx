@@ -2,7 +2,8 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { borrowingsKeys } from "#src/features/circulation/circulation-api";
 import { errorResponse, renderApp } from "#src/test/render-app";
-import { borrowing, callsTo, emptyBorrowings, stubLoans } from "./loans-test-helpers";
+import { callsTo } from "#src/test/api-calls";
+import { borrowing, emptyBorrowings, stubLoans } from "./loans-test-helpers";
 
 describe("My loans history", () => {
   afterEach(() => {
