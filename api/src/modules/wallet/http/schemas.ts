@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  HEX_SHA256_PATTERN,
+  SIGNATURE_WINDOW_SECONDS,
+  UNIX_SECONDS_PATTERN,
+} from "#src/modules/wallet/application/payment-signature";
 
 export const TOP_UP_MIN_CENTS = 100;
 export const TOP_UP_MAX_CENTS = 50_000;
@@ -16,4 +21,15 @@ export const walletQuerySchema = z
   })
   .strict();
 
-export const emptyBodySchema = z.object({}).strict().default({});
+export const paymentCallbackHeadersSchema = z.object({
+  "X-Timestamp": z
+    .string()
+    .regex(UNIX_SECONDS_PATTERN)
+    .meta({
+      description: `Unix seconds when the provider signed the body, accepted within ${String(SIGNATURE_WINDOW_SECONDS)} seconds of the server time`,
+    }),
+  "X-Signature": z
+    .string()
+    .regex(HEX_SHA256_PATTERN)
+    .meta({ description: "Hex HMAC-SHA256 of the X-Timestamp value, a dot and the raw body, keyed with the webhook secret" }),
+});

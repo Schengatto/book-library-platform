@@ -75,6 +75,17 @@ describe("auth routes", () => {
     expect(wrongPassword.headers["set-cookie"]).toBeUndefined();
   });
 
+  it("counts failed logins per account on the normalized email", async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await login({ email: "A@x.com", password: "wrong" });
+    }
+
+    const response = await login({ email: "a@x.com", password: "wrong" });
+
+    expect(response.status).toBe(429);
+    expect(response.body.error.code).toBe("RATE_LIMITED");
+  });
+
   it("rejects an extra field in the login body", async () => {
     const response = await login({ email, password: TEST_PASSWORD, role: "LIBRARIAN" });
 
@@ -114,6 +125,22 @@ describe("auth routes", () => {
     expect(loggedOut.status).toBe(204);
     expect(String(loggedOut.headers["set-cookie"])).toContain("Max-Age=0");
     expect(afterwards.status).toBe(401);
+  });
+
+  it("answers 400 on a logout with a non-empty body and keeps the session", async () => {
+    const loggedIn = await login({ email, password: TEST_PASSWORD });
+    const cookie = String(loggedIn.headers["set-cookie"]).split(";")[0] ?? "";
+
+    const loggedOut = await request(app).post("/api/v1/auth/logout")
+      .set("Origin", TEST_APP_BASE_URL)
+      .set("Content-Type", "application/json")
+      .set("Cookie", cookie)
+      .send({ everywhere: true });
+    const afterwards = await request(app).get("/api/v1/auth/me").set("Cookie", cookie);
+
+    expect(loggedOut.status).toBe(400);
+    expect(loggedOut.body.error.code).toBe("VALIDATION_ERROR");
+    expect(afterwards.status).toBe(200);
   });
 
   it("gives tests a cookie for a role through loginAs", async () => {

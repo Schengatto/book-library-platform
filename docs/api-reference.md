@@ -408,4 +408,4 @@ POST /api/v1/dev/clock
 {"offsetMs":172800000,"businessTime":"2026-12-22T20:23:00.084Z"}
 ```
 
-An interactive Swagger view of the OpenAPI document is planned, as listed in the chapter [With more time](../README.md#with-more-time) of the README.
+The same endpoints are described by the OpenAPI 3.1 document [openapi.json](openapi.json), generated from the routes. The chapter [API reference](../README.md#api-reference) of the README shows how to open it in Swagger.

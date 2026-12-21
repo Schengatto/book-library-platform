@@ -2,8 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const SIGNATURE_WINDOW_SECONDS = 300;
 
-const HEX_SHA256_PATTERN = /^[0-9a-f]{64}$/;
-const UNIX_SECONDS_PATTERN = /^\d{1,12}$/;
+export const HEX_SHA256_PATTERN = /^[0-9a-f]{64}$/;
+export const UNIX_SECONDS_PATTERN = /^\d{1,12}$/;
 
 export interface PaymentSignatureCheck {
   secret: string;

@@ -19,6 +19,7 @@ describe("loadConfig", () => {
       mongoUrl,
       smtpRequireTls: true,
       featureTimeTravel: false,
+      featureApiDocs: false,
       paymentWebhookSecret,
     });
   });
@@ -98,6 +99,12 @@ describe("loadConfig", () => {
     expect(loadConfig({ ...baseEnv, FEATURE_TIME_TRAVEL: "true" }).featureTimeTravel).toBe(true);
     expect(loadConfig({ ...baseEnv, FEATURE_TIME_TRAVEL: "false" }).featureTimeTravel).toBe(false);
     expect(() => loadConfig({ ...baseEnv, FEATURE_TIME_TRAVEL: "yes" })).toThrow("FEATURE_TIME_TRAVEL");
+  });
+
+  it("parses FEATURE_API_DOCS as a strict boolean", () => {
+    expect(loadConfig({ ...baseEnv, FEATURE_API_DOCS: "true" }).featureApiDocs).toBe(true);
+    expect(loadConfig({ ...baseEnv, FEATURE_API_DOCS: "false" }).featureApiDocs).toBe(false);
+    expect(() => loadConfig({ ...baseEnv, FEATURE_API_DOCS: "yes" })).toThrow("FEATURE_API_DOCS");
   });
 
   it("reads the number of trusted proxy hops", () => {

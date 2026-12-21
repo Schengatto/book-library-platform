@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const paymentIdSchema = z.string().regex(/^pay_[0-9a-f]{24}$/);
 
-const confirmationBodySchema = z.strictObject({
+export const confirmationBodySchema = z.strictObject({
   paymentId: paymentIdSchema,
   amountCents: z.number().int().positive(),
 });

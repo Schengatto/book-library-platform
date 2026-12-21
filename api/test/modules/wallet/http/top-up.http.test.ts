@@ -76,6 +76,24 @@ describe("top-up and mock provider routes", () => {
     expect(response.body).toEqual({ outcomes: ["CREDITED", "REPEATED"] });
   });
 
+  it("answers 401 UNAUTHENTICATED to a mock payment without session and 403 FORBIDDEN to a librarian", async () => {
+    const memberId = await createMemberFixture(connection, { balanceCents: 0 });
+    const paymentId = await createPaymentFixture(connection, { memberId });
+    const path = `/api/v1/mock-provider/pay/${paymentId}`;
+
+    const withoutSession = await request(app)
+      .post(path)
+      .set("Origin", TEST_APP_BASE_URL)
+      .set("Content-Type", "application/json")
+      .send({});
+    const asLibrarian = await post(path, await loginAs(app, connection, "LIBRARIAN")).send({});
+
+    expect(withoutSession.status).toBe(401);
+    expect(withoutSession.body.error.code).toBe("UNAUTHENTICATED");
+    expect(asLibrarian.status).toBe(403);
+    expect(asLibrarian.body.error.code).toBe("FORBIDDEN");
+  });
+
   it("answers 404 NOT_FOUND when the payment belongs to another member", async () => {
     const owner = await createMemberFixture(connection, { balanceCents: 0 });
     const paymentId = await createPaymentFixture(connection, { memberId: owner });

@@ -6,6 +6,34 @@ import tseslint from "typescript-eslint";
 
 const repositoryRoot = import.meta.dirname;
 const clockGuardMessage = "Use a clock from api/src/shared/clock";
+const routeSetGuardMessage = "Declare routes through the route set in api/src/shared/http/route-set";
+
+const clockSelectors = [
+  { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: clockGuardMessage },
+  { selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']", message: clockGuardMessage },
+  { selector: "MemberExpression[object.name='Temporal'][property.name='Now']", message: clockGuardMessage },
+];
+
+const routeCallSelector = {
+  selector:
+    "CallExpression[callee.object.name=/^(router|app)$/][callee.property.name=/^(get|post|patch|put|delete|all|route)$/]",
+  message: routeSetGuardMessage,
+};
+
+const useWithFunctionSelector = {
+  selector:
+    "CallExpression[callee.object.name=/^(router|app)$/][callee.property.name='use'] > :matches(ArrowFunctionExpression, FunctionExpression)",
+  message: routeSetGuardMessage,
+};
+
+const expressRouterSelector = {
+  selector: "CallExpression[callee.object.name='express'][callee.property.name='Router']",
+  message: routeSetGuardMessage,
+};
+
+const routeSetSelectors = [routeCallSelector, useWithFunctionSelector, expressRouterSelector];
+
+const routerImportRestriction = { name: "express", importNames: ["Router"], message: routeSetGuardMessage };
 
 export default defineConfig(
   { ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", ".tmp/**", "api/scripts/**", "api/test/scripts/**"] },
@@ -52,23 +80,28 @@ export default defineConfig(
   },
   {
     files: ["api/src/**/*.ts"],
-    ignores: ["api/src/shared/clock/**"],
+    ignores: ["api/src/shared/clock/**", "api/src/shared/http/route-set/**", "api/src/app.ts"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-          message: clockGuardMessage,
-        },
-        {
-          selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
-          message: clockGuardMessage,
-        },
-        {
-          selector: "MemberExpression[object.name='Temporal'][property.name='Now']",
-          message: clockGuardMessage,
-        },
-      ],
+      "no-restricted-syntax": ["error", ...clockSelectors, ...routeSetSelectors],
+      "no-restricted-imports": ["error", { paths: [routerImportRestriction] }],
+    },
+  },
+  {
+    files: ["api/src/shared/http/route-set/**/*.ts"],
+    rules: { "no-restricted-syntax": ["error", ...clockSelectors] },
+  },
+  {
+    files: ["api/src/app.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...clockSelectors, routeCallSelector, expressRouterSelector],
+      "no-restricted-imports": ["error", { paths: [routerImportRestriction] }],
+    },
+  },
+  {
+    files: ["api/src/shared/clock/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...routeSetSelectors],
+      "no-restricted-imports": ["error", { paths: [routerImportRestriction] }],
     },
   },
   {
@@ -77,7 +110,7 @@ export default defineConfig(
       "no-restricted-imports": [
         "error",
         {
-          paths: [{ name: "mongoose", message: "Domain code must not import mongoose" }],
+          paths: [{ name: "mongoose", message: "Domain code must not import mongoose" }, routerImportRestriction],
           patterns: [{ group: ["mongoose/*"], message: "Domain code must not import mongoose" }],
         },
       ],

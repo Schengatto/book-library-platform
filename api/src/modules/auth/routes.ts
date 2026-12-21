@@ -1,53 +1,49 @@
 import { parse } from "cookie";
-import { Router, type Request } from "express";
-import { AppError } from "#src/shared/errors/app-error";
-import { parseBody } from "#src/shared/http/parse-body";
 import type { AuthRateLimits } from "#src/shared/http/rate-limits";
-import type { PasswordResetService } from "./password-reset-service";
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
 import {
-  type LoginBody,
-  loginBodySchema,
-  type PasswordResetRequestBody,
-  passwordResetConfirmBodySchema,
-  passwordResetRequestBodySchema,
-  signUpBodySchema,
-} from "./schemas";
+  currentUserOperation,
+  loginOperation,
+  logoutOperation,
+  passwordResetConfirmOperation,
+  passwordResetRequestOperation,
+  signUpOperation,
+} from "./operations";
+import type { PasswordResetService } from "./password-reset-service";
 import type { AuthService } from "./service";
 import { sessionClearCookie, sessionCookie, sessionSetCookie } from "./session-cookie";
-
-type ParsedBodyRequest<Body> = Request<Record<string, string>, unknown, Body>;
 
 export function authRoutes(
   authService: AuthService,
   passwordResetService: PasswordResetService,
   appBaseUrl: string,
   rateLimits: AuthRateLimits,
-): Router {
-  const router = Router();
+): RouteSet {
+  const routes = createRouteSet();
   const { name: cookieName } = sessionCookie(appBaseUrl);
   const { perAddress, perAccount } = rateLimits;
 
-  router.post("/signup", perAddress.signup, async (request, response) => {
-    const { email, password } = signUpBodySchema.parse(request.body);
-    const { token, user } = await authService.signUp(email, password);
-    response.setHeader("Set-Cookie", sessionSetCookie(appBaseUrl, token));
-    response.status(201).json(user);
-  });
+  routes.route(
+    signUpOperation,
+    async ({ body }, _request, response) => {
+      const { token, user } = await authService.signUp(body.email, body.password);
+      response.setHeader("Set-Cookie", sessionSetCookie(appBaseUrl, token));
+      response.status(201).json(user);
+    },
+    { beforeParse: [perAddress.signup] },
+  );
 
-  router.post(
-    "/login",
-    perAddress.login,
-    parseBody(loginBodySchema),
-    perAccount.login,
-    async (request: ParsedBodyRequest<LoginBody>, response) => {
-      const { email, password } = request.body;
-      const { token, user } = await authService.login(email, password);
+  routes.route(
+    loginOperation,
+    async ({ body }, _request, response) => {
+      const { token, user } = await authService.login(body.email, body.password);
       response.setHeader("Set-Cookie", sessionSetCookie(appBaseUrl, token));
       response.status(200).json(user);
     },
+    { beforeParse: [perAddress.login], afterParse: [perAccount.login] },
   );
 
-  router.post("/logout", async (request, response) => {
+  routes.route(logoutOperation, async (_input, request, response) => {
     const token = parse(request.headers.cookie ?? "")[cookieName];
     if (token) {
       await authService.logout(token);
@@ -56,29 +52,27 @@ export function authRoutes(
     response.status(204).end();
   });
 
-  router.post(
-    "/password-reset/request",
-    perAddress.resetRequest,
-    parseBody(passwordResetRequestBodySchema),
-    perAccount.resetRequest,
-    async (request: ParsedBodyRequest<PasswordResetRequestBody>, response) => {
-      await passwordResetService.requestPasswordReset(request.body.email);
+  routes.route(
+    passwordResetRequestOperation,
+    async ({ body }, _request, response) => {
+      await passwordResetService.requestPasswordReset(body.email);
       response.status(202).json({});
     },
+    { beforeParse: [perAddress.resetRequest], afterParse: [perAccount.resetRequest] },
   );
 
-  router.post("/password-reset/confirm", perAddress.resetConfirm, async (request, response) => {
-    const { token, password } = passwordResetConfirmBodySchema.parse(request.body);
-    await passwordResetService.confirmPasswordReset(token, password);
-    response.status(204).end();
+  routes.route(
+    passwordResetConfirmOperation,
+    async ({ body }, _request, response) => {
+      await passwordResetService.confirmPasswordReset(body.token, body.password);
+      response.status(204).end();
+    },
+    { beforeParse: [perAddress.resetConfirm] },
+  );
+
+  routes.route(currentUserOperation, ({ currentUser }, _request, response) => {
+    response.json(currentUser);
   });
 
-  router.get("/me", (request, response) => {
-    if (!request.currentUser) {
-      throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
-    }
-    response.json(request.currentUser);
-  });
-
-  return router;
+  return routes;
 }

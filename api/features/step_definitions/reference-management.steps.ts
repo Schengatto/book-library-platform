@@ -23,6 +23,7 @@ function catalogueServiceOf(world: LibraryWorld) {
       logger: createLogger("silent"),
       businessClock: world.clock,
     }),
+    businessClock: world.clock,
   });
 }
 

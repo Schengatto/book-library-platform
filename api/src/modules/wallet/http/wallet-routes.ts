@@ -1,22 +1,17 @@
-import { Router } from "express";
 import type { WalletQuery } from "#src/modules/wallet/application/wallet-query";
-import { AppError } from "#src/shared/errors/app-error";
-import { requireRole } from "#src/shared/http/require-role";
-import { walletQuerySchema } from "./schemas";
+import { createRouteSet, type RouteSet } from "#src/shared/http/route-set/route-set";
+import { getWalletOperation } from "./wallet-operations";
 
-export function createWalletRoutes({ getWalletPage, getLateFeeRows }: WalletQuery): Router {
-  const router = Router();
+export function createWalletRoutes({ getWalletPage, getLateFeeRows }: WalletQuery): RouteSet {
+  const routes = createRouteSet();
 
-  router.get("/", requireRole("MEMBER"), async (request, response) => {
-    if (!request.currentUser) {
-      throw new AppError("UNAUTHENTICATED", 401, "Authentication required");
-    }
-    const { cursor, lateFeesOf } = walletQuerySchema.parse(request.query);
-    const memberId = request.currentUser.id;
+  routes.route(getWalletOperation, async ({ query: { cursor, lateFeesOf }, currentUser }, _request, response) => {
     const body =
-      lateFeesOf === undefined ? await getWalletPage(memberId, cursor) : await getLateFeeRows(memberId, lateFeesOf, cursor);
+      lateFeesOf === undefined
+        ? await getWalletPage(currentUser.id, cursor)
+        : await getLateFeeRows(currentUser.id, lateFeesOf, cursor);
     response.set("Cache-Control", "no-store").json(body);
   });
 
-  return router;
+  return routes;
 }

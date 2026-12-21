@@ -157,6 +157,14 @@ The BullMQ integration test runs only when REDIS_URL is set, example after docke
 
 The api answers under /api/v1 with JSON. [docs/api-reference.md](docs/api-reference.md) has the session and origin rules, the error envelope, the table of every endpoint and one real request and response for each one, while the signatures and the rules behind them are in [chapter 11 of the technical design](docs/technical-design.md#11-api).
 
+The same endpoints are described by an OpenAPI 3.1 document generated from the routes, [docs/openapi.json](docs/openapi.json), which CI regenerates and compares with the committed file. It can be opened in any Swagger viewer, for example by importing it in https://editor.swagger.io, or with Swagger UI in Docker at http://localhost:8081:
+
+```
+docker run --rm -p 8081:8080 -e SWAGGER_JSON=/docs/openapi.json -v "$(pwd)/docs:/docs" swaggerapi/swagger-ui
+```
+
+In PowerShell the volume is written "${PWD}/docs:/docs", and in Git Bash the command needs MSYS_NO_PATHCONV=1 in front, or the paths are rewritten for Windows. The running api also serves the document at http://localhost:8080/api/v1/openapi.json when the stack starts with FEATURE_API_DOCS=true.
+
 ## Design decisions
 
 The main technical choices. The technical design describes each one in the linked chapter.
@@ -185,7 +193,7 @@ The delivery plan of [chapter 15 of the technical design](docs/technical-design.
 
 ## With more time
 
-The api would get a Swagger UI page over an OpenAPI document generated from the routes, so the endpoints can be tried from the browser, and the wallet would get the following:
+The stack would serve a Swagger UI page over the OpenAPI document on the same origin as the api, so the endpoints can be tried from the browser, and the wallet would get the following:
 
 - CSV export of the wallet transactions for members and librarians
 - A scheduled reconciliation job that alerts when a cached balance differs from the ledger
