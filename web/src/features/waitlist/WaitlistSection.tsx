@@ -1,5 +1,5 @@
 import { businessErrorMessage } from "#src/api/business-error-messages";
-import { dangerTextButton } from "#src/components/ui-classes";
+import { dangerTextButton, sectionHeading } from "#src/components/ui-classes";
 import { useLeaveWaitlist } from "./waitlist-api";
 import type { WaitlistEntry } from "./waitlist-types";
 
@@ -38,7 +38,7 @@ export function WaitlistSection({ entries }: { entries: WaitlistEntry[] }) {
 
   return (
     <section aria-labelledby="waitlist-heading" className="space-y-2">
-      <h2 id="waitlist-heading" className="text-xl font-bold">
+      <h2 id="waitlist-heading" className={sectionHeading}>
         Waitlist
       </h2>
       <ul className="divide-y divide-line">

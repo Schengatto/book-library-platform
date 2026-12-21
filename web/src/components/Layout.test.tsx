@@ -13,8 +13,7 @@ describe("Layout navigation", () => {
 
     expect(await screen.findByRole("link", { name: "Catalogue" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My loans" })).toHaveAttribute("href", "/me/loans");
-    expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute("href", "/wallet");
-    expect(screen.getByText("Balance €7.00")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wallet balance €7.00" })).toHaveAttribute("href", "/wallet");
     expect(screen.getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Manage references" })).not.toBeInTheDocument();

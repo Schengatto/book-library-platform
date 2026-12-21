@@ -1,6 +1,6 @@
 import { formatBrusselsDate } from "#src/components/format-date";
 import { formatEuros } from "#src/components/format-euros";
-import { secondaryButton } from "#src/components/ui-classes";
+import { secondaryButton, sectionHeading } from "#src/components/ui-classes";
 import { BORROWING_STATUS_LABELS, type BorrowingView } from "#src/features/circulation/circulation-api";
 import { PastWaitlistRow } from "#src/features/waitlist/PastWaitlistRow";
 import type { ClosedWaitlistEntry } from "#src/features/waitlist/waitlist-types";
@@ -39,7 +39,7 @@ export function HistoryList({ items, pastWaitlist, hasMore, isLoadingMore, loadM
 
   return (
     <section aria-labelledby="history-heading" className="space-y-2">
-      <h2 id="history-heading" className="text-xl font-bold">
+      <h2 id="history-heading" className={sectionHeading}>
         History
       </h2>
       <ul className="divide-y divide-line">
@@ -59,7 +59,7 @@ export function HistoryList({ items, pastWaitlist, hasMore, isLoadingMore, loadM
       )}
       {pastWaitlist.length === 0 ? null : (
         <div className="space-y-2">
-          <h3 className="text-lg font-semibold">Past waitlist</h3>
+          <h3 className="text-base font-medium">Past waitlist</h3>
           <ul className="divide-y divide-line">
             {pastWaitlist.map((entry) => (
               <PastWaitlistRow key={`${entry.referenceId}-${entry.joinedAt}`} entry={entry} />
