@@ -5,7 +5,9 @@ import { nextBatchFilter, type BatchPosition } from "#src/modules/circulation/in
 import { createWaitlistReads, type WaitingCandidate } from "#src/modules/circulation/infrastructure/waitlist-reads";
 import { reconcileMemberLateFees } from "#src/modules/wallet/application/reconcile-member-late-fees";
 import type { Logger } from "#src/shared/logging/logger";
+import { closeWaitingEntry } from "./close-waiting-entry";
 import { createHold } from "./create-hold";
+import { findUnservableReason } from "./find-unservable-candidate";
 import { HoldRefused } from "./hold-refused";
 
 export const SERVE_BATCH_SIZE = 20;
@@ -29,6 +31,15 @@ async function tryPromote(
   candidate: WaitingCandidate,
   now: Date,
 ): Promise<boolean> {
+  const unservableReason = await findUnservableReason(dependencies.connection, session, candidate.memberId, referenceId);
+  if (unservableReason) {
+    await closeWaitingEntry(dependencies.connection, session, { memberId: candidate.memberId, referenceId, source: "ONLINE", now });
+    dependencies.logger.warn(
+      { memberId: candidate.memberId.toHexString(), referenceId: referenceId.toHexString(), reason: unservableReason },
+      "Waitlist entry dropped because the candidate cannot receive the hold",
+    );
+    return false;
+  }
   try {
     await reconcileMemberLateFees(dependencies, session, candidate.memberId, now);
     await createHold(dependencies.connection, session, {

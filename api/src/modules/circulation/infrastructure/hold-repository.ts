@@ -26,6 +26,7 @@ export interface HoldRepository {
   commitCopy(session: ClientSession, referenceId: Types.ObjectId): Promise<HeldReference | null>;
   insertBorrowing(session: ClientSession, borrowing: BorrowingRecord): Promise<StoredBorrowing>;
   findMemberStanding(session: ClientSession, memberId: Types.ObjectId): Promise<MemberStandingRead | null>;
+  findMemberEmail(session: ClientSession, memberId: Types.ObjectId): Promise<{ email: string | null } | null>;
   referenceExists(session: ClientSession, referenceId: Types.ObjectId): Promise<boolean>;
   hasFreeCopyAndWaiters(session: ClientSession, referenceId: Types.ObjectId): Promise<boolean>;
   findActiveBorrowing(
@@ -71,6 +72,14 @@ export function createHoldRepository(connection: Connection): HoldRepository {
     findMemberStanding(session, memberId) {
       return users()
         .findOne({ _id: memberId, role: "MEMBER" }, { commitments: 1, balanceCents: 1 })
+        .session(session)
+        .lean()
+        .exec();
+    },
+
+    findMemberEmail(session, memberId) {
+      return users()
+        .findOne({ _id: memberId, role: "MEMBER" }, { email: 1 })
         .session(session)
         .lean()
         .exec();

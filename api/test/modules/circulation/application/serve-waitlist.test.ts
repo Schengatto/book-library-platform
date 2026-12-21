@@ -5,7 +5,6 @@ import { createCancelHold } from "#src/modules/circulation/application/cancel-ho
 import { BORROWING_MODEL, type BorrowingRecord } from "#src/modules/circulation/infrastructure/borrowing-model";
 import { serveFreeCopies } from "#src/modules/circulation/application/serve-waitlist";
 import { WAITLIST_MODEL, type WaitlistEntryRecord } from "#src/modules/circulation/infrastructure/waitlist-model";
-import { OUTBOX_MODEL } from "#src/modules/notifications/outbox-model";
 import { createLedgerRepository } from "#src/modules/wallet/infrastructure/ledger-repository";
 import { FakeClock } from "#src/shared/clock/fake-clock";
 import { createLogger } from "#src/shared/logging/logger";
@@ -67,8 +66,6 @@ describe("serveWaitlist", () => {
   const readReference = (referenceId: string): Promise<ReferenceRecord> =>
     connection.model<ReferenceRecord>(REFERENCE_MODEL).findById(referenceId).lean().orFail().exec();
 
-  const countOutboxRows = (): Promise<number> => connection.model(OUTBOX_MODEL).countDocuments().exec();
-
   it("reads the next batch when the first 20 candidates are all ineligible", async () => {
     const referenceId = await createReferenceFixture(connection, { copies: 1 });
     await connection
@@ -118,26 +115,72 @@ describe("serveWaitlist", () => {
     await assertWaitlistConsistent(connection);
   });
 
-  it("aborts the release when a candidate is refused for a reason other than limit or balance", async () => {
-    const referenceId = await createReferenceFixture(connection, { copies: 1 });
-    await connection.model(REFERENCE_MODEL).updateOne({ _id: referenceId }, { $set: { waitingCount: 1 } }).exec();
-    const holderId = await createMemberFixture(connection);
-    const removedId = await createMemberFixture(connection);
-    await insertWaitlistEntry(connection, { referenceId, memberId: removedId });
-    await connection.model(USER_MODEL).deleteOne({ _id: removedId }).exec();
-    const holder = await placeHoldFixture(connection, holderId, referenceId, clock.now());
-    const outboxRowsBefore = await countOutboxRows();
+  describe("a candidate that can never receive the hold", () => {
+    const prepareQueue = async (copies: number, waiters: number): Promise<string> => {
+      const referenceId = await createReferenceFixture(connection, { copies });
+      await connection.model(REFERENCE_MODEL).updateOne({ _id: referenceId }, { $set: { waitingCount: waiters } }).exec();
+      return referenceId;
+    };
 
-    await expect(
-      createCancelHold({ connection, businessClock: clock, logger: createLogger("silent") })(
-        holderId,
-        holder._id.toHexString(),
-      ),
-    ).rejects.toThrow("refused: MEMBER_NOT_ELIGIBLE");
+    const expectDroppedAndNextPromoted = async (
+      droppedId: string,
+      promotedId: string,
+      referenceId: string,
+    ): Promise<void> => {
+      expect((await waitingEntry(droppedId, referenceId))?.status).toBe("LEFT");
+      expect(await holdOf(droppedId, referenceId)).toBeNull();
+      expect((await holdOf(promotedId, referenceId))?.source).toBe("WAITLIST");
+      expect((await waitingEntry(promotedId, referenceId))?.status).toBe("PROMOTED");
+      expect(await readWaitingCount(connection, referenceId)).toBe(0);
+      await assertWaitlistConsistent(connection);
+    };
 
-    expect((await holdOf(holderId, referenceId))?.status).toBe("HELD");
-    expect(await readReference(referenceId)).toMatchObject({ committed: 1, waitingCount: 1 });
-    expect(await countOutboxRows()).toBe(outboxRowsBefore);
+    it("drops a waiter whose account was deleted and promotes the next one", async () => {
+      const referenceId = await prepareQueue(1, 2);
+      const holderId = await createMemberFixture(connection);
+      const removedId = await createMemberFixture(connection);
+      const nextId = await createMemberFixture(connection);
+      await insertWaitlistEntry(connection, { referenceId, memberId: removedId, joinedAt: minutesAfterFixture(0) });
+      await insertWaitlistEntry(connection, { referenceId, memberId: nextId, joinedAt: minutesAfterFixture(1) });
+      await connection.model(USER_MODEL).deleteOne({ _id: removedId }).exec();
+
+      await cancelHoldOf(holderId, referenceId);
+
+      await expectDroppedAndNextPromoted(removedId, nextId, referenceId);
+    });
+
+    it("drops a waiter whose email was erased, without charging them", async () => {
+      const referenceId = await prepareQueue(1, 2);
+      const holderId = await createMemberFixture(connection);
+      const erasedId = await createMemberFixture(connection);
+      const nextId = await createMemberFixture(connection);
+      await insertWaitlistEntry(connection, { referenceId, memberId: erasedId, joinedAt: minutesAfterFixture(0) });
+      await insertWaitlistEntry(connection, { referenceId, memberId: nextId, joinedAt: minutesAfterFixture(1) });
+      await connection.model(USER_MODEL).updateOne({ _id: erasedId }, { $set: { email: null } }).exec();
+      await cancelHoldOf(holderId, referenceId);
+
+      await expectDroppedAndNextPromoted(erasedId, nextId, referenceId);
+      expect(await standingOf(erasedId)).toEqual({ balanceCents: 1000, commitments: 0 });
+    });
+
+    it("drops a waiter who already holds the reference, without charging them again", async () => {
+      const referenceId = await prepareQueue(2, 2);
+      const holderId = await createMemberFixture(connection);
+      const duplicateId = await createMemberFixture(connection);
+      const nextId = await createMemberFixture(connection);
+      await placeHoldFixture(connection, duplicateId, referenceId, clock.now());
+      await insertWaitlistEntry(connection, { referenceId, memberId: duplicateId, joinedAt: minutesAfterFixture(0) });
+      await insertWaitlistEntry(connection, { referenceId, memberId: nextId, joinedAt: minutesAfterFixture(1) });
+
+      await cancelHoldOf(holderId, referenceId);
+
+      expect((await waitingEntry(duplicateId, referenceId))?.status).toBe("LEFT");
+      expect((await holdOf(duplicateId, referenceId))?.source).toBe("ONLINE");
+      expect(await standingOf(duplicateId)).toEqual({ balanceCents: 700, commitments: 1 });
+      expect((await holdOf(nextId, referenceId))?.source).toBe("WAITLIST");
+      expect(await readWaitingCount(connection, referenceId)).toBe(0);
+      await assertWaitlistConsistent(connection);
+    });
   });
 
   it("promotes one waiter per free copy and leaves the others waiting", async () => {
