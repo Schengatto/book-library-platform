@@ -5,10 +5,27 @@ import { errorResponse, LIBRARIAN, renderApp, sessionOf, stubApi } from "#src/te
 
 const EMPTY_RUNS = { items: [], nextCursor: null };
 
-function pickFile(): File {
-  const file = new File(["isbn,title\n"], "catalogue.csv", { type: "text/csv" });
+const FIVE_MEGABYTES = 5 * 1024 * 1024;
+
+function pickFile(file = new File(["isbn,title\n"], "catalogue.csv", { type: "text/csv" })): File {
   fireEvent.change(screen.getByLabelText("CSV file"), { target: { files: [file] } });
   return file;
+}
+
+function fileOfSize(name: string, size: number): File {
+  return new File([new Uint8Array(size)], name, { type: "text/csv" });
+}
+
+async function renderUploadForm() {
+  const fetchMock = stubApi({
+    ...sessionOf(LIBRARIAN),
+    "GET /imports": () => Response.json(EMPTY_RUNS),
+    "POST /imports": () => Response.json({ runId: "run-9" }, { status: 202 }),
+    "GET /imports/run-9": () => errorResponse(404, "NOT_FOUND", "Import run not found"),
+  });
+  renderApp("/imports");
+  await screen.findByRole("button", { name: "Import" });
+  return fetchMock;
 }
 
 describe("Import upload form", () => {
@@ -76,5 +93,66 @@ describe("Import upload form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  });
+
+  it("refuses a file over 5 MB without sending it", async () => {
+    const fetchMock = await renderUploadForm();
+
+    pickFile(fileOfSize("big.csv", FIVE_MEGABYTES + 1));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The file is too large, the limit is 5 MB");
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    expect(callsTo(fetchMock, "POST", "/imports")).toHaveLength(0);
+  });
+
+  it("refuses a file that is not a .csv without sending it", async () => {
+    const fetchMock = await renderUploadForm();
+
+    pickFile(new File(["isbn,title\n"], "catalogue.txt", { type: "text/plain" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The file must be a CSV file");
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    expect(callsTo(fetchMock, "POST", "/imports")).toHaveLength(0);
+  });
+
+  it("accepts a file of exactly 5 MB", async () => {
+    const fetchMock = await renderUploadForm();
+
+    pickFile(fileOfSize("limit.CSV", FIVE_MEGABYTES));
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+
+    expect(await screen.findByText("Waiting for the worker to start this import")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "POST", "/imports")).toHaveLength(1);
+  });
+
+  it("clears the previous refusal when a new file is chosen", async () => {
+    await renderUploadForm();
+    pickFile(new File(["x"], "catalogue.txt", { type: "text/plain" }));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    pickFile();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeEnabled();
+  });
+
+  it("clears a server error when a new file is chosen and empties the input after the failure", async () => {
+    stubApi({
+      ...sessionOf(LIBRARIAN),
+      "GET /imports": () => Response.json(EMPTY_RUNS),
+      "POST /imports": () => errorResponse(413, "PAYLOAD_TOO_LARGE", "refused"),
+    });
+    renderApp("/imports");
+    await screen.findByRole("button", { name: "Import" });
+    pickFile();
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    await screen.findByRole("alert");
+
+    expect(screen.getByLabelText("CSV file")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+
+    pickFile();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
