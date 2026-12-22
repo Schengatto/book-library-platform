@@ -39,7 +39,7 @@ Every section of the brief is delivered. The table maps each one to the code and
 | 3. Copies, holds and loans | 4 copies by default and editable, 48 h hold, pickup with a 21-day loan, expiry, limit of 3, one copy per reference, waitlist with automatic hold, returns, history for the member and for the librarian | circulation, api/src/jobs | api/test/modules/circulation, holds.feature, hold-lifecycle.feature, waitlist.feature, desk.feature |
 | 4. Wallet | Top-up through a mock provider that may call twice, €3 hold fee with refund on cancel, late fees in Brussels days, purchase at the retail price, ledger of every change | wallet | api/test/modules/wallet, top-up.feature, late-fees.feature, purchase.feature |
 | 5. Notifications | The four emails, Mailpit in the compose file, one email per event with several instances, retries | notifications, api/src/jobs | api/test/modules/notifications, reminders.feature |
-| 6. Front-end | Every screen of the brief, as member and as librarian | web/src/features | 46 test files next to the screens |
+| 6. Front-end | Every screen of the brief, as member and as librarian | web/src/features | 61 test files next to the screens |
 
 ## Where the hard parts are
 
@@ -92,7 +92,7 @@ With more time the work would go on in the following order:
 
 ## Test
 
-The suite has 193 test files and 12 Gherkin feature files on the following levels:
+The suite has 208 test files and 12 Gherkin feature files on the following levels:
 
 - unit tests of the domain rules
 - integration tests on a real MongoDB replica set (mongodb-memory-server)
