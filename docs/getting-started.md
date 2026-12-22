@@ -38,8 +38,8 @@ The api (3000), mongo (27017), redis (6379) and the Mailpit SMTP (1025) stay ins
 Clone the repository and enter in the folder. All the commands of this page run from the repository root.
 
 ```
-$ git clone https://github.com/Schengatto/accountable-challange.git
-$ cd accountable-challange
+$ git clone https://github.com/Schengatto/book-library-platform.git
+$ cd book-library-platform
 ```
 
 No .env file is needed for the demo, because every variable has a working default in docker-compose.yml. Docker Compose reads a file .env from the repository root by itself (the file is ignored by git), so it is possible to start from the example and change only what is needed:
