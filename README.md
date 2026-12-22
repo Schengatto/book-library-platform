@@ -2,7 +2,6 @@
 
 Interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk. The brief describes the rules of the library and leaves several of them open, it needs a catalogue search that holds at 100M references, and it allows AI tools while asking how they were used, so this README gives the assumptions taken on the open rules, the main design decisions and the steps to run the platform.
 
-- Brief: [resources/interview-case-book-library-platform.pdf](resources/interview-case-book-library-platform.pdf)
 - Getting started, from a clean machine to the demo: [docs/getting-started.md](docs/getting-started.md)
 - Functional design: [docs/functional-design.md](docs/functional-design.md)
 - Technical design: [docs/technical-design.md](docs/technical-design.md)
@@ -26,7 +25,7 @@ Once the command returns, the following addresses are available:
 - Mailpit, the mail catcher: http://localhost:8025
 - Swagger UI of the api: http://localhost:8080/api/docs/
 
-The seed imports resources/books_sample.csv a few seconds after the start, and a second run adds no duplicate. The librarian logs in with librarian@library.local and the password change-me, while a member signs up from the web app and tops up the wallet from the Wallet page before placing a hold. Node is needed only to run the tests or the apps outside Docker, and it should be Node 26 (the file .nvmrc), since an older version fails with "Temporal is not defined". The time-driven rules (hold expiry, reminders, late fees and purchase) can be seen in a few minutes by moving the business clock forward, as described in [docs/demo-time-travel.md](docs/demo-time-travel.md), and the full walk from a clean machine is in [docs/getting-started.md](docs/getting-started.md).
+The seed imports resources/books_sample.csv a few seconds after the start, and a second run adds no duplicate. The librarian logs in with librarian@library.local and the password change-me, while a member signs up from the web app and tops up the wallet from the Wallet page before placing a hold. Node is needed only to run the tests or the apps outside Docker, and it should be Node 26 (the file .nvmrc), since an older version fails with "Temporal is not defined". The time-driven rules (hold expiry, reminders, late fees and purchase) can be seen in a few minutes from the browser only, since docker compose turns the time travel on: the librarian moves the business clock forward from the Swagger UI with POST /dev/clock and the worker picks up the jump within about 10 seconds, as described step by step in [docs/demo-time-travel.md](docs/demo-time-travel.md), and the full walk from a clean machine is in [docs/getting-started.md](docs/getting-started.md).
 
 ## Brief coverage
 
@@ -196,7 +195,7 @@ The brief leaves several rules open. The table lists each choice made to close t
 | 38 | Reminders | Due soon is sent on the Brussels calendar day 2 days before the due date, overdue on the day 7 days after it, and only if the loan is still active. | "2 days before" and "7 days after" need a time zone and a rule for loans already closed. | [9.1](docs/functional-design.md#91-emails) |
 | 39 | Emails | Up to 8 attempts with growing delays, then marked failed. | "Retry sends that fail" needs a limit. | [9.2](docs/functional-design.md#92-delivery-rules) |
 | 40 | Emails | An email not yet sent when the member deletes the account is dropped. | The address is erased with the account. | [9.2](docs/functional-design.md#92-delivery-rules) |
-| 41 | Time travel | A development-only switch moves the business clock, so a reviewer can see hold expiry, reminders, late fees and purchase, as the page [Demo with time travel](docs/demo-time-travel.md) shows. It is disabled by default and sessions, reset links and expiring records keep the real time. | Waiting 48 hours or 100 days is not possible during a review. | [Technical design 7](docs/technical-design.md#7-time) |
+| 41 | Time travel | A development-only switch moves the business clock, so a reviewer can see hold expiry, reminders, late fees and purchase, as the page [Demo with time travel](docs/demo-time-travel.md) shows. It is on in the local docker-compose.yml, where it also runs the time-driven jobs every 10 seconds, and off in the api configuration and in .env.example, while sessions, reset links and expiring records keep the real time. | Waiting 48 hours or 100 days is not possible during a review. | [Technical design 7](docs/technical-design.md#7-time) |
 | 42 | Forgot password | When the request is rate limited, the screen says "Too many attempts, retry later" instead of the usual neutral message. | The limits count requests per network address and per typed email, whether the account exists or not, so the message reveals nothing about the account, and the member knows that no email is on its way. | [10.2](docs/functional-design.md#102-s1-login-s2-sign-up-s3-forgot-password-s4-reset-password) |
 
 ## Run in detail

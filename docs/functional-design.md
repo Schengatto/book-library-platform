@@ -21,7 +21,7 @@ Enrico Schintu
 9. [Notifications](#9-notifications)
 10. [Screens](#10-screens)
 
-Source brief: [resources/interview-case-book-library-platform.pdf](../resources/interview-case-book-library-platform.pdf).
+Source brief: the interview case received with the invitation, not published in this repository.
 Seed data: [resources/books_sample.csv](../resources/books_sample.csv).
 
 In this document is described what the platform does from the point of view of its users, while how it is built (data model, APIs, jobs, infrastructure) is described in the technical design.

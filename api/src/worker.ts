@@ -16,6 +16,7 @@ import { createLogger } from "#src/shared/logging/logger";
 import { registerGracefulShutdown } from "#src/shared/process/graceful-shutdown";
 import { BullMqJobQueue } from "#src/shared/queue/bullmq-job-queue";
 import { withClockOffsetPerJob } from "#src/shared/queue/clock-offset-job-queue";
+import { withTimeTravelScheduleInterval } from "#src/shared/queue/time-travel-schedule-job-queue";
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -33,7 +34,7 @@ async function main(): Promise<void> {
   }
   const bullQueue = new BullMqJobQueue(config.redisUrl, logger);
   const queue = config.featureTimeTravel
-    ? withClockOffsetPerJob(bullQueue, createClockOffsetRepository(connection))
+    ? withTimeTravelScheduleInterval(withClockOffsetPerJob(bullQueue, createClockOffsetRepository(connection)))
     : bullQueue;
   const businessClock = buildBusinessClock(config.featureTimeTravel, systemRealClock);
   const mailer = createSmtpMailer({
