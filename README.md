@@ -2,7 +2,6 @@
 
 Interview case: an online platform where members of the Royal Library of Belgium search the catalogue, hold and borrow books and manage a wallet, and librarians manage the catalogue and the front desk. The brief describes the rules of the library and leaves several of them open, it needs a catalogue search that holds at 100M references, and it allows AI tools while asking how they were used, so this README gives the assumptions taken on the open rules, the main design decisions and the steps to run the platform.
 
-- Brief: [resources/interview-case-book-library-platform.pdf](resources/interview-case-book-library-platform.pdf)
 - Getting started, from a clean machine to the demo: [docs/getting-started.md](docs/getting-started.md)
 - Functional design: [docs/functional-design.md](docs/functional-design.md)
 - Technical design: [docs/technical-design.md](docs/technical-design.md)
@@ -26,7 +25,7 @@ Once the command returns, the following addresses are available:
 - Mailpit, the mail catcher: http://localhost:8025
 - Swagger UI of the api: http://localhost:8080/api/docs/
 
-The seed imports resources/books_sample.csv a few seconds after the start, and a second run adds no duplicate. The librarian logs in with librarian@library.local and the password change-me, while a member signs up from the web app and tops up the wallet from the Wallet page before placing a hold. Node is needed only to run the tests or the apps outside Docker, and it should be Node 26 (the file .nvmrc), since an older version fails with "Temporal is not defined". The time-driven rules (hold expiry, reminders, late fees and purchase) can be seen in a few minutes by moving the business clock forward, as described in [docs/demo-time-travel.md](docs/demo-time-travel.md), and the full walk from a clean machine is in [docs/getting-started.md](docs/getting-started.md).
+The seed imports resources/books_sample.csv a few seconds after the start, and a second run adds no duplicate. The librarian logs in with librarian@library.local and the password change-me, while a member signs up from the web app and tops up the wallet from the Wallet page before placing a hold. Node is needed only to run the tests or the apps outside Docker, and it should be Node 26 (the file .nvmrc), since an older version fails with "Temporal is not defined". The time-driven rules (hold expiry, reminders, late fees and purchase) can be seen in a few minutes from the browser only, since docker compose turns the time travel on: the librarian moves the business clock forward from the Swagger UI with POST /dev/clock and the worker picks up the jump within about 10 seconds, as described step by step in [docs/demo-time-travel.md](docs/demo-time-travel.md), and the full walk from a clean machine is in [docs/getting-started.md](docs/getting-started.md).
 
 ## Brief coverage
 
