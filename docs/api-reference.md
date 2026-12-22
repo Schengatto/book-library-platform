@@ -441,7 +441,7 @@ GET /api/v1/me/wallet
 
 ### Time travel
 
-The two routes exist only when the stack runs with `FEATURE_TIME_TRAVEL=true`, a flag for local demos that should never be set in production, as described in [chapter 7.2 of the technical design](technical-design.md#72-time-travel). They are used in the next chapter.
+The two routes exist only when the stack runs with `FEATURE_TIME_TRAVEL=true`, a flag for local demos that docker-compose.yml turns on by default and that should never be set in production, as described in [chapter 7.2 of the technical design](technical-design.md#72-time-travel). They are used in the next chapter, and the page [Demo with time travel](demo-time-travel.md) calls them from the Swagger UI.
 
 ```
 GET /api/v1/dev/clock

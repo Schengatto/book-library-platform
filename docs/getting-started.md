@@ -61,10 +61,10 @@ Make sure that the .env used with Docker keeps the hosts mongo, redis and mailpi
 | SMTP_HOST, SMTP_PORT | mailpit, 1025 | Leave them |
 | SMTP_REQUIRE_TLS | false | Leave it. Mailpit does not speak TLS |
 | TRUST_PROXY_HOPS | 1 | Leave it. It counts nginx as one proxy |
-| FEATURE_TIME_TRAVEL | false | Set true only for the time travel demo (chapter 7) |
+| FEATURE_TIME_TRAVEL | true | Leave it for the time travel demo (chapter 7). Set false to keep the real time |
 | FEATURE_API_DOCS | true | Set false to hide the Swagger UI page |
 
-The two feature flags do the following. FEATURE_TIME_TRAVEL adds the routes under /api/v1/dev for the librarian, which move the business clock forward, so hold expiry, due dates, late fees and reminders can be seen in minutes, and it should never be true in a shared environment. FEATURE_API_DOCS serves the OpenAPI document at /api/v1/openapi.json and the Swagger UI page at /api/docs/, and without the flag in the environment the api keeps them off.
+The two feature flags do the following. FEATURE_TIME_TRAVEL adds the routes under /api/v1/dev for the librarian, which move the business clock forward, and it runs the time-driven jobs every 10 seconds, so hold expiry, due dates, late fees and reminders can be seen in minutes. It is true in docker-compose.yml for the local demo and false in .env.example and in the api configuration, and it should never be true in a shared environment. FEATURE_API_DOCS serves the OpenAPI document at /api/v1/openapi.json and the Swagger UI page at /api/docs/, and without the flag in the environment the api keeps them off.
 
 The librarian account is inserted only when its email does not exist yet, so a new password has no effect on a database already started once. In this case the data should be reset as described in the chapter 8. The APP_BASE_URL value should be equal to the origin that the browser sends, because the api answers 403 FORBIDDEN to every write that comes from another origin.
 
@@ -206,14 +206,14 @@ The first hold stays active for the librarian part.
 
 ## 7. Time travel part
 
-The rules that depend on the time (hold expiry after 48 hours, the emails due soon and overdue, late fees of €0.20 for each day, and the purchase of the book at €20.00) cannot be seen in a normal demo, so the platform can move its business clock forward when it starts with FEATURE_TIME_TRAVEL=true. The page [Demo with time travel](demo-time-travel.md) explains how to start the stack with the flag, how to drive the clock as the librarian and how long to wait after each jump, and it lists the emails. The shortest path through that page is the following:
+The rules that depend on the time (hold expiry after 48 hours, the emails due soon and overdue, late fees of €0.20 for each day, and the purchase of the book at €20.00) cannot be seen in a normal demo, so the platform can move its business clock forward, which the local stack allows by default with FEATURE_TIME_TRAVEL=true. The page [Demo with time travel](demo-time-travel.md) explains how to move the clock as the librarian from the Swagger UI page in the browser, and it lists the emails. The shortest path through that page is the following:
 
-- reset the data with the chapter 8 of this page, then start the stack with the flag as described in the first chapter of that page
+- reset the data with the chapter 8 of this page, then start the stack with docker compose up
 - hold expiry: steps 1 and 2 (top up, hold, jump 2 days) show the hold expired in My loans, the email Your hold has expired in Mailpit and no refund
 - reminder emails: steps 3 to 5 (new hold, pickup at the desk, jump 19 days, then 9 days) show the emails Due soon and Overdue in Mailpit
 - late fees: the step 5 shows €1.40 of late fees (7 days at €0.20) in My loans and in the wallet
 
-The jobs run on the real time, so after each jump a wait is needed, up to 30 seconds for the hold expiry and up to 5 minutes for the reminders and the late fees.
+With the flag on the jobs run every 10 seconds, so after each jump the result is visible within about 10 seconds and a refresh of the page.
 
 ## 8. Stop, reset data and rebuild
 

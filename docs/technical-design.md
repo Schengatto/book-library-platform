@@ -72,7 +72,7 @@ The configuration is passed through a .env file read by Compose, and the variabl
 - SMTP_HOST: host of the SMTP server, mailpit locally
 - SMTP_PORT: port of the SMTP server, 1025 locally
 - SMTP_REQUIRE_TLS: refuse to send without STARTTLS, true by default, false locally for Mailpit
-- FEATURE_TIME_TRAVEL: mounts the dev clock routes (section 7.2), default false
+- FEATURE_TIME_TRAVEL: mounts the dev clock routes and shortens the time-driven jobs to 10 s (section 7.2), default false, true in the local docker-compose.yml
 - FEATURE_API_DOCS: serves the OpenAPI document at GET /api/v1/openapi.json (section 11), default false
 - TRUST_PROXY_HOPS: number of proxies in front of the api, passed to the trust proxy setting of Express, default 1
 
@@ -652,7 +652,9 @@ POST /api/v1/dev/clock   { "advanceDays": 2 } or { "advanceHours": 49 }
 GET  /api/v1/dev/clock   current offset and business time
 ```
 
-The routes are librarian only and the flag is false by default, so they never exist in production, while the offset only moves forward and is stored in the settings document (4.8). The offset is read once per request and once per job run, so the api and the worker share the same business time. An example of a demo is the following:
+The routes are librarian only and the flag is false by default in the api configuration and in .env.example, so they never exist in production, while the offset only moves forward and is stored in the settings document (4.8). The offset is read once per request and once per job run, so the api and the worker share the same business time. The local docker-compose.yml sets the flag to true by default, so a reviewer can try the time-driven rules with a plain docker compose up and a browser, and the api and the worker log a warning at their start. The clock can be moved from the Swagger UI page at /api/docs/, which nginx serves on the same origin of the web, so the session cookie of the librarian and the Origin header are sent by the browser as for the web.
+
+When the flag is on the worker wraps its queue with withTimeTravelScheduleInterval, which caps every scheduler interval at 10 seconds, so hold expiry, waitlist sweep, reminders, late fees and purchase pick up a jump within about 10 seconds, while the outbox relay keeps its 2 seconds. With the flag off the intervals of the chapter 8 do not change. Since upsertJobScheduler with the same scheduler id replaces the interval, a restart with the other value of the flag is enough to switch between the two. An example of a demo is the following:
 
 - +2 days: the hold expires, the hold-expired email lands in Mailpit
 - +19 days after a pickup: the due-soon email
@@ -685,7 +687,7 @@ The catalogue import of an upload is the only job that is not a scheduler: the a
 | Outbox relay | 2 s | see 9 | Move outbox rows to the queue emails |
 | Catalogue import | on upload | importUploads document with the runId of the job | importReferences on the file of the upload, source upload (4.11) |
 
-The worker of the queue scheduled runs with a concurrency of 4, so a long late-fee run does not delay the outbox relay.
+The worker of the queue scheduled runs with a concurrency of 4, so a long late-fee run does not delay the outbox relay. With FEATURE_TIME_TRAVEL=true every interval of the table above is capped at 10 s, as described in the chapter 7.2.
 
 ### 8.1 Reconciling late fees
 
@@ -764,7 +766,7 @@ The security measures are the following:
 | Logs | pino redacts req.headers.cookie, req.headers["x-signature"], res.headers["set-cookie"], req.body.password and req.body.token, so no session, password or reset token reaches the logs. |
 | Dependencies | Pinned patched versions (section 2), the body-parser override, npm audit --omit=dev --audit-level=high in CI. |
 | Dev server | The Vite dev server is never exposed. Compose serves the built SPA through nginx. |
-| Time travel | The dev clock routes are mounted only behind FEATURE_TIME_TRAVEL, default false, and only for librarians. |
+| Time travel | The dev clock routes are mounted only behind FEATURE_TIME_TRAVEL, default false (true only in the local docker-compose.yml for the demo), and only for librarians. |
 | API docs page | Swagger UI at /api/docs/ is a third party script that runs on the same origin as the session cookie, so it is mounted only behind FEATURE_API_DOCS (default false in the config, true in the local stack), from swagger-ui-dist pinned to an exact version and served by the api itself, with no CDN. Only the /api/docs path gets its own Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'. Only the files the page needs are served from the package, so its package.json, source maps and OAuth redirect page answer 404. Swagger UI needs 'unsafe-inline' for its styles, while no inline script runs because the initializer is a separate file with validatorUrl null and queryConfigEnabled false, so the page calls no external service and ignores a document URL passed in the query. The /api/v1 routes keep the helmet header. swagger-ui-dist depends on @scarf/scarf, whose install script sends analytics, so the root package.json disables it with scarfSettings and the Dockerfile and CI also set SCARF_ANALYTICS=false. Try it out goes through the same session, Origin check and rate limits as the web, and it can not call the payment callback, which needs the HMAC signature. |
 
 ## 11. API
